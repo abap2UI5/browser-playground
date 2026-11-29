@@ -238,7 +238,7 @@
        carry the keyboard shortcuts. -->
   <button id="undo" class="icon" disabled title="Undo (Ctrl+Z)" aria-label="Undo">&#x21B6;</button>
   <button id="redo" class="icon" disabled title="Redo (Ctrl+Y)" aria-label="Redo">&#x21B7;</button>
-  <button id="format" class="icon" data-overflow disabled title="Format (Shift+Alt+F)" aria-label="Format"><span class="icon-glyph" aria-hidden="true">{&#x2009;}</span><span class="menu-word">Format</span></button>
+  <button id="format" class="icon" data-overflow="menu" disabled title="Format (Shift+Alt+F)" aria-label="Format"><span class="icon-glyph" aria-hidden="true">{&#x2009;}</span><span class="menu-word">Format</span></button>
   <button id="examples" class="invite" disabled title="Browse the built-in samples and the sample repositories">Samples</button>
   <button id="run"class="primary" disabled title="Run (Ctrl+Enter)">Run</button>
 
@@ -254,7 +254,7 @@
 
   <!-- The abap2UI5 linter's UI5 floor, the `ui5` of the abap2UI5 lint tab -
        one setting with two faces (src/shell/ui5-floor.mjs fills it). -->
-  <label class="ui5-floor" data-overflow="settings" title="The UI5 release the linter checks the view against - the app runs on the newest">
+  <label class="ui5-floor" data-overflow="menu" title="The UI5 release the linter checks the view against - the app runs on the newest">
     <span class="icon-glyph">UI5 check</span><span class="menu-word">UI5 check</span>
     <select id="ui5-floor" disabled aria-label="UI5 check"><option>1.71</option></select>
   </label>
@@ -262,7 +262,7 @@
   <!-- The reader's SAP system, abaplint's release - the Config tab's
        setting, the same select the AI App Builder's and the layout editor's
        bars carry (src/shell/release-select.mjs, family.mjs RELEASES). -->
-  <label class="ui5-floor abap-release" data-overflow="settings" title="Your SAP system: the ABAP release the syntax check holds the code to">
+  <label class="ui5-floor abap-release" data-overflow="menu" title="Your SAP system: the ABAP release the syntax check holds the code to">
     <span class="menu-word">ABAP release</span>
     <select id="abap-release" class="release-select" disabled aria-label="ABAP release"><option>ABAP 7.50+ / S/4HANA</option></select>
   </label>
@@ -279,29 +279,29 @@
        route to the class on GitHub. Same origin and same tab - a way back is
        not a second window to end up with. -->
   <a id="back-link" class="source-link" data-overflow hidden title="Back to the sample catalog, with the search you came from">Back to the catalog</a>
-  <a id="source-link" class="source-link" data-overflow target="_blank" rel="noopener" aria-disabled="true"
+  <a id="source-link" class="source-link" data-overflow="menu" target="_blank" rel="noopener" aria-disabled="true"
      title="No source to open - only a sample or a file opened from GitHub has a page there">Source</a>
   <!-- Compare with the original and Reset to it (src/shell/original.mjs),
        beside Source, the other thing about where the code came from: live
        only over files that were opened from something and have moved since -
        their titles say which of the two is missing. -->
-  <button id="compare" class="icon" data-overflow="early" disabled title="Compare with the original" aria-label="Compare with original"><span class="icon-glyph" aria-hidden="true">&#xB1;</span><span class="menu-word">Compare with original</span></button>
-  <button id="reset-original" class="icon" data-overflow="early" disabled title="Reset to the original" aria-label="Reset to original"><span class="icon-glyph" aria-hidden="true">&#x27F2;</span><span class="menu-word">Reset to original</span></button>
+  <button id="compare" class="icon" data-overflow="menu" disabled title="Compare with the original" aria-label="Compare with original"><span class="icon-glyph" aria-hidden="true">&#xB1;</span><span class="menu-word">Compare with original</span></button>
+  <button id="reset-original" class="icon" data-overflow="menu" disabled title="Reset to the original" aria-label="Reset to original"><span class="icon-glyph" aria-hidden="true">&#x27F2;</span><span class="menu-word">Reset to original</span></button>
   <!-- The app on its own, in a tab of its own (?view=full) - not the
        browser's full screen, which is the ⛶ at the end of the row, as in
        every abap2UI5 tool's bar. -->
-  <button id="fullscreen" class="icon" data-overflow="early" disabled title="App in new tab - the app on its own" aria-label="App in new tab"><span class="icon-glyph" aria-hidden="true">&#x2197;</span><span class="menu-word">App in new tab</span></button>
+  <button id="fullscreen" class="icon" data-overflow="menu" disabled title="App in new tab - the app on its own" aria-label="App in new tab"><span class="icon-glyph" aria-hidden="true">&#x2197;</span><span class="menu-word">App in new tab</span></button>
 
   <!-- The command palette (palette.mjs, family.mjs KEYS.palette): every
        action of the bar by name, as in the layout editor. Ctrl+K anywhere
        but in the editor, whose own Ctrl+K chords stay its own. -->
-  <button id="palette" class="icon" type="button" data-overflow="early" disabled title="Command palette (Ctrl+K)" aria-label="Command palette Ctrl K"><span class="icon-glyph" aria-hidden="true">&#x2315;</span><span class="menu-word">Command palette <kbd>Ctrl K</kbd></span></button>
+  <button id="palette" class="icon" type="button" data-overflow="menu" disabled title="Command palette (Ctrl+K)" aria-label="Command palette Ctrl K"><span class="icon-glyph" aria-hidden="true">&#x2315;</span><span class="menu-word">Command palette <kbd>Ctrl K</kbd></span></button>
 
   <span id="versions" class="versions"></span>
   <!-- An "i" at desk width, where it is the last thing in a row of words, and
        the word itself in the phone's menu - the glyph alone read as a stray
        character there, on a row of its own. -->
-  <button id="about" class="ghost about-button" type="button" data-overflow="early"
+  <button id="about" class="ghost about-button" type="button" data-overflow="menu"
           title="Help - what the playground does, how it works, where it stops, and its keys (?)" aria-label="Help: what the playground does, how it works, where it stops, and its keys"><span class="icon-glyph" aria-hidden="true">i</span><span class="menu-word">Help</span></button>
 
   <!-- The end of the row, the same three in every abap2UI5 tool's bar
@@ -312,19 +312,19 @@
     <summary class="export-button" title="Take the code out of the playground - abapGit, a link, another tool">Export <span aria-hidden="true">▾</span></summary>
     <div class="export-list" role="menu" aria-label="Export"></div>
   </details>
-  <button id="page-fullscreen" class="icon" type="button" data-overflow="early" title="Full screen" aria-label="Full screen"><span class="icon-glyph" aria-hidden="true">⛶</span><span class="menu-word">Full screen</span></button>
-  <button id="theme" class="icon theme-switch" type="button" aria-label="Appearance" title="Appearance: as the system - click for light" data-theme-switch data-overflow><span class="icon-glyph" aria-hidden="true">◐</span><span class="menu-word">Appearance</span></button>
+  <button id="page-fullscreen" class="icon" type="button" data-overflow="menu" title="Full screen" aria-label="Full screen"><span class="icon-glyph" aria-hidden="true">⛶</span><span class="menu-word">Full screen</span></button>
+  <button id="theme" class="icon theme-switch" type="button" aria-label="Appearance" title="Appearance: as the system - click for light" data-theme-switch data-overflow="menu"><span class="icon-glyph" aria-hidden="true">◐</span><span class="menu-word">Appearance</span></button>
 
-  <!-- What the row has no room for (layout.mjs moves it in): on a phone
-       everything marked data-overflow, on a narrow desk (821-1279px) only what
-       is marked data-overflow="early" - Compare, Reset, App in new tab and
-       About, the things nobody needs on every Run - and up to 1599px the two
-       selects marked data-overflow="settings", the UI5 floor and the ABAP
-       release. At 1280px and
-       wider the button is not shown. Its label is written from what is in it. -->
+  <!-- The row carries what is used on every visit - undo and redo, Samples,
+       Run, Auto, the status and Export - and nothing else. Everything marked
+       data-overflow="menu" lives behind this button at every width (Format,
+       the two checker selects, Source, Compare, Reset, App in new tab, the
+       command palette, Help, full screen, the appearance switch), and on a
+       phone everything marked data-overflow joins it (layout.mjs). Every one
+       of them is also a command in the palette (Ctrl+K). -->
   <div class="toolbar-more">
     <button id="toolbar-more" class="icon" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="toolbar-menu"
-            title="More: Format, Auto, UI5, ABAP, Source, Compare, Reset, App in new tab, Help, Command palette, Export, Full screen, Appearance" aria-label="More: Format, Auto, UI5, ABAP, Source, Compare, Reset, App in new tab, Help, Command palette, Export, Full screen, Appearance">&#x22EF;</button>
+            title="More" aria-label="More">&#x22EF;</button>
     <div id="toolbar-menu" class="toolbar-menu" hidden></div>
   </div>
 </div>
@@ -701,11 +701,11 @@
                   aria-selected="true" aria-controls="insight-body">
             Problems <span id="problem-count" class="insight-badge"></span>
           </button>
-          <button type="button" data-insight="outline" class="insight-tab" role="tab"
+          <button type="button" data-insight="outline" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">Outline</button>
           <button type="button" data-insight="view" class="insight-tab" role="tab"
                   aria-selected="false" aria-controls="insight-body">View</button>
-          <button type="button" data-insight="tests" class="insight-tab" role="tab"
+          <button type="button" data-insight="tests" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">
             Tests <span id="test-count" class="insight-badge"></span>
           </button>
@@ -713,7 +713,7 @@
                   aria-selected="false" aria-controls="insight-body">
             Roundtrips <span id="roundtrip-count" class="insight-badge"></span>
           </button>
-          <button type="button" data-insight="state" class="insight-tab" role="tab"
+          <button type="button" data-insight="state" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">State</button>
           <!-- The debugger (src/shell/debug.mjs): shown by main.mjs on the
                playground's own page only. -->
@@ -721,11 +721,11 @@
                   aria-selected="false" aria-controls="insight-body">
             Debugger <span id="debug-dot" class="insight-badge"></span>
           </button>
-          <button type="button" data-insight="console" class="insight-tab" role="tab"
+          <button type="button" data-insight="console" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">
             Console <span id="console-count" class="insight-badge"></span>
           </button>
-          <button type="button" data-insight="log" class="insight-tab" role="tab"
+          <button type="button" data-insight="log" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">
             Log <span id="log-dot" class="insight-badge"></span>
           </button>
@@ -733,9 +733,17 @@
           <!-- The two checkers' settings, one tab: with a tab each the strip
                was eleven long and cut Log off at 1280px. Which checker is a
                switch at the top of the tab (insight-config.mjs). -->
-          <button type="button" data-insight="config" class="insight-tab" role="tab"
+          <button type="button" data-insight="config" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body"
                   title="What the two checkers check - abaplint and the abap2UI5 linter">Config</button>
+        </div>
+        <!-- Four tabs carry the panel - Problems, View, Roundtrips, Debugger;
+             the six marked is-secondary are here, and in the strip only
+             while one of them is open (insight.mjs, setUpMoreTabs). -->
+        <div class="insight-more">
+          <button type="button" id="insight-more" class="insight-tab insight-more-button" aria-haspopup="true"
+                  aria-expanded="false" aria-controls="insight-more-menu" title="More views: Outline, Tests, State, Console, Log, Config">More <span id="insight-more-dot" class="insight-badge"></span></button>
+          <div id="insight-more-menu" class="insight-more-menu" role="menu" aria-label="More views" hidden></div>
         </div>
         <button type="button" id="insight-toggle" class="insight-tab insight-toggle"
                 aria-expanded="true" aria-controls="insight-body"

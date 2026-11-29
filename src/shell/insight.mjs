@@ -92,6 +92,7 @@ export function setUpInsight() {
 
   setUpResize();
   setUpStrip();
+  setUpMoreTabs();
 
   connectPanel({ view: () => view, render, update: updateInsight });
 
@@ -245,6 +246,60 @@ function setUpResize() {
     unfit();
     writeStored(HEIGHT_KEY, String(apply(panel.getBoundingClientRect().height + step)));
   });
+}
+
+// The strip carries four tabs; the other six (is-secondary in index.html) are
+// one click away behind "More", and stand in the strip only while one of them
+// is the open view - so the reader always sees which view the body is. Eleven
+// tabs in a row scrolled sideways at desk width and were cut off on a phone.
+// The menu presses the tab itself, so a secondary view opens exactly as a tab
+// in the strip would open it. A count or a dot on a hidden tab shows as a
+// dot on More.
+function setUpMoreTabs() {
+  const button = document.getElementById("insight-more");
+  const menu = document.getElementById("insight-more-menu");
+  const dot = document.getElementById("insight-more-dot");
+  if (!button || !menu) return;
+  const secondary = tabs.filter((tab) => tab.classList.contains("is-secondary"));
+  for (const tab of secondary) {
+    const item = document.createElement("button");
+    item.type = "button";
+    item.setAttribute("role", "menuitem");
+    item.dataset.show = tab.dataset.insight;
+    item.textContent = tab.firstChild?.textContent.trim() || tab.dataset.insight;
+    item.addEventListener("click", () => {
+      close();
+      tab.click();
+    });
+    menu.append(item);
+  }
+  const close = () => {
+    menu.hidden = true;
+    button.setAttribute("aria-expanded", "false");
+  };
+  button.addEventListener("click", () => {
+    const opening = menu.hidden;
+    menu.hidden = !opening;
+    button.setAttribute("aria-expanded", String(opening));
+    if (opening) menu.querySelector("button")?.focus();
+  });
+  document.addEventListener("click", (e) => {
+    if (!button.contains(e.target) && !menu.contains(e.target)) close();
+  });
+  menu.addEventListener("keydown", (e) => {
+    if (e.key !== "Escape") return;
+    e.stopPropagation();
+    close();
+    button.focus();
+  });
+  const paintDot = () => {
+    if (!dot) return;
+    const waiting = secondary.some((tab) => !tab.classList.contains("is-active") && tab.querySelector(".insight-badge")?.textContent.trim());
+    dot.textContent = waiting ? "•" : "";
+  };
+  const watch = new MutationObserver(paintDot);
+  for (const tab of secondary) watch.observe(tab, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+  paintDot();
 }
 
 // Brings one tab to the front. Used where the page has something specific for

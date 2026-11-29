@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { getSource, MAIN_CLASS, markers, open, openConfig, runSample, sampleFiles, setSource } from "./helpers.mjs";
+import { getSource, MAIN_CLASS, markers, open, openConfig, runSample, sampleFiles, setSource, openPanelTab, pressBar } from "./helpers.mjs";
 
 // The panel under the editor: the problems list, the outline, and the second
 // checker that feeds the first.
@@ -96,7 +96,7 @@ test("the abap2UI5 linter reports an icon that abaplint is happy with", async ({
 
 test("the outline lists the class and its methods, and clicking one jumps there", async ({ page }) => {
   await open(page);
-  await page.locator('[data-insight="outline"]').click();
+  await openPanelTab(page, "outline");
 
   const body = page.locator("#insight-body");
   await expect(body).toContainText(MAIN_CLASS);
@@ -129,7 +129,7 @@ test("the toggle folds the panel away, and the choice survives a reload", async 
   await expect(toggle).toHaveAttribute("aria-expanded", "true");
   // A tab with something in it: an empty one is a line tall already, and
   // there would be nothing for folding to give back.
-  await page.locator('[data-insight="outline"]').click();
+  await openPanelTab(page, "outline");
   await expect(page.locator(".insight-row").first()).toBeVisible();
 
   const editorBefore = (await page.locator("#editor").boundingBox()).height;
@@ -223,7 +223,7 @@ test("the panel can be dragged taller, and the height survives a reload", async 
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   // Measured on a tab with something to show: Problems is empty here, and an
   // empty tab is the strip and one line, whatever height is stored.
-  await page.locator('[data-insight="outline"]').click();
+  await openPanelTab(page, "outline");
   await expect(page.locator(".insight-row").first()).toBeVisible();
   const restored = (await page.locator("#insight").boundingBox()).height;
   expect(Math.abs(restored - after), "the height came back").toBeLessThan(8);
@@ -415,7 +415,7 @@ test("the info button opens the credits", async ({ page }) => {
   await open(page);
   await expect(page.locator("#about-dialog")).toBeHidden();
 
-  await page.locator("#about").click();
+  await pressBar(page, "#about");
   const dialog = page.locator("#about-dialog");
   await expect(dialog).toBeVisible();
 
@@ -494,13 +494,13 @@ test("the log is a tab of the one panel, and an error opens it", async ({ page }
   await expect(page.locator("#insight")).toBeVisible();
   await expect(page.locator("#output"), "the separate output window is gone").toHaveCount(0);
 
-  await page.locator('[data-insight="log"]').click();
+  await openPanelTab(page, "log");
   await expect(page.locator("#insight-body")).toContainText("Nothing has gone wrong yet");
 
   // Something the problems list cannot hold - here a class whose name does not
   // match its file, which abaplint would only report as a filename complaint -
   // has to bring the panel to itself rather than wait to be found.
-  await page.locator('[data-insight="outline"]').click();
+  await openPanelTab(page, "outline");
   await setSource(page, (await getSource(page)).replaceAll(MAIN_CLASS, "zcl_renamed"));
   await page.locator("#run").click();
 
@@ -684,13 +684,12 @@ test("what the app WRITEs is listed in the Console tab under the roundtrip that 
   await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
 
-  const tab = page.locator('[data-insight="console"]');
   // The start wrote; the badge counts the roundtrips that did.
   await expect(page.locator("#console-count")).toHaveText("1");
   await page.frameLocator("#app").locator('[id$="--btnWrite"]').click();
   await expect(page.locator("#console-count")).toHaveText("2");
 
-  await tab.click();
+  await openPanelTab(page, "console");
   const blocks = page.locator(".console .console-body");
   await expect(blocks).toHaveCount(2);
   await expect(blocks.nth(0)).toHaveText("started");
@@ -708,7 +707,7 @@ test("what the app WRITEs is listed in the Console tab under the roundtrip that 
   await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
   await expect(page.locator("#console-count")).toHaveText("1");
-  await tab.click();
+  await openPanelTab(page, "console");
   await expect(page.locator(".console .console-body")).toHaveCount(1);
   await expect(page.locator(".console .console-body")).toHaveText("started");
 });
@@ -722,7 +721,7 @@ test("an empty tab shrinks the panel to one line, and its height comes back with
   await expect(page.locator("#insight-body")).toHaveText("Nothing to report.");
   expect((await panel.boundingBox()).height, "the strip and one line").toBeLessThan(80);
 
-  await page.locator('[data-insight="outline"]').click();
+  await openPanelTab(page, "outline");
   await expect(page.locator(".insight-row").first()).toBeVisible();
   const full = (await panel.boundingBox()).height;
   expect(full, "a tab with rows has its height").toBeGreaterThan(150);
@@ -734,7 +733,7 @@ test("an empty tab shrinks the panel to one line, and its height comes back with
   await expect.poll(async () => (await panel.boundingBox()).height).toBeGreaterThan(full - 8);
 
   // A drag on an empty tab is a request for the room, and is not taken back.
-  await page.locator('[data-insight="log"]').click();
+  await openPanelTab(page, "log");
   await expect(panel).toHaveClass(/is-empty/);
   const grip = await page.locator("#insight-grip").boundingBox();
   await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2);
@@ -764,23 +763,25 @@ test("both checkers in the Config tab keep Apply and Reset on screen", async ({ 
   }
 });
 
-// A phone holds three of the tabs; the rest scroll, and the strip says so.
-test("on a phone the tab strip says it scrolls, and the open tab is scrolled into view", async ({ page }) => {
+// The strip holds four tabs and More; a view behind More that opens on its
+// own - the Log, after a failure - stands in the strip while it is open.
+test("a view behind More opens in the strip when something opens it, and More lists the rest", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page);
-  const strip = page.locator(".insight-tablist");
-  await expect(strip).toHaveClass(/has-more-after/);
-  await expect(strip).not.toHaveClass(/has-more-before/);
+  for (const name of ["outline", "tests", "state", "console", "log", "config"]) {
+    await expect(page.locator(`[data-insight="${name}"]`)).toBeHidden();
+  }
+  await page.locator("#insight-more").click();
+  await expect(page.locator("#insight-more-menu [data-show]")).toHaveText(["Outline", "Tests", "State", "Console", "Log", "Config"]);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#insight-more-menu")).toBeHidden();
 
-  // A failure opens the Log, which is off the end of the strip.
+  // A failure opens the Log, which then stands in the strip.
   await setSource(page, (await getSource(page)).replaceAll(MAIN_CLASS, "zcl_renamed"));
   await page.locator("#run").click();
   await expect(page.locator(".log-body")).toBeVisible({ timeout: 30000 });
-  const tab = await page.locator('[data-insight="log"]').boundingBox();
-  const box = await strip.boundingBox();
-  expect(tab.x, "the Log tab is in view").toBeGreaterThanOrEqual(box.x);
-  expect(tab.x + tab.width).toBeLessThanOrEqual(box.x + box.width);
-  await expect(strip).toHaveClass(/has-more-before/);
+  await expect(page.locator('[data-insight="log"]')).toBeVisible();
+  await expect(page.locator('[data-insight="log"]')).toHaveClass(/is-active/);
 });
 
 // Deleting a full stop runs two statements into one, which abaplint reports
@@ -811,7 +812,7 @@ test("a missing full stop is asked about, and the problem points at its line", a
 test("Config holds both checkers, one at a time", async ({ page }) => {
   await open(page);
   await expect(page.locator('[data-insight="abaplint"], [data-insight="abap2ui5"]')).toHaveCount(0);
-  await page.locator('[data-insight="config"]').click();
+  await openPanelTab(page, "config");
   await expect(page.locator('[data-config="abaplint"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#insight-body")).toContainText("rules.abaplint.org");
   await page.locator('[data-config="abap2ui5"]').click();

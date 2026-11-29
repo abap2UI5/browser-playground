@@ -15,9 +15,12 @@ import { APPEARANCE_NAME, APPEARANCES, KEYS, WORDS } from "./family.mjs";
 
 /** @typedef {{ kind: string, title: string, detail?: string, run: () => unknown }} Command */
 
-/** A control of the page, when it is there, shown and enabled.
+/** A control of the page, when it is there, shown and enabled. A closed
+ *  menu of the bar (#toolbar-menu) does not count as hidden: what is in it
+ *  is the bar's, one tap away, and the palette is the other way to it.
  *  @param {Element | null} el */
-const usable = (el) => el instanceof HTMLElement && !(/** @type {any} */ (el).disabled) && !el.closest("[hidden]");
+const usable = (el) =>
+  el instanceof HTMLElement && !(/** @type {any} */ (el).disabled) && !el.closest("[hidden]:not(#toolbar-menu)");
 
 
 /** What starts with the words first, then what has them all in its title,

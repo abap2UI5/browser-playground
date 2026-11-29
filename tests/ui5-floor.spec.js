@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { getSource, MAIN_CLASS, open, openConfig, setSource } from "./helpers.mjs";
+import { getSource, MAIN_CLASS, open, openConfig, setSource, openBarMenu } from "./helpers.mjs";
 
 // "UI5 check" in the bar (src/shell/ui5-floor.mjs): the abap2UI5
 // linter's floor, the same setting the abap2UI5 lint tab writes - one source
@@ -57,6 +57,7 @@ test("the bar's UI5 select is the lint tab's ui5, both ways, and re-runs the che
 
   // Raised here: the finding goes, the status says so, the tab shows it and
   // the setting is stored exactly as an Apply would store it.
+  await openBarMenu(page);
   await floor.selectOption("1.120");
   await expect(page.locator("#status")).toContainText("checked against UI5 1.120");
   await expect(iconRow(page)).toHaveCount(0);
@@ -75,10 +76,12 @@ test("the bar's UI5 select is the lint tab's ui5, both ways, and re-runs the che
   await expect(floor).toHaveValue("1.100");
 
   // With the tab open, a change in the bar rewrites its text.
+  await openBarMenu(page);
   await floor.selectOption("1.96");
   await expect.poll(async () => JSON.parse(await page.locator(".config-text").inputValue()).ui5).toBe("1.96");
 
   // Back to the default: forgotten rather than stored, the finding back.
+  await openBarMenu(page);
   await floor.selectOption("1.71");
   await expect(page.locator("#status")).toContainText("checked against UI5 1.71");
   expect(await page.evaluate((k) => localStorage.getItem(k), LINTER_KEY)).toBeNull();
@@ -113,6 +116,8 @@ test("the bar's ABAP release select is the Config tab's version, both ways, unde
   const shared = () => page.evaluate(() => localStorage.getItem("abap2ui5:abap-release"));
   expect(await shared()).toBeNull();
 
+  await openBarMenu(page);
+
   await release.selectOption("v702");
   await expect(page.locator("#status")).toHaveText("the code is checked against ABAP 7.02 - 7.31 now", { timeout: 120000 });
   expect(await shared()).toBe("v702");
@@ -130,6 +135,7 @@ test("the bar's ABAP release select is the Config tab's version, both ways, unde
   expect(await shared()).toBe("v757");
 
   // Back to the default: forgotten rather than stored.
+  await openBarMenu(page);
   await release.selectOption("v750");
   await expect(page.locator("#status")).toHaveText("the code is checked against ABAP 7.50+ / S/4HANA now", { timeout: 120000 });
   expect(await shared()).toBeNull();

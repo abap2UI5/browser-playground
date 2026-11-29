@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { open, openShare } from "./helpers.mjs";
+import { open, openShare, pressBar } from "./helpers.mjs";
 
 // The help every abap2UI5 tool opens on `?` (src/shell/help.mjs, family.mjs
 // HELP): titled "<tool> - help", what this tool does, then its keys as a
@@ -47,7 +47,7 @@ test("the workbench's help: the playground, how it works, and its keys", async (
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   // The "i" in the bar opens the same dialog.
-  await page.locator("#about").click();
+  await pressBar(page, "#about");
   await expect(dialog.locator("#about-title")).toHaveText("Playground - help");
 });
 

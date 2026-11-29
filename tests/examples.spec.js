@@ -253,7 +253,7 @@ test("the index is listed by learning-path stage, and an entry runs through the 
 
   // It arrived through deep-link.mjs, so it carries what linked code carries:
   // the way back to where it lives, as the page a human would want.
-  await expect(page.locator("#source-link")).toBeVisible();
+  await expect(page.locator("#source-link")).toBeAttached();
   expect(await page.locator("#source-link").getAttribute("href")).toBe(
     "https://github.com/abap2UI5/samples/blob/main/src/01/z2ui5_cl_smp_app_040.clas.abap",
   );

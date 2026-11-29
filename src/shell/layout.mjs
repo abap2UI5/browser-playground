@@ -123,40 +123,26 @@ export function setUpTabs(appOnly = false) {
   return { show };
 }
 
-// The toolbar on a phone: one row, and the rest one tap away.
+// The toolbar: one row of what every visit uses, the rest one tap away.
 //
-// At desk width the workbench is one row with room to spare. On a 390px phone
-// it wrapped to two, with the About button alone on the second - together
-// with the project's bar and the tab strip, more than a third of the screen
-// was chrome before the editor or the app had any of it. So below the same
-// 820px at which the split turns into tabs, the controls marked
-// `data-overflow` in index.html - Format, Auto, and everything right of the
-// status line - move into a menu behind the row's last button, and the row
-// keeps Undo, Redo, Samples, Run and the status line. MOVED, not copied: the
-// same elements with the same ids and listeners, so nothing else on the page
-// knows where they are, and the order a keyboard meets them in is the order
-// on screen at either width. Until this runs the stylesheet keeps them off
-// the phone's row, so the row does not first wrap and then snap back.
-//
-// Between the phone and a wide desk (821-1279px) the row still wrapped to two:
-// at 1024px every Run started a row below the bar. There only the controls
-// marked `data-overflow="early"` move - the UI5 floor, Compare, Reset, Full
-// screen and About, none of which is wanted on every Run - and Format, Auto,
-// Share and Source stay on the row. Same elements, same mechanism.
-//
-// And up to 1599px the two selects - what the checkers check against, the
-// UI5 floor and the ABAP release (data-overflow="settings") - are in the
-// menu as well: the row has to carry the end every abap2UI5 tool's bar
-// carries (Export, full screen, appearance - family.mjs), and with both
-// selects on it the row wrapped at 1440px. A menu with nothing on screen
-// in it (an embedded playground hides the selects) has no button.
+// The row keeps Undo, Redo, Samples, Run, Auto, the status line and Export.
+// The controls marked `data-overflow="menu"` in index.html - Format, the two
+// checker selects, Source, Compare, Reset, App in new tab, the palette, Help,
+// full screen and the appearance switch - live in the menu behind the row's
+// last button at every width: twenty controls on one row, most of them a
+// single glyph, was a bar nobody could read at a glance, and every one of
+// them is a command in the palette too. Below 820px, where the split turns
+// into tabs, the controls marked a bare `data-overflow` (Auto, Export, the
+// way back to the catalogue) join them. MOVED, not copied: the same elements
+// with the same ids and listeners, so nothing else on the page knows where
+// they are. Until this runs the stylesheet keeps them off the row, so the
+// row does not first show them and then snap back. A menu with nothing on
+// screen in it has no button.
 export function setUpToolbarMenu() {
   const toggle = document.getElementById("toolbar-more");
   const menu = document.getElementById("toolbar-menu");
   if (!toggle || !menu) return;
   const narrow = window.matchMedia("(max-width: 820px)");
-  const medium = window.matchMedia("(max-width: 1279px)");
-  const wide = window.matchMedia("(max-width: 1599px)");
   // Each control's place in the row, held by an empty comment before it, so
   // it goes back exactly where it was.
   const places = [...document.querySelectorAll(".toolbar > [data-overflow]")].map((control) => {
@@ -171,10 +157,9 @@ export function setUpToolbarMenu() {
     toggle.setAttribute("aria-expanded", "false");
     if (focus) toggle.focus();
   };
-  const inMenu = (control) =>
-    narrow.matches ||
-    (medium.matches && control.dataset.overflow === "early") ||
-    (wide.matches && control.dataset.overflow === "settings");
+  // data-overflow="menu" is in the menu at every width; a bare
+  // data-overflow only on a phone.
+  const inMenu = (control) => narrow.matches || control.dataset.overflow === "menu";
   const place = () => {
     close();
     for (const { control, mark } of places) {
@@ -191,8 +176,6 @@ export function setUpToolbarMenu() {
     toggle.hidden = shown.length === 0;
   };
   narrow.addEventListener("change", place);
-  medium.addEventListener("change", place);
-  wide.addEventListener("change", place);
   place();
 
   toggle.addEventListener("click", () => {
@@ -214,11 +197,12 @@ export function setUpToolbarMenu() {
     if (e.key === "Escape") close({ focus: menu.contains(document.activeElement) });
   });
   // And once something in it is chosen - a dialog, a new tab, the status line
-  // saying what Format did, which the open menu would cover. Not after Auto:
-  // a switch whose new state is the thing worth seeing.
+  // saying what Format did, which the open menu would cover. Not after Auto
+  // or the appearance switch: switches whose new state is the thing worth
+  // seeing, and the appearance takes three presses to go round.
   menu.addEventListener("click", (e) => {
     const chosen = e.target instanceof Element ? e.target.closest("button, a") : null;
-    if (chosen && chosen.id !== "autorun") close();
+    if (chosen && chosen.id !== "autorun" && chosen.id !== "theme") close();
   });
 }
 

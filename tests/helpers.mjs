@@ -173,10 +173,35 @@ export async function allowClipboard(context, browserName) {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
 }
 
+// A control of the workbench's bar that may live in its More menu (every
+// data-overflow="menu" control does, at every width): pressed where it is,
+// the menu opened first when it is in there.
+export async function pressBar(page, selector) {
+  const control = page.locator(`.toolbar ${selector}`);
+  if (!(await control.isVisible())) {
+    if ((await page.locator("#toolbar-more").getAttribute("aria-expanded")) !== "true") await page.locator("#toolbar-more").click();
+  }
+  await control.click();
+}
+
+// The workbench's More menu, opened if it is not.
+export async function openBarMenu(page) {
+  if ((await page.locator("#toolbar-more").getAttribute("aria-expanded")) !== "true") await page.locator("#toolbar-more").click();
+}
+
+// A panel view by its data-insight name: its tab in the strip, or - for the
+// six behind More (Outline, Tests, State, Console, Log, Config) - the menu.
+export async function openPanelTab(page, name) {
+  const tab = page.locator(`[data-insight="${name}"]`);
+  if (await tab.isVisible()) return tab.click();
+  await page.locator("#insight-more").click();
+  await page.locator(`#insight-more-menu [data-show="${name}"]`).click();
+}
+
 // The Config tab, on one checker's settings: "abaplint" or "abap2ui5".
 export async function openConfig(page, checker) {
   const tab = page.locator('[data-insight="config"]');
-  if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
+  if ((await tab.getAttribute("aria-selected")) !== "true") await openPanelTab(page, "config");
   await page.locator(`[data-config="${checker}"]`).click();
 }
 

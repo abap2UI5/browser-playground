@@ -10,8 +10,7 @@ import {
   outputText,
   pickSample,
   SAMPLES,
-  setSource,
-} from "./helpers.mjs";
+  setSource, openPanelTab } from "./helpers.mjs";
 
 // The playground's whole point: what is in the editor is what runs. These tests
 // change the ABAP and check that the app on the right changed with it, and that
@@ -106,7 +105,7 @@ test("what the transpiler refuses is underlined at its line, until the text chan
   // because a line is where somebody looks. The Log still has the full text.
   await expect.poll(async () => (await markers(page)).filter((m) => m.message.includes("(transpiler)")).length).toBe(1);
   await expect(page.locator("#insight-body .insight-row", { hasText: /transpiler|WHEN OTHERS/i })).toBeVisible();
-  await page.locator('[data-insight="log"]').click();
+  await openPanelTab(page, "log");
   await expect(page.locator(".log-body")).toContainText("when_others_last");
 
   // Gone the moment the text changes - the next Run says what is still true.

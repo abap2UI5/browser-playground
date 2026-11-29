@@ -2,11 +2,11 @@
 // trying, each a button that does it or points at it, and a way to close it
 // for good. A chunk, asked for by guides.mjs only when it is wanted.
 //
-// It hangs off a zero-height anchor between the editor and the panel and is
-// drawn upwards from there, over the editor's last lines - so appearing and
-// going costs the editor no pixel of height. Pushing the editor down by a
-// row, a second or two after it had been laid out, moved the code under the
-// reader's eye at the one moment they were reading it for the first time.
+// It is a row of its own between the editor and the panel. The editor gives
+// up that height at its bottom edge, so the code under the reader's eye does
+// not move when it appears or goes; what it must never do again is lie over
+// the code, which is what the earlier overlay did - over the last lines, the
+// horizontal scrollbar, and on a phone with its last button cut in half.
 //
 // Closed is stored (`close`, through storage.mjs, which answers rather than
 // throws); a page that cannot store it shows the strip again next time, which

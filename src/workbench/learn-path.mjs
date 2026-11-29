@@ -30,6 +30,7 @@
 // does not start on one). The card opens by itself once per lesson and visit
 // when the reader moves to an unsolved lesson (not on the one the page opened on), and hangs over the editor like the bar does -
 // it never moves the code.
+// @ts-ignore - written by the build; the lint job type-checks without one
 import PATH from "../../build/samples/lessons.json";
 import { checkExercise } from "./exercise-check.mjs";
 

@@ -53,15 +53,16 @@ export function rawFor(url) {
 // the URL, and it is the name abaplint needs, so it is simply kept.
 function nameFrom(url) {
   const last = url.pathname.split("/").pop() ?? "";
-  // A class, an interface, or a class's test include - the third is the file
-  // src/editor/files.mjs is written to take beside its class, and a link that
-  // names both is a link to an app with its tests. And a table: its
+  // A class, an interface, or one of a class's includes - its tests, its
+  // local classes, its local types: the files src/editor/files.mjs is written
+  // to take beside their class, and a link that names both is a link to an
+  // app with its tests or its local classes. And a table: its
   // definition and its rows, the two files src/editor/tables.mjs takes.
   // Case-insensitive like the name it returns: Z2UI5_X.CLAS.ABAP is the same
   // object as z2ui5_x.clas.abap.
-  if (!/\.(clas|intf)\.abap$|\.clas\.testclasses\.abap$|\.tabl\.xml$|\.tabu\.json$/i.test(last)) {
+  if (!/\.(clas|intf)\.abap$|\.clas\.(testclasses|locals_imp|locals_def)\.abap$|\.tabl\.xml$|\.tabu\.json$/i.test(last)) {
     throw new Error(
-      `${last || url.href} is not an ABAP object file. A link points at a .clas.abap, a .intf.abap, a .clas.testclasses.abap, ` +
+      `${last || url.href} is not an ABAP object file. A link points at a .clas.abap, a .intf.abap, a .clas.testclasses.abap, a .clas.locals_imp.abap, a .clas.locals_def.abap, ` +
         "or a table's .tabl.xml and .tabu.json.",
     );
   }

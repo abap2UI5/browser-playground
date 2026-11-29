@@ -25,7 +25,7 @@ export const GIST_API = "https://api.github.com/gists";
 // The files a gist may bring into the editor - the same three kinds a
 // ?src= link may name (deep-link.mjs), and a table's two files beside them
 // (src/editor/tables.mjs): a gist is the whole file set, rows and all.
-const ABAP_FILE = /\.(clas|intf)\.abap$|\.clas\.testclasses\.abap$|\.tabl\.xml$|\.tabu\.json$/i;
+const ABAP_FILE = /\.(clas|intf)\.abap$|\.clas\.(testclasses|locals_imp|locals_def)\.abap$|\.tabl\.xml$|\.tabu\.json$/i;
 
 /** The gist id in whatever the reader pasted: a bare id, a gist.github.com
  *  URL (with or without the user), an api.github.com/gists URL, or a
@@ -86,7 +86,7 @@ export function gistPayload(files, { description, shareUrl, isPublic = false } =
  *  than opened half. */
 export function filesFromGist(gist) {
   const entries = Object.values(gist?.files ?? {}).filter((f) => f && ABAP_FILE.test(f.filename ?? ""));
-  if (entries.length === 0) throw new Error("This gist carries no ABAP object file (.clas.abap, .intf.abap, .clas.testclasses.abap).");
+  if (entries.length === 0) throw new Error("This gist carries no ABAP object file (.clas.abap, .intf.abap, .clas.testclasses.abap, .clas.locals_imp.abap, .clas.locals_def.abap).");
   const truncated = entries.find((f) => f.truncated);
   if (truncated) throw new Error(`${truncated.filename} in this gist is larger than the API hands out in one piece.`);
   const files = entries

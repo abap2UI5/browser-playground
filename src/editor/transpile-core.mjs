@@ -125,11 +125,42 @@ export async function compile(files, { debug = false } = {}) {
     };
   });
 
+  constructLocalsAfterThem(chunks);
+
   if (!chunks.some((c) => c.object === entry)) {
     throw new Error(`The transpiler produced no JavaScript for ${entry}.`);
   }
   chunks.push(schemaChunk(output.databaseSetup?.schemas?.sqlite ?? []));
   return debug ? { chunks, tests: listTests(), stops, debugProblems } : { chunks, tests: listTests() };
+}
+
+// A class with local classes ends its chunk with the class constructors of
+// those that have one - `await abap.Classes['CLAS-ZCL_A-LCL_X'].class_constructor();`
+// - which the transpiler writes for an ES module that has imported the
+// locals' module first. Here the locals are a chunk of their own, defined
+// after the class (a local class may inherit from it), so the class's
+// trailing constructor calls - its own among them, to keep their order - move
+// to the end of that chunk. Blanked where they were rather than cut, so the
+// class's line table still counts right; appended, so the locals' does too.
+export function constructLocalsAfterThem(chunks) {
+  for (const cls of chunks) {
+    if (!/\.clas\.mjs$/.test(String(cls.name)) || /\.clas\.(locals|testclasses)\.mjs$/.test(cls.name)) continue;
+    const locals = chunks.find((c) => c.name === cls.name.replace(/\.clas\.mjs$/, ".clas.locals.mjs"));
+    if (!locals) continue;
+    const own = String(cls.object).toUpperCase().replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+    const call = new RegExp(`^await abap\\.Classes\\['(${own}|CLAS-${own}-[^']+)'\\]\\.class_constructor\\(\\);$`);
+    const moved = [];
+    cls.js = cls.js
+      .split("\n")
+      .map((line) => {
+        if (!call.test(line.trim())) return line;
+        moved.push(line.trim());
+        return "";
+      })
+      .join("\n");
+    if (moved.length > 0) locals.js = `${locals.js}\n${moved.join("\n")}\n`;
+  }
+  return chunks;
 }
 
 // Where each statement of the user's files starts, by file name - what
@@ -213,11 +244,16 @@ function listTests() {
 // names in `requires`. So they are bound at the top of the chunk, from where
 // the runtime keeps every class - the framework's from the bundle, the user's
 // from the chunk that ran just before this one.
-function prologue(o) {
+//
+// A class's own name is bound in its own chunk already - but not in the chunk
+// of its local classes, where `lcl_x INHERITING FROM zcl_a` names the class
+// the include belongs to. And a require with no name is the class's edge to
+// that chunk (by file): nothing it reads at definition time.
+export function prologue(o) {
   const own = o.object.name.toUpperCase();
   const lines = [];
-  for (const name of new Set(o.requires.map((r) => r.name))) {
-    if (name.toUpperCase() === own) continue;
+  for (const name of new Set(o.requires.map((r) => r.name).filter(Boolean))) {
+    if (name.toUpperCase() === own && !isInclude(o)) continue;
     lines.push(
       `const ${name} = abap.Classes[${JSON.stringify(name.toUpperCase())}];`,
       // Without this, a missing superclass surfaces as "Class extends value
@@ -234,32 +270,51 @@ function prologue(o) {
 // at that moment. `requires` gives the superclass edges; inheritance cannot be
 // cyclic, but if the transpiler ever hands back something that is, the rest is
 // appended as-is rather than dropped.
-function ordered(objects) {
+//
+// An edge by name is an edge to that object's own chunk, never to one of its
+// includes: a class with local classes or tests is two or three chunks under
+// one object name, and only its own chunk defines it. An edge without a name
+// is a class's edge to its local classes' chunk: that chunk goes right behind
+// the class instead (a local class may inherit from it), and the class
+// constructors the class's chunk would run on them move there with it
+// (constructLocalsAfterThem( )) - everything else local is reached through
+// abap.Classes when it is called.
+export function ordered(objects) {
   const pending = [...objects].sort((a, b) => rank(a) - rank(b));
   const placed = new Set();
-  const inBatch = new Set(pending.map((o) => o.object.name.toUpperCase()));
+  const inBatch = new Set(pending.filter((o) => !isInclude(o)).map((o) => o.object.name.toUpperCase()));
   const result = [];
+  const ready = (o) =>
+    o.requires.every((r) => {
+      if (!r.name) return true;
+      const name = r.name.toUpperCase();
+      return !inBatch.has(name) || placed.has(name) || (name === o.object.name.toUpperCase() && !isInclude(o));
+    });
   while (pending.length > 0) {
-    const i = pending.findIndex((o) =>
-      o.requires.every((r) => {
-        const name = r.name.toUpperCase();
-        return !inBatch.has(name) || placed.has(name) || name === o.object.name.toUpperCase();
-      }),
-    );
+    const i = pending.findIndex(ready);
     const next = i === -1 ? pending.shift() : pending.splice(i, 1)[0];
-    placed.add(next.object.name.toUpperCase());
+    if (!isInclude(next)) placed.add(next.object.name.toUpperCase());
     result.push(next);
+    // A class's local classes right behind it: its class constructor and
+    // theirs run at the end of their chunk (constructLocalsAfterThem( )),
+    // before any other class can reach the class at definition time.
+    const locals = isInclude(next) ? -1 : pending.findIndex((o) => o.filename === next.filename.replace(/\.clas\.mjs$/, ".clas.locals.mjs") && ready(o));
+    if (locals !== -1) result.push(pending.splice(locals, 1)[0]);
   }
   return result;
 }
 
-// Tables, then interfaces, then classes, then test includes - a table first
+// A chunk of a class's includes rather than of the class itself: its test
+// include, or its local classes (the transpiler makes one `.clas.locals.mjs`
+// out of locals_def and locals_imp).
+const isInclude = (o) => /\.clas\.(testclasses|locals)\./.test(String(o.filename));
+
+// Tables, then interfaces, then classes, then their includes - a table first
 // because a class may be typed with it while it is being defined (a static
-// attribute of TYPE ztab); a test include reaches for its class through
-// abap.Classes at call time, but it reads better defined after the thing it
-// tests, and its prologue never binds it (same object).
-const rank = (o) =>
-  o.object.type === "TABL" ? -1 : o.object.type === "INTF" ? 0 : String(o.filename).includes(".testclasses.") ? 2 : 1;
+// attribute of TYPE ztab); a class's local classes and its tests reach for it
+// through abap.Classes at call time, but they read better defined after the
+// thing they belong to, and a local class INHERITING FROM it needs it there.
+const rank = (o) => (o.object.type === "TABL" ? -1 : o.object.type === "INTF" ? 0 : isInclude(o) ? 2 : 1);
 
 // The rows of every table in the set, by table name, read out of its seed
 // file (tables.mjs) - or the error a Run reports, with the lines it is about,

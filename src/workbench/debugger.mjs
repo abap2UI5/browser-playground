@@ -477,7 +477,7 @@ export function setUpDebugger(page) {
         bp.enabled = on.checked;
         changed();
       });
-      const where = el("button", "debug-link", `${bp.file.replace(/\.clas\.(testclasses\.)?abap$/, "")}:${bp.line}`);
+      const where = el("button", "debug-link", `${bp.file.replace(/\.clas\.((testclasses|locals_imp|locals_def)\.)?abap$/, "")}:${bp.line}`);
       where.dataset.file = bp.file;
       where.dataset.line = String(bp.line);
       where.title = bp.verified === false ? `Not stopped at: ${bp.reason ?? "no statement the debugger can stop at"}` : "Show the line";

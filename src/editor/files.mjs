@@ -3,7 +3,9 @@
 //
 // A playground holds a small set of ABAP source files, exactly as abapGit names
 // them: `zcl_playground.clas.abap`, `zif_thing.intf.abap`, and beside a class
-// its test include, `zcl_playground.clas.testclasses.abap`. The name is not
+// its includes - its tests, `zcl_playground.clas.testclasses.abap`, and its
+// local classes, `zcl_playground.clas.locals_imp.abap` with the local types
+// of `zcl_playground.clas.locals_def.abap`. The name is not
 // decoration - abaplint derives the object's name and type from it, and the
 // class inside has to agree with it, which is what a real system enforces too.
 //
@@ -21,17 +23,21 @@ import { tableXml } from "./tables.mjs";
 export const MAIN_FILE = "zcl_playground.clas.abap";
 
 const NAME_PATTERN = /^([a-z][a-z0-9_]*)\.(clas|intf)\.abap$/;
-// The test include of a class: the local test classes abapGit keeps in a
-// file of their own beside the class, and ABAP Unit runs.
-const TEST_PATTERN = /^([a-z][a-z0-9_]*)\.clas\.testclasses\.abap$/;
+// The includes of a class abapGit keeps in files of their own beside it: the
+// local test classes ABAP Unit runs (testclasses), the local classes the
+// class uses (locals_imp) and the local types and definitions ahead of them
+// (locals_def). abaplint resolves a local class only from its own include,
+// so a class that has them cannot be written as one file.
+const INCLUDE_PATTERN = /^([a-z][a-z0-9_]*)\.clas\.(testclasses|locals_imp|locals_def)\.abap$/;
+const INCLUDES = ["testclasses", "locals_imp", "locals_def"];
 // A table's definition, and the rows it starts with - which are a second file
 // of the table the way a test include is a second file of its class.
 const TABLE_PATTERN = /^([a-z][a-z0-9_]*)\.tabl\.xml$/;
 const SEED_PATTERN = /^([a-z][a-z0-9_]*)\.tabu\.json$/;
 
 export function parseName(fileName) {
-  const test = TEST_PATTERN.exec(fileName);
-  if (test) return { object: test[1].toUpperCase(), kind: "clas", include: "testclasses" };
+  const include = INCLUDE_PATTERN.exec(fileName);
+  if (include) return { object: include[1].toUpperCase(), kind: "clas", include: include[2] };
   const table = TABLE_PATTERN.exec(fileName);
   if (table) return { object: table[1].toUpperCase(), kind: "tabl" };
   const seed = SEED_PATTERN.exec(fileName);
@@ -45,13 +51,13 @@ export function parseName(fileName) {
 // rather than one of a table's two files.
 export const isAbapFile = (fileName) => /\.abap$/.test(String(fileName));
 
-// The class file a test include belongs to.
-export const classFileOf = (fileName) => fileName.replace(/\.clas\.testclasses\.abap$/, ".clas.abap");
+// The class file an include belongs to.
+export const classFileOf = (fileName) => fileName.replace(/\.clas\.(testclasses|locals_imp|locals_def)\.abap$/, ".clas.abap");
 
-// The file a second file belongs to - a test include's class, a seed file's
+// The file a second file belongs to - an include's class, a seed file's
 // table - or undefined for a file that belongs to nothing.
 export function ownerFileOf(fileName) {
-  if (TEST_PATTERN.test(fileName)) return classFileOf(fileName);
+  if (INCLUDE_PATTERN.test(fileName)) return classFileOf(fileName);
   if (SEED_PATTERN.test(fileName)) return fileName.replace(/\.tabu\.json$/, ".tabl.xml");
   return undefined;
 }
@@ -59,7 +65,7 @@ export function ownerFileOf(fileName) {
 // The files that go when this one is closed: the second files that belong to it.
 export function dependentsOf(fileName) {
   if (NAME_PATTERN.test(fileName) && fileName.endsWith(".clas.abap")) {
-    return [fileName.replace(/\.clas\.abap$/, ".clas.testclasses.abap")];
+    return INCLUDES.map((include) => fileName.replace(/\.clas\.abap$/, `.clas.${include}.abap`));
   }
   if (TABLE_PATTERN.test(fileName)) return [fileName.replace(/\.tabl\.xml$/, ".tabu.json")];
   return [];
@@ -75,7 +81,8 @@ export function nameProblem(fileName, existing = [], all = existing) {
     return (
       `A file is named like it is in abapGit: a lower-case object name, then ` +
       `.clas.abap for a class or .intf.abap for an interface - or ` +
-      `.clas.testclasses.abap for a class's unit tests, .tabl.xml for a ` +
+      `.clas.testclasses.abap for a class's unit tests, .clas.locals_imp.abap ` +
+      `and .clas.locals_def.abap for its local classes and types, .tabl.xml for a ` +
       `database table and .tabu.json for its rows. For example ` +
       `zcl_detail.clas.abap.`
     );
@@ -83,9 +90,9 @@ export function nameProblem(fileName, existing = [], all = existing) {
   if (existing.includes(fileName)) return `There is already a file called ${fileName}.`;
   const owner = ownerFileOf(fileName);
   if (owner && !all.includes(owner)) {
-    return parsed.include === "tabu"
-      ? `${fileName} holds the rows of ${owner}, which is not open - add the table first.`
-      : `${fileName} holds the tests of ${owner}, which is not open - add the class first.`;
+    if (parsed.include === "tabu") return `${fileName} holds the rows of ${owner}, which is not open - add the table first.`;
+    const what = parsed.include === "testclasses" ? "the tests" : parsed.include === "locals_def" ? "the local types" : "the local classes";
+    return `${fileName} holds ${what} of ${owner}, which is not open - add the class first.`;
   }
   return undefined;
 }
@@ -95,7 +102,7 @@ export function nameProblem(fileName, existing = [], all = existing) {
 // is not an object at all and nothing in it resolves.
 export function sidecarFor(fileName) {
   const parsed = parseName(fileName);
-  // A test include is a second file of its class, which has the sidecar; a
+  // An include is a second file of its class, which has the sidecar; a
   // table's definition IS its XML, and its rows are no object of their own.
   if (!parsed || parsed.include || parsed.kind === "tabl") return undefined;
   const xmlName = fileName.replace(/\.abap$/, ".xml");
@@ -169,6 +176,25 @@ export function skeletonFor(fileName) {
     );
   }
 
+  if (include === "locals_imp") {
+    return (
+      `CLASS lcl_helper DEFINITION.\n\n` +
+      `  PUBLIC SECTION.\n\n` +
+      `ENDCLASS.\n\n\n` +
+      `CLASS lcl_helper IMPLEMENTATION.\n\n` +
+      `ENDCLASS.\n`
+    );
+  }
+
+  // abapGit's own words for an empty locals_def: there is nothing to declare yet.
+  if (include === "locals_def") {
+    return (
+      `*"* use this source file for any type of declarations (class\n` +
+      `*"* definitions, interfaces or type declarations) you need for\n` +
+      `*"* components in the private section\n`
+    );
+  }
+
   if (kind === "intf") {
     return `INTERFACE ${name} PUBLIC.\n\n\n\nENDINTERFACE.\n`;
   }
@@ -226,7 +252,7 @@ export function headerEnd(lines) {
 }
 
 // The file set with one file renamed after the object it declares - and its
-// test include with it - for a reader who pasted their own class over the one
+// includes with it - for a reader who pasted their own class over the one
 // that was open. Undefined where that is not a clean answer: a name that is no
 // abapGit name, or one another open file already has.
 export function renamedFiles(files, from, declared) {

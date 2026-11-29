@@ -240,6 +240,25 @@ The file strip follows the editor's model change (`onFileShown()`), so a
 row into another file lights the right tab; it used to follow only its own
 clicks.
 
+**A class's local classes are includes too** (`tests/node/files.test.mjs`,
+`tests/node/transpile-order.test.mjs`). `<class>.clas.locals_imp.abap` and
+`<class>.clas.locals_def.abap` follow the test include's rules in `files.mjs`
+(no sidecar, need their class, go when it is closed, never first) - abaplint
+resolves a local class only from its own include, so a class that has local
+classes cannot be written as one file. The transpiler makes one
+`<class>.clas.locals.mjs` chunk of both; the class's chunk `requires` it by
+file name only (no `name`), and the chunk `requires` its own class by name
+where a local class inherits from it - while the class's chunk ends with
+`await abap.Classes['CLAS-<class>-<local>'].class_constructor();` for each
+local class with a class constructor, written for an ES module that imported
+the locals first. So `ordered()` reads a name edge as an edge to the class's
+own chunk, never to an include, and puts the locals chunk right behind its
+class; `constructLocalsAfterThem()` moves those trailing constructor calls
+(the class's own with them, to keep their order) to the end of the locals
+chunk, blanked in place so both line tables stay right; and `prologue()`
+binds the class's own name in an include's chunk. Found with ui-kit's ajson
+copy (`z2ui5_cl_gui_ajs`), whose serializers have class constructors.
+
 **A dump is pointed at** (`tests/run.spec.js`, "a dump is pointed at"). The
 transpiler's chunk carries a source map; `compile()` in `transpile-core.mjs`
 keeps it as a line table per chunk and names the chunk, `defineClasses()` in

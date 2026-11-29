@@ -99,7 +99,9 @@ The person's system:
 
 How the playground works, and what that means for you:
 - The editor holds a small set of ABAP files named the way abapGit names
-  them: <name>.clas.abap, <name>.intf.abap, <class>.clas.testclasses.abap.
+  them: <name>.clas.abap, <name>.intf.abap, <class>.clas.testclasses.abap,
+  and a class's local classes in <class>.clas.locals_imp.abap (local types
+  ahead of them in <class>.clas.locals_def.abap).
   The object declared in a file must have the name of the file
   (zcl_order_app.clas.abap declares CLASS zcl_order_app). Names are lower
   case in the file name, start with z or y, at most 30 characters.
@@ -879,7 +881,7 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
     const source = str(input.source);
     if (!name || source === undefined) return { error: "write_file needs a name and a source (both strings)." };
     if (!parseName(name)) {
-      return { error: `${name} is not a file name the playground takes: <name>.clas.abap, <name>.intf.abap or <class>.clas.testclasses.abap, lower case - and a table is written with write_table.` };
+      return { error: `${name} is not a file name the playground takes: <name>.clas.abap, <name>.intf.abap, <class>.clas.testclasses.abap, <class>.clas.locals_imp.abap or <class>.clas.locals_def.abap, lower case - and a table is written with write_table.` };
     }
     const parsed = /** @type {NonNullable<ReturnType<typeof parseName>>} */ (parseName(name));
     if (input.as_app === true && (parsed.kind !== "clas" || parsed.include)) {

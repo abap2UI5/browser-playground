@@ -113,9 +113,14 @@ function readme(files, url) {
       lines.push(`- \`data/${file.name}\` - the rows of ${parsed.object}, as abapGit keeps table contents`);
       continue;
     }
-    const what = parsed.include
-      ? "unit tests"
-      : parsed.kind === "tabl"
+    const what =
+      parsed.include === "testclasses"
+        ? "unit tests"
+        : parsed.include === "locals_imp"
+          ? "local classes"
+          : parsed.include === "locals_def"
+            ? "local types"
+            : parsed.kind === "tabl"
         ? "database table"
         : parsed.kind === "intf"
           ? "interface"

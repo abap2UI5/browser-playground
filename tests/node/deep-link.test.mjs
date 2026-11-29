@@ -48,6 +48,13 @@ test("raw GitHub, a gist's raw host and this site are followed", async () => {
   assert.equal(originOf("zcl_a.clas.abap"), raw);
 });
 
+test("a class's includes are followed beside it - its local classes too", async () => {
+  const base = "https://raw.githubusercontent.com/o/r/main/src/";
+  const names = ["zcl_a.clas.abap", "zcl_a.clas.locals_def.abap", "zcl_a.clas.locals_imp.abap", "zcl_a.clas.testclasses.abap"];
+  const files = await fetchLinkedFiles(params(...names.map((n) => base + n)));
+  assert.deepEqual(files.map((f) => f.name), names);
+});
+
 test("the GitHub page a human copies is read from the raw host", async () => {
   await fetchLinkedFiles(params("https://github.com/abap2UI5/samples/blob/main/src/zcl_a.clas.abap"));
   assert.deepEqual(requested, ["https://raw.githubusercontent.com/abap2UI5/samples/main/src/zcl_a.clas.abap"]);

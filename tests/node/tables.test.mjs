@@ -85,7 +85,7 @@ test("a table's files are named as abapGit names them, the rows belonging to the
   assert.equal(parseName("ztab.tabl.json"), undefined);
   assert.equal(ownerFileOf("ztab.tabu.json"), "ztab.tabl.xml");
   assert.deepEqual(dependentsOf("ztab.tabl.xml"), ["ztab.tabu.json"]);
-  assert.deepEqual(dependentsOf("zcl_a.clas.abap"), ["zcl_a.clas.testclasses.abap"]);
+  assert.deepEqual(dependentsOf("zcl_a.clas.abap"), ["zcl_a.clas.testclasses.abap", "zcl_a.clas.locals_imp.abap", "zcl_a.clas.locals_def.abap"]);
   assert.equal(sidecarFor("ztab.tabl.xml"), undefined);
   assert.equal(sidecarFor("ztab.tabu.json"), undefined);
   assert.match(nameProblem("ztab.tabu.json", [], []), /holds the rows of ztab.tabl.xml, which is not open/);

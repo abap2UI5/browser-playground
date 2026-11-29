@@ -290,7 +290,7 @@ export const compile = (files, options) => call("compile", files, options);
 export function knownObjectNames(fileNames) {
   const own = fileNames
     .map((n) => parseName(n))
-    // Not a test include: it is parsed as its class's name, and an open class
+    // Not an include: it is parsed as its class's name, and an open class
     // with its tests was offered twice.
     .filter((p) => p && !p.include && (p.kind === "clas" || p.kind === "intf"))
     .map((p) => ({ name: p.object.toUpperCase(), type: p.kind.toUpperCase() }))

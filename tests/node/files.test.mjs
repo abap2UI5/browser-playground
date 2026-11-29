@@ -1,9 +1,10 @@
-// File names (src/editor/files.mjs): the metadata header the editor folds, and
+// File names (src/editor/files.mjs): a class's includes - its tests and its
+// local classes - beside it, the metadata header the editor folds, and
 // the file set renamed after the class it declares - the way out the Log
 // offers when somebody pasted their own class over the open one.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { headerEnd, renamedFiles } from "../../src/editor/files.mjs";
+import { checkFileSet, dependentsOf, headerEnd, nameProblem, ownerFileOf, parseName, renamedFiles, sidecarFor, skeletonFor } from "../../src/editor/files.mjs";
 
 test("the header is the leading block of two or more `\" @` lines", () => {
   assert.equal(headerEnd(['" @keywords a b', '" @summary c', '" @docs d', "CLASS x DEFINITION PUBLIC."]), 3);
@@ -47,4 +48,51 @@ test("no clean answer, no offer", () => {
   assert.equal(renamedFiles([{ name: "zt.tabl.xml", source: "" }], "zt.tabl.xml", "ZX"), undefined);
   // Already right.
   assert.equal(renamedFiles([OTHER], OTHER.name, "ZCL_OTHER"), undefined);
+});
+
+test("a class's local classes and local types are includes of it, like its tests", () => {
+  assert.deepEqual(parseName("zcl_app.clas.testclasses.abap"), { object: "ZCL_APP", kind: "clas", include: "testclasses" });
+  assert.deepEqual(parseName("zcl_app.clas.locals_imp.abap"), { object: "ZCL_APP", kind: "clas", include: "locals_imp" });
+  assert.deepEqual(parseName("zcl_app.clas.locals_def.abap"), { object: "ZCL_APP", kind: "clas", include: "locals_def" });
+  // abapGit's other class includes are not taken, nor an interface's locals.
+  assert.equal(parseName("zcl_app.clas.macros.abap"), undefined);
+  assert.equal(parseName("zif_app.intf.locals_imp.abap"), undefined);
+
+  assert.equal(ownerFileOf("zcl_app.clas.locals_imp.abap"), "zcl_app.clas.abap");
+  assert.equal(ownerFileOf("zcl_app.clas.locals_def.abap"), "zcl_app.clas.abap");
+  assert.deepEqual(dependentsOf("zcl_app.clas.abap"), [
+    "zcl_app.clas.testclasses.abap",
+    "zcl_app.clas.locals_imp.abap",
+    "zcl_app.clas.locals_def.abap",
+  ]);
+  // No sidecar of their own: the class's XML is the object's.
+  assert.equal(sidecarFor("zcl_app.clas.locals_imp.abap"), undefined);
+  assert.equal(sidecarFor("zcl_app.clas.locals_def.abap"), undefined);
+
+  assert.match(nameProblem("zcl_app.clas.locals_imp.abap", [], []), /holds the local classes of zcl_app.clas.abap, which is not open/);
+  assert.match(nameProblem("zcl_app.clas.locals_def.abap", [], []), /holds the local types of zcl_app.clas.abap, which is not open/);
+  assert.equal(nameProblem("zcl_app.clas.locals_imp.abap", [], ["zcl_app.clas.abap"]), undefined);
+  assert.match(nameProblem("zcl_app.clas.locals.abap"), /\.clas\.locals_imp\.abap/);
+
+  assert.match(skeletonFor("zcl_app.clas.locals_imp.abap"), /^CLASS lcl_helper DEFINITION\./);
+  assert.match(skeletonFor("zcl_app.clas.locals_def.abap"), /^\*"\*/);
+
+  const set = [
+    { name: "zcl_app.clas.abap", source: "" },
+    { name: "zcl_app.clas.locals_def.abap", source: "" },
+    { name: "zcl_app.clas.locals_imp.abap", source: "" },
+  ];
+  assert.deepEqual(checkFileSet(set), set);
+  assert.throws(() => checkFileSet([set[2], set[0]]), /has to be a class/);
+});
+
+test("the includes go with their class when it is renamed", () => {
+  const app = { name: "zcl_old.clas.abap", source: "CLASS zcl_new DEFINITION PUBLIC." };
+  const imp = { name: "zcl_old.clas.locals_imp.abap", source: "CLASS lcl DEFINITION." };
+  const def = { name: "zcl_old.clas.locals_def.abap", source: "" };
+  assert.deepEqual(renamedFiles([app, imp, def], app.name, "ZCL_NEW").files.map((f) => f.name), [
+    "zcl_new.clas.abap",
+    "zcl_new.clas.locals_imp.abap",
+    "zcl_new.clas.locals_def.abap",
+  ]);
 });

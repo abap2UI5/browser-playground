@@ -493,6 +493,12 @@ through the runner open-abap ships, and starts the app after: a failing test
 is listed in the **Tests** tab with what was expected and what was there, its
 row goes to the assertion, and the status line says how many failed.
 
+**Local classes.** A class's local classes go where abapGit keeps them, in
+`<class>.clas.locals_imp.abap` beside it, with their local types and
+definitions in `<class>.clas.locals_def.abap` where they need one — abaplint
+reads a local class only from its own include. Like the tests, each needs its
+class open, goes when the class is closed, and is never the first file.
+
 **Drafts.** The playground keeps whatever was last in the editor on its own.
 Opening a sample over it never loses it: the status line says which way back
 there is — *one Undo away* when the sample went in under the same file name,

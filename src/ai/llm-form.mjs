@@ -1,3 +1,4 @@
+// @ts-check
 // The provider half of the two key forms (chat.mjs, pilot.mjs): which API
 // answers, and for an OpenAI-compatible server its base URL and model. The
 // markup is in index.html twice, once per room, with the room's prefix on
@@ -14,16 +15,16 @@ export const keyTarget = (settings) =>
 
 export function setUpProviderForm(prefix) {
   const el = {
-    provider: document.getElementById(`${prefix}-provider`),
-    openai: document.getElementById(`${prefix}-openai`),
-    baseUrl: document.getElementById(`${prefix}-base-url`),
-    baseUrls: document.getElementById(`${prefix}-base-urls`),
-    model: document.getElementById(`${prefix}-model`),
-    keyLabel: document.getElementById(`${prefix}-key-label`),
-    keyInput: document.getElementById(`${prefix}-key-input`),
-    workspace: document.getElementById(`${prefix}-workspace`),
-    noteAnthropic: document.getElementById(`${prefix}-key-note`),
-    noteOpenai: document.getElementById(`${prefix}-key-note-openai`),
+    provider: /** @type {HTMLSelectElement} */ (document.getElementById(`${prefix}-provider`)),
+    openai: /** @type {HTMLElement} */ (document.getElementById(`${prefix}-openai`)),
+    baseUrl: /** @type {HTMLInputElement} */ (document.getElementById(`${prefix}-base-url`)),
+    baseUrls: /** @type {HTMLDataListElement} */ (document.getElementById(`${prefix}-base-urls`)),
+    model: /** @type {HTMLInputElement} */ (document.getElementById(`${prefix}-model`)),
+    keyLabel: /** @type {HTMLElement} */ (document.getElementById(`${prefix}-key-label`)),
+    keyInput: /** @type {HTMLInputElement} */ (document.getElementById(`${prefix}-key-input`)),
+    workspace: /** @type {HTMLElement} */ (document.getElementById(`${prefix}-workspace`)),
+    noteAnthropic: /** @type {HTMLElement} */ (document.getElementById(`${prefix}-key-note`)),
+    noteOpenai: /** @type {HTMLElement} */ (document.getElementById(`${prefix}-key-note-openai`)),
     target: document.getElementById(`${prefix}-key-target`),
   };
   for (const { url, label } of BASE_URL_EXAMPLES) {

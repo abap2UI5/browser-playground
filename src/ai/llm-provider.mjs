@@ -1,3 +1,4 @@
+// @ts-check
 // Which model API answers the two AI chats - the AI Studio (ai-agent.mjs) and
 // the AI Pilot (pilot-agent.mjs) - and how.
 //
@@ -349,6 +350,7 @@ export function usageOf(usage) {
 /** A request the server refused, or one that never reached it. `status` is
  *  the HTTP status, or undefined for a connection that failed. */
 export class OpenAIError extends Error {
+  /** @param {string} message @param {{ status?: number, host?: string, code?: any }} [detail] */
   constructor(message, { status, host, code } = {}) {
     super(message);
     this.name = "OpenAIError";
@@ -448,6 +450,7 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
   const controller = new AbortController();
   const url = chatCompletionsUrl(baseUrl);
   const host = hostOf(url);
+  /** @type {{ id: any, type: string, role: string, model: any, content: any[], stop_reason: any, stop_sequence: null, usage: any }} */
   const current = { id: undefined, type: "message", role: "assistant", model, content: [], stop_reason: null, stop_sequence: null, usage: undefined };
   const emit = (name, payload) => {
     for (const fn of listeners[name]) fn(payload);
@@ -612,6 +615,9 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
  *   provider.priced            whether the usage can be priced (the Anthropic list; a local model costs nothing)
  *   provider.isAbort(err)      the reader pressed Stop
  *   provider.isApiError(err)   the API itself refused - not asked again
+ *
+ * @param {{ provider?: string, apiKey?: string, workspace?: string, baseUrl?: string, model?: string }} settings
+ * @param {{ Anthropic?: any, request?: object }} [sdk]
  */
 export function createProvider({ provider = DEFAULT_PROVIDER, apiKey, workspace, baseUrl, model }, { Anthropic, request = {} } = {}) {
   if (provider === "openai") {

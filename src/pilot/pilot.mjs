@@ -1,3 +1,4 @@
+// @ts-check
 // The AI Pilot: Claude operates the running app, and the reader steers it in
 // the chat - "add Carol, then submit", and the app on screen fills the field
 // and presses the button while they watch.
@@ -212,6 +213,7 @@ async function started(tab, versionBefore) {
  * so the other apps keep their state); a Run app replaced becomes the first
  * file, so Restart starts it from then on.
  */
+/** @param {any} files @param {{ beside?: boolean, tab?: any }} [where] */
 async function openApp(files, { beside = false, tab: target } = {}) {
   await chunk;
   let tab = beside ? null : tabById(target ?? visible);
@@ -361,7 +363,7 @@ export function setUpPilot(pilotHost) {
   el.bar.hidden = false;
   el.chat.hidden = false;
   // The narrow layout hides a pane by attribute; here the view decides.
-  document.getElementById("pane-right").hidden = false;
+  /** @type {HTMLElement} */ (document.getElementById("pane-right")).hidden = false;
   // A phone starts on the chat, as the studio does: the welcome says what
   // this page is and how to get a model to answer; the app it would show
   // first is the sample everybody saw in the playground. The model's acts

@@ -39,18 +39,5 @@
  "src/workbench/ui5-floor.mjs",
  "src/workbench/view-edit.mjs",
  "src/workbench/view-sheet.mjs",
- "src/workbench/warm-up.mjs",
- "src/ai/ai-agent.mjs",
- "src/ai/ai-common.mjs",
- "src/ai/attach-ui.mjs",
- "src/ai/chat-ui.mjs",
- "src/ai/chat.mjs",
- "src/ai/llm-form.mjs",
- "src/ai/llm-provider.mjs",
- "src/ai/markdown.mjs",
- "src/ai/target-system.mjs",
- "src/pilot/ai-operator.mjs",
- "src/pilot/frame-drive.mjs",
- "src/pilot/pilot-agent.mjs",
- "src/pilot/pilot.mjs"
+ "src/workbench/warm-up.mjs"
 ]

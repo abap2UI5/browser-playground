@@ -1,3 +1,4 @@
+// @ts-check
 // What the site's two AI chats share - the AI Studio (src/ai/ai-agent.mjs)
 // and the AI Pilot (src/pilot/pilot-agent.mjs): which model answers at which
 // speed, how a failed request is said, the turn loop around their tools
@@ -287,6 +288,11 @@ const CONTEXT_FULL = "The conversation has filled the model's context - New chat
  * A turn ended by either is ended the way Stop ends one between two rounds:
  * the results are in the conversation, and the reader's next message goes on
  * from there.
+ */
+/**
+ * @param {{ provider: any, messages: any, total: any, ui: any, speed: any, request: any, pendingText: any,
+ *   halted: any, onStream: any, runTools: any, cutText: any, fullText?: any, askSmaller?: any,
+ *   maxRounds?: any, afterTools?: any }} turn
  */
 export async function runTurnLoop({ provider, messages, total, ui, speed, request, pendingText, halted, onStream, runTools, cutText, fullText, askSmaller, maxRounds, afterTools }) {
   let jsonRetries = 0;

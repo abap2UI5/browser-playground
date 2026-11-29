@@ -1,3 +1,4 @@
+// @ts-check
 // Claude's eyes and hands on an app running in a frame - what the AI Pilot
 // (src/pilot/pilot-agent.mjs) and the AI Studio (src/ai/ai-agent.mjs)
 // share: the MIRROR of the screen, folded from every answer the frame got,
@@ -168,7 +169,7 @@ function withDelta(state, delta) {
  *  model's own snapshot carries too (current( ) in createOperator). */
 export function describeMirror(mirror, maxRows = MAX_ROWS, typed = {}) {
   if (!mirror.state.id) return { note: "no app is running" };
-  const snapshot = analyzeScreen({ state: mirror.state, session: mirror.state.id, maxRows }).snapshot;
+  const snapshot = /** @type {any} */ (analyzeScreen)({ state: mirror.state, session: mirror.state.id, maxRows }).snapshot;
   const paths = Object.keys(typed);
   if (paths.length === 0) return snapshot;
   return {
@@ -219,11 +220,13 @@ function replayOf(state, protocol) {
  *                     refresh( ) for a fresh report, the rest asked of it
  *   app.cls           the class the tab was opened on
  */
+/** @param {{ app: any, mirror: any, ui?: { acting?: (text: string) => void }, halted?: () => boolean }} operator */
 export function createOperator({ app, mirror, ui = {}, halted = () => false }) {
   const host = { drive: (body) => app.drive(body), frame: () => app.frame(), appClass: () => app.cls };
   // The answer the next start is given instead of being sent - see replayOf( ).
+  /** @type {any} */
   let replay = null;
-  const client = createAppClient({
+  const client = /** @type {any} */ (createAppClient)({
     transport: async ({ method, body }) => {
       // No token layer in front of this backend: the HEAD is answered as a
       // server without one would answer it.

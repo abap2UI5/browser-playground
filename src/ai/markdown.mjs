@@ -1,3 +1,4 @@
+// @ts-check
 // The models' answers on screen, for both chats - the AI Studio's
 // (src/ai/chat.mjs) and the AI Pilot's (src/pilot/pilot.mjs). A module of
 // its own so that the Pilot's room no longer imports the studio's to get it.

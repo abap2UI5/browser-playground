@@ -1,3 +1,4 @@
+// @ts-check
 // What an embedded playground tells the page that embedded it.
 //
 // A documentation page putting a live demo in an iframe needs two things it

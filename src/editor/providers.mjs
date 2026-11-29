@@ -1,3 +1,4 @@
+// @ts-check
 // Monaco's language providers for ABAP, answered by the registry worker.
 //
 // @abaplint/monaco does the same job with a registry in hand: each provider

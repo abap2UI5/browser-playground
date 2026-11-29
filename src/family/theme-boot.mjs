@@ -1,3 +1,4 @@
+// @ts-check
 // Light or dark, before anything else has run - the one copy of the scripts
 // every document on this site carries INLINE for the theme.
 //

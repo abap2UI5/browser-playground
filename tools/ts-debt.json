@@ -52,21 +52,5 @@
  "src/pilot/ai-operator.mjs",
  "src/pilot/frame-drive.mjs",
  "src/pilot/pilot-agent.mjs",
- "src/pilot/pilot.mjs",
- "src/share/embed.mjs",
- "src/share/layout-editor.mjs",
- "src/share/share-dialog.mjs",
- "src/family/search-terms.mjs",
- "src/family/theme-boot.mjs",
- "src/editor/abap2ui5-lint.mjs",
- "src/editor/editor.mjs",
- "src/editor/file-store.mjs",
- "src/editor/lint-entry.mjs",
- "src/editor/monaco-editor.mjs",
- "src/editor/providers.mjs",
- "src/editor/registry-worker.mjs",
- "src/editor/registry.mjs",
- "src/editor/sample-list.mjs",
- "src/editor/samples.mjs",
- "src/editor/transpile.mjs"
+ "src/pilot/pilot.mjs"
 ]

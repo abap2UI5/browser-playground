@@ -1,3 +1,4 @@
+// @ts-check
 // Open in Layout Editor - the way back to abap2UI5/browser-layout-editor, which has
 // had "Open in Playground" all along. A section of the Share dialog, and an
 // entry of every Export menu (export-menu.mjs, openInLayoutEditor( )).

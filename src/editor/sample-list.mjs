@@ -1,3 +1,4 @@
+// @ts-check
 // Which samples the playground carries, by name only.
 //
 // Not one line of ABAP, and no prose about what a sample shows: every sample

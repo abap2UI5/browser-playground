@@ -1,11 +1,11 @@
 // Type checking for the JavaScript - `npm run typecheck`.
 //
-// OPT IN, FILE BY FILE: checkJs is off, so tsc reports only on a module that
-// starts with `// @ts-check`. Those are the pure ones (the builder chain read,
-// written and patched, share links, the zip, gists, the analysis and the
-// worker cores) - code with real shapes worth holding, and no DOM juggling
-// that would need a cast on every line. A module joins by adding the comment
-// and passing; nothing is emitted, esbuild still does the bundling.
+// EVERY MODULE of the folders below starts with `// @ts-check` -
+// tests/node/ts-check.test.mjs holds that, and tools/ts-debt.json (empty)
+// is where a module that cannot be typed yet would have to be named. checkJs
+// stays off only because the vendored agent client and the docs' search
+// engine are byte copies that take no comment. Nothing is emitted; esbuild
+// still does the bundling.
 //
 // Strict, except for implicit `any`: an unannotated parameter is the norm
 // here and JSDoc on every one would be noise. A caught error is `any` too,

@@ -73,9 +73,10 @@ the linter end up in the bundle a visitor downloads. Actions are pinned to
 commits. The linter moves weekly by `bump-linter.yaml`; the framework and
 samples pins by `bump-sources.yaml` (or by hand in `tools/fetch-deps.mjs`).
 
-Type checking is per file (`// @ts-check`), over every folder of `src/` in
-`jsconfig.json`. New modules start checked; a module without the comment is
-debt, not a choice.
+Every module under `src/` that `jsconfig.json` covers starts with
+`// @ts-check` and passes `npm run typecheck`; `tests/node/ts-check.test.mjs`
+fails on one that does not. The two byte copies (`src/vendor/agent/`,
+`src/family/search-engine.mjs`) are checked where they are written.
 
 ## Rules
 

@@ -12,6 +12,7 @@ The page every tool shares: boot, which page this is, layout, status, storage, t
 | `catalogue-urls.mjs` | Where a catalogued sample's ABAP is, from the facts the index carries |
 | `export-menu.mjs` | The Export menu |
 | `frontend-bridge.js` | What the playground changes about the abap2UI5 frontend |
+| `help-text.mjs` | The help dialog's prose |
 | `help.mjs` | The help every abap2UI5 tool opens on `?` (family.mjs HELP) |
 | `layout.mjs` | The things the page does with its own shape |
 | `main.mjs` | The playground page |

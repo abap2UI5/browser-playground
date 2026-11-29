@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test } from "node:test";
+import { expect } from "./expect.mjs";
 import {
   chatCompletionsUrl,
   createProvider,
@@ -11,7 +12,7 @@ import {
   streamChatCompletion,
   toOpenAIMessages,
   toOpenAITools,
-} from "../src/ai/llm-provider.mjs";
+} from "../../src/ai/llm-provider.mjs";
 
 // The two AI chats keep their conversation in the Messages API's shape and
 // hand each request to a provider (src/ai/llm-provider.mjs): the Anthropic

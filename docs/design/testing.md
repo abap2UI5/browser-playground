@@ -46,7 +46,7 @@ a sample without a test is not possible. CI:
 ## Every spec starts with the first steps closed
 
 A fresh browser profile is a first visit, and a first visit on the default
-sample gets the first-steps strip over the editor's last lines
+sample gets the first-steps strip between the editor and the panel
 ([panel.md](panel.md)) - which no test but one is about. So
 `playwright.config.js` gives every test a `use.storageState` with
 `abap2ui5-playground:first-steps=closed` for the test server's origin (in the

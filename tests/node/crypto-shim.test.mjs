@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test } from "node:test";
+import { expect } from "./expect.mjs";
 import { createHash as nodeHash } from "node:crypto";
-import { createHash, createHmac } from "../src/runtime/node-crypto-shim.mjs";
+import { createHash, createHmac } from "../../src/runtime/node-crypto-shim.mjs";
 
 // The browser's `crypto` as the transpiled runtime sees it
 // (src/runtime/node-crypto-shim.mjs): Node's createHash( ), computed in

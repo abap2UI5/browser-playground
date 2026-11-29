@@ -17,25 +17,22 @@ both are easy to undo by tidying up:
   it (`.toolbar`, `role="region"`, `aria-label="Workbench"`), which is what
   this is about. On a phone the single bar this used to be wrapped to four —
   a fifth of the screen, spent before the editor or the app got any of it —
-  and later to two, with About alone on the second. Now the row keeps Undo,
-  Redo, Samples, Run, the status line and the ⋯ button (`#toolbar-more`);
-  every control marked `data-overflow` in `index.html` moves into its menu
-  (`#toolbar-menu`, `setUpToolbarMenu( )` in `layout.mjs`) as the SAME
-  element, put back where it was at desk width: Format, Auto, the UI5 select
-  ("UI5 check") and the ABAP release, Back to the catalog, Source, Compare
-  with original, Reset to original, App in new tab, Command palette, Help,
-  Export, Full screen and Appearance, each with its word. There is no Share
-  button: the Share dialog is Export's "Share & embed…".
-  Between 821 and 1279px (a narrow desk, where the row wrapped to two at
-  1024px) only the controls marked `data-overflow="early"` go there -
-  Compare, Reset, App in new tab, Command palette, Help and the browser's
-  full screen - and
-  up to 1599px the two selects marked `data-overflow="settings"`, the UI5
-  floor and the ABAP release: the row ends with what every abap2UI5 tool's
-  bar ends with (Export, full screen, appearance - one-site.md), and with
-  both selects on it the row wrapped at 1440px. The ⋯ button's label is
-  written from what it holds, and a menu with nothing on screen in it (an
-  embed hides the selects) has no button. The status line's basis is 0 at every width, so
+  and later to two, with About alone on the second. Since 2026-11 the row is
+  the same at every width: Undo, Redo, Samples, Run, Auto, the status line,
+  Export and the ⋯ button (`#toolbar-more`). The controls marked
+  `data-overflow="menu"` in `index.html` live in its menu (`#toolbar-menu`,
+  `setUpToolbarMenu( )` in `layout.mjs`) at every width - Format, the UI5
+  select ("UI5 check") and the ABAP release, Source, Compare with original,
+  Reset to original, App in new tab, Command palette, Help, Full screen and
+  Appearance, each with its word - because twenty controls on one row, most
+  of them a single glyph, was a bar nobody read at a glance, and every one of
+  them is a palette command too. Below 820px the controls marked a bare
+  `data-overflow` (Auto, Export, Back to the catalog) join them. MOVED, not
+  copied: the same element, put back where it was when the width allows.
+  There is no Share button: the Share dialog is Export's "Share & embed…".
+  The ⋯ button's label is written from what it holds; the menu stays open
+  after Auto and Appearance (switches whose new state is the point), and
+  closes after any other choice. The status line's basis is 0 at every width, so
   a long status ends in an ellipsis (whole in its title) instead of wrapping
   the row: "running - the code on screen has 1 error" moved the editor down by
   41px at 1280 and 1440px. `tests/shell.spec.js` holds both.

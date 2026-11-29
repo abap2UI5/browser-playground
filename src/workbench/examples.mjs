@@ -460,7 +460,97 @@ function fillFacets(data) {
   }
 }
 
+// The dialog itself, written into the page by setUpExamples( ) - this module
+// is a chunk, asked for on the first open or once the page is idle, and the
+// document every visit parses no longer carries markup most visits never
+// show. A big modal on purpose: the catalogue is 800-odd samples and a
+// one-line column was a keyhole onto it. The search sits outside the
+// method="dialog" form on purpose: inside it, Enter would close the dialog.
+const DIALOG = `
+<dialog id="examples-dialog" class="about examples" aria-labelledby="examples-title">
+  <header class="about-head examples-head">
+    <h2 id="examples-title">Samples</h2>
+    <input id="examples-search" type="search" placeholder="Search title, summary, control, class…"
+           autocomplete="off" spellcheck="false" aria-label="Search the samples">
+    <span id="examples-count" class="examples-count" aria-live="polite"></span>
+    <form method="dialog"><button class="ghost" aria-label="Close">✕</button></form>
+  </header>
+  <div class="examples-main">
+    <!-- Everything that narrows the list, down the side: the boxes that pick
+         a repository, the boxes that narrow to what runs, and the three
+         facets the index carries the facts for. src/workbench/examples.mjs reads
+         the boxes by data-filter and the facets by id, and keeps all of them
+         between visits. -->
+    <aside class="examples-side">
+      <p class="examples-intro">
+        Three repositories, one catalog. <b>Learn</b> is the path through
+        abap2UI5 itself, <b>Controls</b> the UI5 demo kit rebuilt in ABAP, and
+        <b>Stack</b> abap2UI5 with OData, RAP or a launchpad behind it.
+      </p>
+      <div class="examples-filters" role="group" aria-label="Filter the samples">
+        <span class="examples-filter-group is-sources" role="group" aria-label="Repositories">
+          <label><input type="checkbox" data-filter="learn" checked> Learn</label>
+          <label><input type="checkbox" data-filter="controls" checked> Controls</label>
+          <label><input type="checkbox" data-filter="stack" checked> Stack</label>
+        </span>
+        <!-- Each label says what its tick DOES, because two of them used to
+             be a fact rather than an instruction ("OpenUI5 only", "newer than
+             1.71" - ticked by default, and nobody could say whether the tick
+             kept those samples or took them away). The title is the long
+             reading on hover, and aria-description is the same sentence for
+             a screen reader. The first two narrow and start off: a sample
+             that cannot run here is still listed, struck through and saying
+             what it needs, because one somebody cannot find is worse than one
+             they cannot run. data-floor is filled from the index. -->
+        <label class="examples-filter"
+               title="Leave out the samples that need a real SAP system, SAPUI5 or a UI5 library this site does not carry. Unticked they are listed too, struck through, with what they need beside them.">
+          <input type="checkbox" data-filter="runsonly"
+                 aria-description="Leaves out the samples that need a real SAP system, SAPUI5 or a UI5 library this site does not carry. Unticked they are listed too, struck through, with what they need beside them.">
+          Only samples that run in this browser</label>
+        <label class="examples-filter"
+               title="SAPUI5 is SAP's own distribution of UI5, with libraries OpenUI5 does not have. This site runs OpenUI5, so these samples only run on a system.">
+          <input type="checkbox" data-filter="openui5only"
+                 aria-description="SAPUI5 is SAP's own distribution of UI5, with libraries OpenUI5 does not have. This site runs OpenUI5, so these samples only run on a system.">
+          Leave out samples that need SAPUI5</label>
+        <label class="examples-filter"
+               title="abap2UI5 supports systems as old as UI5 1.71. Untick to keep only what renders there - this page runs a newer UI5, so the others still run here.">
+          <input type="checkbox" data-filter="newer" checked
+                 aria-description="abap2UI5 supports systems as old as UI5 1.71. Untick to keep only what renders there - this page runs a newer UI5, so the others still run here.">
+          Include samples that need a UI5 newer than <span data-floor>1.71</span></label>
+      </div>
+      <!-- The two questions the sample repositories' own catalogues cannot
+           answer, which is why the index carries the linter's derived facts:
+           which samples BUILD a control, and what renders on a given release.
+           Filled from the index when it lands; empty and disabled until then. -->
+      <div class="examples-facets">
+        <label class="examples-facet">
+          <span>Uses control</span>
+          <select id="examples-control"><option value="">any control</option></select>
+        </label>
+        <label class="examples-facet">
+          <span>Library</span>
+          <select id="examples-library"><option value="">any library</option></select>
+        </label>
+        <label class="examples-facet">
+          <span>Runs on UI5</span>
+          <select id="examples-release"><option value="">any release</option></select>
+        </label>
+      </div>
+      <button type="button" id="examples-clear" class="ghost examples-clear" hidden>Clear the search and filters</button>
+      <!-- The same list with an address: filters in the URL, so a search can be
+           linked or sent to somebody. This dialog is the quick way in; the page
+           is the one to bookmark. -->
+      <a class="examples-all" href="https://abap2ui5.github.io/samples-site/" target="_blank" rel="noopener">Open the full catalog ↗</a>
+    </aside>
+    <div class="about-body examples-body" id="examples-body"></div>
+  </div>
+</dialog>
+`;
+
 export function setUpExamples(handlers) {
+  if (!document.getElementById("examples-dialog")) {
+    document.body.insertAdjacentHTML("beforeend", DIALOG);
+  }
   callbacks = handlers;
   dialog = document.getElementById("examples-dialog");
   body = document.getElementById("examples-body");

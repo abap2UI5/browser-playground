@@ -4,7 +4,7 @@
 // table - the same two sections, under the same headings and in the same
 // order, as the layout editor's (abap2UI5/browser-layout-editor, its
 // shortcuts dialog). One dialog in index.html for the three pages built from
-// it; the workbench, the AI App Builder and the AI Agent each show their own
+// it, its prose a chunk (help-text.mjs); the workbench, the AI App Builder and the AI Agent each show their own
 // "what this tool does" and list their own keys. The "i" in the workbench's
 // bar opens the same dialog.
 //
@@ -23,22 +23,42 @@ const nameOf = (tool) => TOOLS.find((t) => t.id === tool)?.name ?? "Playground";
 let dialog = /** @type {HTMLDialogElement | null} */ (null);
 /** @type {HelpTool} */
 let shown = "playground";
-let keysWritten = false;
+let written = false;
 
-/** Opens the help, wherever it was asked for (the palette, the "i"). The
- *  key table is a chunk of its own (help-keys.mjs), written on the first
- *  open: the shell is on every page and its budget is tight - and should the
- *  chunk not arrive, the dialog still opens, with what it says about the tool. */
+/** Opens the help, wherever it was asked for (the palette, the "i"). What
+ *  it says (help-text.mjs) and its key table (help-keys.mjs) are chunks,
+ *  written on the first open: the shell is on every page and its budget is
+ *  tight. Should they not arrive, the dialog still opens, with its title and
+ *  the link to the issue tracker at its foot, and the next open asks again. */
 export function openHelp() {
   if (!dialog) return;
   if (!dialog.open) dialog.showModal();
-  if (keysWritten) return;
-  keysWritten = true;
-  const table = dialog.querySelector(".help-keys");
-  import("../family/help-keys.mjs").then(
-    (m) => table && m.writeKeys(/** @type {HTMLTableElement} */ (table), shown),
-    () => { keysWritten = false; },
+  if (written) return;
+  written = true;
+  const at = dialog;
+  Promise.all([import("./help-text.mjs"), import("../family/help-keys.mjs")]).then(
+    ([text, keys]) => {
+      const body = at.querySelector(".about-body");
+      if (!body || body.querySelector(".help-about")) return;
+      body.insertAdjacentHTML("afterbegin", text.HELP_BODY);
+      fill(at);
+      const table = at.querySelector(".help-keys");
+      if (table) keys.writeKeys(/** @type {HTMLTableElement} */ (table), shown);
+    },
+    () => { written = false; },
   );
+}
+
+/** The headings in the family's words, and the section of this page only.
+ *  @param {HTMLDialogElement} at */
+function fill(at) {
+  const aboutHead = at.querySelector("#help-about-head");
+  if (aboutHead) aboutHead.textContent = HELP.about;
+  const keysHead = at.querySelector("#help-keys-head");
+  if (keysHead) keysHead.textContent = HELP.keys;
+  for (const section of at.querySelectorAll(".help-about")) {
+    /** @type {HTMLElement} */ (section).hidden = /** @type {HTMLElement} */ (section).dataset.tool !== shown;
+  }
 }
 
 /** The help of `tool`, and the ways to it: `?`, the "i" of the workbench's
@@ -49,13 +69,6 @@ export function setUpHelp(tool) {
   if (!dialog) return;
   const title = document.getElementById("about-title");
   if (title) title.textContent = HELP.title(nameOf(tool));
-  const aboutHead = document.getElementById("help-about-head");
-  if (aboutHead) aboutHead.textContent = HELP.about;
-  const keysHead = document.getElementById("help-keys-head");
-  if (keysHead) keysHead.textContent = HELP.keys;
-  for (const section of dialog.querySelectorAll(".help-about")) {
-    /** @type {HTMLElement} */ (section).hidden = /** @type {HTMLElement} */ (section).dataset.tool !== tool;
-  }
   shown = tool;
 
   document.getElementById("about")?.addEventListener("click", openHelp);

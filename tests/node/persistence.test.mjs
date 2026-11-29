@@ -1,4 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, beforeEach, afterEach } from "node:test";
+import { expect } from "./expect.mjs";
 import {
   DRAFT_KEY,
   isFileSet,
@@ -8,7 +9,7 @@ import {
   readSession,
   writeDraft,
   writeOpenFile,
-} from "../src/workbench/persistence.mjs";
+} from "../../src/workbench/persistence.mjs";
 
 // What the playground keeps of the editor between visits
 // (src/workbench/persistence.mjs), read and written here against a stand-in for
@@ -33,11 +34,11 @@ const throwing = {
 };
 
 let storage;
-test.beforeEach(() => {
+beforeEach(() => {
   storage = memoryStorage();
   globalThis.localStorage = storage;
 });
-test.afterEach(() => {
+afterEach(() => {
   delete globalThis.localStorage;
 });
 

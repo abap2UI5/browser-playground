@@ -1,5 +1,6 @@
-import { test, expect } from "@playwright/test";
-import { createGist, fetchGist, filesFromGist, gistIdFrom, gistPayload, playgroundUrlFor } from "../src/share/gist.mjs";
+import { test } from "node:test";
+import { expect } from "./expect.mjs";
+import { createGist, fetchGist, filesFromGist, gistIdFrom, gistPayload, playgroundUrlFor } from "../../src/share/gist.mjs";
 
 // The open files as a GitHub gist and back (src/share/gist.mjs): the id read
 // out of whatever was pasted, the payload POST /gists takes, and a gist's

@@ -29,10 +29,14 @@ stored or dragged height, and the grown height is not stored. Not when a
 stop opens the tab: the editor has already scrolled to the stopped line, and
 growing then pushed it off screen (`debug.spec.js` caught it).
 
-**The strip fits half of a 1280px window** with no badge lit: ten tabs (the
-two checkers share Config), an empty badge takes no room
-(`.insight-badge:empty`), tabs padded .4rem. A lit badge can still push it
-over; then it scrolls with the fades below, as on a phone.
+**The strip carries four tabs and More.** Problems, View, Roundtrips and
+Debugger are the views a run is read through; Outline, Tests, State,
+Console, Log and Config (`is-secondary` in `index.html`) are behind More
+(`setUpMoreTabs( )` in `insight.mjs`), which presses the hidden tab itself so
+a view opens exactly as from the strip. The open view always stands in the
+strip - a failure that opens the Log shows the Log tab - and a count or dot on
+a hidden tab is a dot on More. Ten tabs in a row ran past half a 1280px
+window with one badge lit and scrolled sideways on a phone.
 
 ## The View tab and its edit mode
 
@@ -347,12 +351,14 @@ storage is handed in, never imported). Neither appears on an embed, on
   a share link, `?src=`, a gist, `?from=catalogue`, a restored draft or a
   link that failed. Closed by ✕ or Escape and stored
   (`abap2ui5-playground:first-steps=closed`, through `storage.mjs`); where
-  storage refuses, it simply shows again next time. It hangs off a
-  zero-height anchor between the editor and the panel and draws upwards over
-  the editor's last lines, so it costs the editor no height - pushing the
-  code down a row a second after it was laid out moved it under the reader's
-  eye. One line at every width (a container query picks long or short
-  labels; on a phone it scrolls sideways).
+  storage refuses, it simply shows again next time. It is a row of its own
+  between the editor and the panel: the editor gives up its height at the
+  BOTTOM edge, so the code under the reader's eye does not move (pushing the
+  code down a row a second after it was laid out was the reason it once
+  hung over the editor's last lines instead - which covered the code, the
+  horizontal scrollbar, and on a phone cut its last button in half). One
+  line at desk width (a container query picks long or short labels); on a
+  phone the buttons wrap to a second line.
 - **The lesson bar** (`learn-path.mjs`): "Lesson n of m" with Prev/Next, over
   the right-hand end of the file strip, while the first file is one of
   abap2UI5/samples' "Start here" lessons (Basics I-VII, the learning path's

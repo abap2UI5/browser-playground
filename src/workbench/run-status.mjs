@@ -1,3 +1,4 @@
+// @ts-check
 // What the status line says between runs, and what the app frame says about
 // the app in it.
 //
@@ -22,7 +23,7 @@
 //   quickest way to see what the edit was meant to change.
 import { setStatus } from "../shell/ui.mjs";
 
-const statusEl = () => document.getElementById("status");
+const statusEl = () => /** @type {HTMLElement} */ (document.getElementById("status"));
 
 // The sentence the line rests on while an app is running, and whether the
 // last run left one running at all.

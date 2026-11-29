@@ -1,3 +1,4 @@
+// @ts-check
 // The Problems tab: what both checkers (and the transpiler, and a dump) say
 // is wrong with the files that are open, and the Fix them bar over it.
 //

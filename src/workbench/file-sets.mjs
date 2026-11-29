@@ -1,3 +1,4 @@
+// @ts-check
 // What goes into the editor in place of what is there - a sample, a named
 // draft, a catalogued class picked in the samples browser - and what is kept
 // of the reader's own work when it does: the draft stored between visits

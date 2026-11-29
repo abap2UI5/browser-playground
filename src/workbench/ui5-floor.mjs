@@ -1,3 +1,4 @@
+// @ts-check
 // "UI5 check" - the bar's select over the abap2UI5 linter's floor.
 //
 // The same setting the abap2UI5 lint tab edits as JSON (`ui5`), not a second

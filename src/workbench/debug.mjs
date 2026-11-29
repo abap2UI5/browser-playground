@@ -1,3 +1,4 @@
+// @ts-check
 // The debugger, as the rest of the page sees it - kept small on purpose:
 // this module is in the shell entry, on every page, and the debugger itself
 // (its tab, the breakpoints, stepping, the variables) is a chunk,
@@ -28,6 +29,7 @@ let loading;
 // runtime is up; `showInsight` brings the panel's Debugger tab forward, and
 // `showCode` the editor's pane on a phone, where the app has the screen, and
 // `rerun` is how Stop starts the app again.
+/** @param {any} showInsight @param {() => void} [showCode] @param {(() => Promise<boolean>) | undefined} [rerun] */
 export function setUpDebugger(showInsight, showCode = () => {}, rerun = undefined) {
   // The AI App Builder's page runs the debug build with nothing on screen to
   // continue a stop: BREAK-POINT in the model's code must not hold its Run.

@@ -1,3 +1,4 @@
+// @ts-check
 // The Outline tab: the classes, interfaces, methods and attributes of the
 // file on screen, read out of the same registry the editor checks against -
 // abaplint answers documentSymbol, so this is a view of an existing analysis
@@ -54,6 +55,7 @@ const KIND = {
 // is asked for and rendered when it lands. A file mid-edit can be
 // unparseable, and an outline is not worth an exception - the underlines
 // already say what is wrong - so a failed answer is an empty one.
+/** @type {{ key: string | undefined, symbols: any[] }} */
 let outline = { key: undefined, symbols: [] };
 let outlineAsked;
 

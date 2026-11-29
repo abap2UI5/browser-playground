@@ -1,3 +1,4 @@
+// @ts-check
 // The View tab's Properties sheet (insight-view.mjs): the view's controls as
 // a tree, one picked - from the tree or by a click in the running app - its
 // properties in a sheet, bound or typed, an event with its arm in main( ),
@@ -130,7 +131,7 @@ function propertySheet(file, source, xml) {
     pick.addEventListener("click", () => {
       sheet.index = i;
       d.redraw();
-      document.querySelector('.view-tree button[aria-current="true"]')?.focus();
+      /** @type {HTMLElement | null} */ (document.querySelector('.view-tree button[aria-current="true"]'))?.focus();
     });
     item.append(pick);
     tree.append(item);
@@ -223,7 +224,7 @@ function propertySheet(file, source, xml) {
   // Children section after Events. With "set only" off, the properties the control
   // has and does not set are rows too, empty - "— default —" until a value
   // is typed or picked.
-  const sections = new Map(SECTIONS.map((name) => [name, []]));
+  const sections = new Map(SECTIONS.map((name) => [name, /** @type {HTMLElement[]} */ ([])]));
   const known = new Map((info?.properties ?? []).map((p) => [p.name, p]));
   const sectionOf = (name) => {
     if (info?.events.includes(name)) return "Events";
@@ -272,7 +273,7 @@ function propertySheet(file, source, xml) {
       line.classList.add("is-bound");
     }
     line.append(label, input, bindSelect(name, input));
-    sections.get(sectionOf(name)).push(line);
+    /** @type {HTMLElement[]} */ (sections.get(sectionOf(name))).push(line);
     inputs.push(input);
   };
   for (const attr of own) propRow(attr.name, attr.value, true);
@@ -345,7 +346,7 @@ function propertySheet(file, source, xml) {
         sheet.index = at;
         sheet.element = undefined;
         d.redraw();
-        document.querySelector('.view-tree button[aria-current="true"]')?.focus();
+        /** @type {HTMLElement | null} */ (document.querySelector('.view-tree button[aria-current="true"]'))?.focus();
       });
       group.append(row);
     }
@@ -359,7 +360,7 @@ function propertySheet(file, source, xml) {
     for (const group of groups) {
       let any = false;
       for (const line of group.querySelectorAll(".view-prop")) {
-        const show = q === "" || /** @type {HTMLElement} */ (line).dataset.name.includes(q);
+        const show = q === "" || /** @type {string} */ (/** @type {HTMLElement} */ (line).dataset.name).includes(q);
         /** @type {HTMLElement} */ (line).hidden = !show;
         any ||= show;
       }
@@ -533,6 +534,7 @@ function propertySheet(file, source, xml) {
 // The palette: sap.m controls that UI5 1.71 has and that stand on their own
 // - no item aggregation to fill before they show anything - each with the
 // one property that makes it visible.
+/** @type {[string, Record<string, string>][]} */
 const PALETTE = [
   ["Text", { text: "Text" }],
   ["Button", { text: "Button" }],

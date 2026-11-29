@@ -1,8 +1,9 @@
+// @ts-check
 // The two bits of chrome every other module needs: the status line in the bar,
 // and the longer text that goes under it.
 import { announceStatus } from "../share/embed.mjs";
 
-const statusEl = () => document.getElementById("status");
+const statusEl = () => /** @type {HTMLElement} */ (document.getElementById("status"));
 
 export function setStatus(text, isError = false) {
   const el = statusEl();
@@ -52,6 +53,8 @@ export function setStatus(text, isError = false) {
 // whether it is about the reader's own code (`reader`) - then the Log offers
 // no "Report this" (insight-log.mjs): a loop that never ends or a statement
 // the transpiler refuses is not the page's to fix.
+/** @typedef {{ title: string, body: string, action?: { label: string, act: () => void }, reader?: boolean }} LogEntry */
+/** @type {LogEntry} */
 let log = { title: "", body: "" };
 const listeners = new Set();
 
@@ -61,6 +64,11 @@ const announce = () => {
   for (const fn of listeners) fn(currentLog());
 };
 
+/**
+ * @param {string} title
+ * @param {string} body
+ * @param {{ action?: LogEntry["action"], reader?: boolean }} [options]
+ */
 export function showOutput(title, body, { action, reader = false } = {}) {
   log = { title, body, ...(action ? { action } : {}), ...(reader ? { reader } : {}) };
   announce();

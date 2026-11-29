@@ -1,3 +1,4 @@
+// @ts-check
 // What every tab of the panel under the editor shares with the panel itself.
 //
 // Each tab is a module of its own (insight-problems.mjs, insight-outline.mjs
@@ -8,6 +9,7 @@
 // when somebody can see it, and to be drawn again. Those come through here
 // rather than by importing insight.mjs, which imports every tab: the core
 // hands its answers over once, in setUpInsight( ), and a tab reads them.
+/** @type {{ view: () => any, render: () => void, update: (problems?: any) => void }} */
 let core = {
   view: () => undefined,
   render: () => {},

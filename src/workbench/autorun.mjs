@@ -1,3 +1,4 @@
+// @ts-check
 // Run, pressed for you - and the Run button's own state, which Auto is one
 // of three reasons for.
 //
@@ -31,8 +32,8 @@ const AUTORUN_KEY = "abap2ui5-playground:autorun";
 // is the analysis having settled as well.
 const AUTORUN_DELAY = 700;
 
-const runButton = document.getElementById("run");
-const autorunButton = document.getElementById("autorun");
+const runButton = /** @type {HTMLButtonElement} */ (document.getElementById("run"));
+const autorunButton = /** @type {HTMLButtonElement} */ (document.getElementById("autorun"));
 
 let autorun = false;
 let autorunTimer;
@@ -41,6 +42,7 @@ let autorunTimer;
 // button may be inactive, which is why they are decided together below.
 let booted = false;
 // What the run module answers - see setUpAutorun( ).
+/** @type {{ run: (options?: { quiet?: boolean }) => Promise<unknown>, running: () => boolean, waiting: () => boolean, lastRunText: () => string | undefined }} */
 let pipeline = {
   run: async () => undefined,
   running: () => false,

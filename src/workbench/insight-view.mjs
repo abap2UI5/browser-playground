@@ -1,3 +1,4 @@
+// @ts-check
 // The View tab: the XML the builder chain in the open file produces, as the
 // abap2UI5 linter reconstructs it - without running a line of ABAP, so it
 // follows the typing. Not the view the app rendered: that one is in the
@@ -244,7 +245,7 @@ function sheetButton(source, doc) {
         button.disabled = false;
       }
       redraw();
-      document.querySelector(".view-tree button")?.focus();
+      /** @type {HTMLElement | null} */ (document.querySelector(".view-tree button"))?.focus();
     });
   } else {
     button.disabled = true;

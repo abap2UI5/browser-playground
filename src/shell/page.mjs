@@ -1,3 +1,4 @@
+// @ts-check
 // Which page this is. One bundle runs five of them - the playground, the
 // playground embedded in somebody else's page, the app on its own, the AI
 // Studio and the AI Pilot - and what each of them restores, stores and shows
@@ -71,7 +72,7 @@ export const catalogueQuery = (() => {
 
 // The app frame on the right - Run's, and on the Pilot's page the first of
 // its tabs.
-export const frame = document.getElementById("app");
+export const frame = /** @type {HTMLIFrameElement} */ (document.getElementById("app"));
 
 // Whether the app frames of this page run on an OPAQUE origin - an iframe
 // sandbox without allow-same-origin (src/workbench/frame-link.mjs) - so that an

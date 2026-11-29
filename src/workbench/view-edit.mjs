@@ -1,3 +1,4 @@
+// @ts-check
 // Editing the view instead of the chain that builds it.
 //
 // The View tab shows the XML a builder chain produces. This is what happens
@@ -195,6 +196,7 @@ function merge(wanted, was, node) {
   // editor added. Every attribute below carries the same. It is what lets
   // chain-patch.mjs work out that a control is the control it was and rewrite
   // only what changed inside it, instead of the chain being written again.
+  /** @type {{ name: any, ns: any, attrs: any[], children: any[], from: any }} */
   const built = { name, ns, attrs: [], children: [], from: node };
 
   // The builder sets attributes; it has no call that puts text between two

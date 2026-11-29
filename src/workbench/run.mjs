@@ -1,3 +1,4 @@
+// @ts-check
 // Run: the code in the editor, compiled, defined in the runtime, tested, and
 // started as a fresh app in the frame - and what the page says about how
 // that went. Also the app frame's theme, and a dump pointed at in the editor,
@@ -34,6 +35,7 @@ import { clearAppStale, markAppStale, runStarting, sayRunning } from "./run-stat
 
 // What run( ) needs of the page that boot( ) only knows later: the AI Pilot's
 // room, when this is its page, and where the editor's first files came from.
+/** @type {{ pilot: any, startedFrom: any }} */
 let context = { pilot: null, startedFrom: undefined };
 export const setRunContext = (given) => {
   context = { ...context, ...given };
@@ -238,6 +240,7 @@ async function restartInPlace(frame, src) {
 // frame never fires it, `running` would stay true and Run would be dead
 // until a full reload. Thirty seconds is an eternity for a same-origin
 // document - reaching it means the load is not coming.
+/** @returns {Promise<void>} */
 function loadFrame(src) {
   return new Promise((resolve, reject) => {
     const loaded = () => {
@@ -433,7 +436,7 @@ export async function run({ quiet = false } = {}) {
     clearRoundtrips();
 
     const src = new URL("app/index.html", document.baseURI);
-    src.searchParams.set("app_start", entryClass(files));
+    src.searchParams.set("app_start", /** @type {string} */ (entryClass(files)));
     src.searchParams.set("run", String(state.runCounter));
     // UI5 reads sap-ui-* from the query and it wins over the bootstrap tag, so
     // the app follows the same light or dark the rest of the page does. Both

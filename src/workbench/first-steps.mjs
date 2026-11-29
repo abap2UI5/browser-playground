@@ -1,3 +1,4 @@
+// @ts-check
 // The hint strip a first visit gets over the editor: four things worth
 // trying, each a button that does it or points at it, and a way to close it
 // for good. A chunk, asked for by guides.mjs only when it is wanted.
@@ -99,7 +100,7 @@ export function showFirstSteps({ openSamples, showView, focusLine, source, close
     anchor.remove();
     // The focus was on the button that just went away; the editor is where
     // the strip was, and where a keyboard would want to be next.
-    if (hadFocus) editor.querySelector("textarea, [contenteditable]")?.focus();
+    if (hadFocus) /** @type {HTMLElement | null} */ (editor.querySelector("textarea, [contenteditable]"))?.focus();
   };
   close.addEventListener("click", dismiss);
   strip.addEventListener("keydown", (e) => {

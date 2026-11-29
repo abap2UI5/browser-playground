@@ -56,7 +56,6 @@
  "src/share/embed.mjs",
  "src/share/layout-editor.mjs",
  "src/share/share-dialog.mjs",
- "src/family/search-engine.mjs",
  "src/family/search-terms.mjs",
  "src/family/theme-boot.mjs",
  "src/editor/abap2ui5-lint.mjs",

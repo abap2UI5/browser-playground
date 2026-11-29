@@ -9,12 +9,15 @@ import path from "node:path";
 const root = new URL("../../", import.meta.url);
 const jsconfig = fs.readFileSync(new URL("jsconfig.json", root), "utf8");
 const include = JSON.parse(jsconfig.replace(/^\s*\/\/.*$/gm, "")).compilerOptions && JSON.parse(jsconfig.replace(/^\s*\/\/.*$/gm, "")).include;
+// A byte-for-byte copy of another repository's file cannot take a comment
+// here; it is checked where it is written.
+const COPIES = new Set(["src/family/search-engine.mjs"]);
 const debt = new Set(JSON.parse(fs.readFileSync(new URL("tools/ts-debt.json", root), "utf8")));
 
 const modules = include.flatMap((glob) => {
   const dir = path.dirname(glob);
   return fs.readdirSync(new URL(dir + "/", root)).filter((f) => f.endsWith(".mjs")).map((f) => `${dir}/${f}`);
-});
+}).filter((f) => !COPIES.has(f));
 const checked = (file) => fs.readFileSync(new URL(file, root), "utf8").trimStart().startsWith("// @ts-check");
 
 test("a module outside tools/ts-debt.json is type-checked", () => {

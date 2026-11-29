@@ -551,7 +551,12 @@ const DIALOG = `
 
 export function setUpExamples(handlers) {
   if (!document.getElementById("examples-dialog")) {
-    document.body.insertAdjacentHTML("beforeend", DIALOG);
+    // Where the document carried it, among the other dialogs and before the
+    // panes: appended after the app frame instead, axe computed its tinted
+    // labels against the page behind the modal and called them unreadable.
+    const before = document.getElementById("linked-dialog");
+    if (before) before.insertAdjacentHTML("afterend", DIALOG);
+    else document.body.insertAdjacentHTML("beforeend", DIALOG);
   }
   callbacks = handlers;
   dialog = document.getElementById("examples-dialog");

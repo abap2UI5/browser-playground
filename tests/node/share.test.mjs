@@ -1,11 +1,11 @@
-// Share links (src/shell/share.mjs): the code in the fragment, deflated and
+// Share links (src/share/share.mjs): the code in the fragment, deflated and
 // base64url'd behind a version character. What tests/link.spec.js checks
 // through the page - a link opens on the code it was made from - held here on
 // the encoding alone, including the two links it must refuse.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { deflateRawSync, inflateRawSync } from "node:zlib";
-import { decodeFiles, encodeFiles, vscodeUrl } from "../../src/shell/share.mjs";
+import { decodeFiles, encodeFiles, vscodeUrl } from "../../src/share/share.mjs";
 
 const FILES = [
   { name: "z2ui5_cl_app.clas.abap", source: "CLASS z2ui5_cl_app DEFINITION PUBLIC.\n  \" ünïcödé, `backticks`, |templates { 1 }|\nENDCLASS.\n" },

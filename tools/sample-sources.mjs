@@ -21,7 +21,7 @@
 // class on GitHub. A build with no network at all is still a build.
 //
 // The tar reader below is forty lines rather than a dependency, which is the
-// same trade src/shell/zip.mjs makes for the abapGit export. It reads the one
+// same trade src/share/zip.mjs makes for the abapGit export. It reads the one
 // shape it is given - ustar, as git writes it - and skips everything that is
 // not a regular file.
 import fs from "node:fs";

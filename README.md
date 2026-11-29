@@ -7,7 +7,7 @@ browser — no server, no SAP system, no backend of any kind.
 ![The playground: an ABAP class on the left, the app it produces on the right](docs/playground.png)
 
 **First time here?** The playground opens on a first lesson, with a strip of
-four first steps over the editor's last lines: change the code and press Run,
+four first steps under the editor: change the code and press Run,
 turn on Auto, edit the view in the View tab, browse the samples. ✕ or Escape
 closes it for good in this browser. While the app in the editor is one of the
 learning path's "Start here" lessons (Basics I–VII), each with a **Task** you

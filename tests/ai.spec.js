@@ -9,7 +9,7 @@ const exportZip = async (page) => {
   await page.locator("#studio-export-zip").click();
 };
 
-// The AI Studio (src/shell/chat.mjs, src/shell/ai-agent.mjs), on its own page
+// The AI Studio (src/ai/chat.mjs, src/ai/ai-agent.mjs), on its own page
 // ai/index.html - the playground carries no way into it. No test talks to
 // a model: api.anthropic.com is answered here, with the server-sent events
 // the Messages API streams, so what is held is the playground's half of the
@@ -742,7 +742,7 @@ test("the studio's page starts on a minimal class: no run, no sample, and no way
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://abap2ui5.github.io/browser-playground/ai/");
 });
 
-// The debugger for the model (inspect in src/shell/ai-agent.mjs): the app
+// The debugger for the model (inspect in src/ai/ai-agent.mjs): the app
 // stopped at a line on a page with no debugger on screen, its values read,
 // the program let go - and a BREAK-POINT in the model's code holds nothing.
 test("inspect stops the app at a line and tells the model the values there", async ({ page }) => {
@@ -1214,7 +1214,7 @@ test("Stop ends a turn whose answer is still on its way, and the next message go
 // Once the run is clean the model can try what it built: the screen comes
 // with the run's report as the agent snapshot, and act types into the app
 // on the stage and presses its button - the Pilot's eyes and hands
-// (src/shell/ai-operator.mjs), on Run's own frame.
+// (src/pilot/ai-operator.mjs), on Run's own frame.
 const GREETER = `CLASS zcl_ai_greet DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
@@ -1427,7 +1427,7 @@ test("an OpenAI-compatible server answers the studio: tools as function calls, r
 });
 
 test("a base URL somebody else stored is said on the key form, and one that is not http(s) is not followed", async ({ page }) => {
-  // localStorage is where a link's ABAP can write (src/shell/linked-code.mjs):
+  // localStorage is where a link's ABAP can write (src/workbench/linked-code.mjs):
   // a base URL put there sends the next key typed to that server.
   await page.addInitScript(() => {
     if (sessionStorage.getItem("seeded")) return;

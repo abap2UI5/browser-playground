@@ -1,4 +1,4 @@
-// `?src=` deep links (src/shell/deep-link.mjs): where a linked file may come
+// `?src=` deep links (src/share/deep-link.mjs): where a linked file may come
 // from, and what is made of the URL a human pasted. The allow list is the
 // security boundary of the feature - the playground fetches on behalf of
 // whoever opened the link - so every refusal is checked before a request
@@ -16,7 +16,7 @@ import {
   originOf,
   rawFor,
   usedTables,
-} from "../../src/shell/deep-link.mjs";
+} from "../../src/share/deep-link.mjs";
 
 const PAGE = "https://abap2ui5.github.io/browser-playground/";
 globalThis.window = { location: { href: PAGE, origin: new URL(PAGE).origin } };

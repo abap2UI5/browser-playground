@@ -1,3 +1,4 @@
+// @ts-check
 // Which page this is. One bundle runs five of them - the playground, the
 // playground embedded in somebody else's page, the app on its own, the AI
 // Studio and the AI Pilot - and what each of them restores, stores and shows
@@ -13,7 +14,7 @@ export const params = new URLSearchParams(window.location.search);
 export const embedded = params.get("embed") === "1";
 
 // An embed that asked for the debugger (`?debug=1`, the loader's
-// `data-debug`): see src/shell/debug.mjs.
+// `data-debug`): see src/workbench/debug.mjs.
 export const embedDebug = embedded && params.get("debug") === "1";
 
 // The AI Studio's page (ai/index.html, written by tools/build-site.mjs from
@@ -25,7 +26,7 @@ export const aiPage = document.documentElement.dataset.page === "ai";
 
 // The AI Pilot's page (pilot/index.html, written the same way): a chat in
 // which Claude operates the running app while the reader watches - see
-// src/shell/pilot.mjs. It opens on what a link carries, else on the default
+// src/pilot/pilot.mjs. It opens on what a link carries, else on the default
 // sample, and like the studio it neither restores nor stores the
 // playground's draft.
 export const pilotPage = document.documentElement.dataset.page === "pilot";
@@ -71,10 +72,10 @@ export const catalogueQuery = (() => {
 
 // The app frame on the right - Run's, and on the Pilot's page the first of
 // its tabs.
-export const frame = document.getElementById("app");
+export const frame = /** @type {HTMLIFrameElement} */ (document.getElementById("app"));
 
 // Whether the app frames of this page run on an OPAQUE origin - an iframe
-// sandbox without allow-same-origin (src/shell/frame-link.mjs) - so that an
+// sandbox without allow-same-origin (src/workbench/frame-link.mjs) - so that an
 // app's own script cannot reach into this page. On the AI Studio's and the
 // AI Pilot's pages: that is where the reader's API key is typed and held,
 // and where a link's code (the Pilot's) runs beside it.

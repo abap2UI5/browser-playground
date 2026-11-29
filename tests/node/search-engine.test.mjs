@@ -1,11 +1,11 @@
-// The matcher under the bar's search box (src/shell/search-engine.mjs), over
+// The matcher under the bar's search box (src/family/search-engine.mjs), over
 // a handful of entries in the shape of the docs' search-index.json. Each case
 // is one of the sentences in the module's own comments, run: the stop words,
 // the plural, the title that beats a mention, every word required, and the
 // two ways a query that finds nothing is relaxed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { grouped, highlight, queryTerms, search } from "../../src/shell/search-engine.mjs";
+import { grouped, highlight, queryTerms, search } from "../../src/family/search-engine.mjs";
 import { compare, SOURCE_URL } from "../../tools/check-search-engine.mjs";
 
 const ENTRIES = [

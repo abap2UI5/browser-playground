@@ -1,3 +1,4 @@
+// @ts-check
 // The samples the samples browser offers without a network, assembled.
 //
 // Both halves are generated: `build/samples/index.json` is what they are (id,
@@ -16,7 +17,9 @@
 //
 // Node imports the index and not this module: the list is JSON on purpose, so
 // the tests can read what the page carries without a bundler.
+// @ts-ignore - written by the build; the lint job type-checks without one
 import INDEX from "../../build/samples/index.json";
+// @ts-ignore - written by the build; the lint job type-checks without one
 import { DEFAULT_SOURCES, LOADERS } from "../../build/samples/sources.mjs";
 
 /** What the page carries: id, title, note, group, docs, github, and `files`

@@ -26,9 +26,9 @@ on:
     branches: [main]
     paths:
       - tools/fetch-deps.mjs
-      - src/shell/ai-agent.mjs
-      - src/shell/ai-common.mjs
-      - src/shell/target-system.mjs
+      - src/ai/ai-agent.mjs
+      - src/ai/ai-common.mjs
+      - src/ai/target-system.mjs
       - tests/ai-eval.spec.js
       - tests/fixtures/ai-eval-tasks.json
   schedule:

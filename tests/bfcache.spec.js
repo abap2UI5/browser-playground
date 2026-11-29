@@ -30,7 +30,7 @@ const walk = (dir) =>
   });
 
 const SOURCES = [
-  ...walk(path.join(ROOT, "src", "shell")),
+  ...["shell", "workbench", "ai", "pilot", "share", "family", "protocol"].flatMap((dir) => walk(path.join(ROOT, "src", dir))),
   ...walk(path.join(ROOT, "src", "catalogue")),
   ...walk(path.join(ROOT, "src", "embed")),
   path.join(ROOT, "tools", "sample-pages.mjs"),

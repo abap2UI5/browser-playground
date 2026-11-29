@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { open, runSample } from "./helpers.mjs";
 
 // The Roundtrips tab: the conversation between the frontend and the app,
-// which the playground is in the middle of - see src/shell/roundtrips.mjs.
+// which the playground is in the middle of - see src/workbench/roundtrips.mjs.
 //
 // The "Data Binding" sample, because a conversation needs two sides: it has an
 // input bound to an attribute and a button that raises an event, so a press is

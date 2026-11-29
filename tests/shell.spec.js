@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addNamedFile, allowClipboard, clickEditor, getSource, MAIN_CLASS, MAIN_FILE, MAIN_MARK, open, runSample, SAMPLES, setSource, zipEntries, openShare } from "./helpers.mjs";
+import { addNamedFile, allowClipboard, clickEditor, getSource, MAIN_CLASS, MAIN_FILE, MAIN_MARK, open, runSample, SAMPLES, setSource, zipEntries, openShare, pressBar } from "./helpers.mjs";
 
 // A sample other than the one the page opens on - it brings its own class name,
 // which is what makes replacing a draft with it interesting.
@@ -86,7 +86,7 @@ test("App in new tab opens the app on its own in a new tab, carrying the code", 
 
   const [tab] = await Promise.all([
     page.waitForEvent("popup"),
-    page.locator("#fullscreen").click(),
+    pressBar(page, "#fullscreen"),
   ]);
   await tab.waitForURL(/view=full/, { timeout: 15000 });
   expect(tab.url(), "the code travels in the fragment, as it does with Share").toContain("#");
@@ -547,21 +547,21 @@ test("the header keeps to a few rows on a phone", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(page.locator("#toolbar-menu")).toBeHidden();
   await page.locator("#toolbar-more").click();
-  await page.locator("#about").click();
+  await pressBar(page, "#about");
   await expect(page.locator("#about-dialog")).toBeVisible();
   await expect(page.locator("#toolbar-menu")).toBeHidden();
   await page.keyboard.press("Escape");
 
-  // Back at desk width the controls are in the row again, in their order.
-  // Waited for, not read once: the ⋯ button goes with the media query at
-  // once, the controls come back when the page hears the query change - in
-  // WebKit under CI load a moment later, and a single read found Format and
-  // Auto still in the menu (pages.yml on #176).
+  // Back at desk width Auto and Export are in the row again, in their order;
+  // the rest stays in the menu. Waited for, not read once: the controls come
+  // back when the page hears the query change - in WebKit under CI load a
+  // moment later (pages.yml on #176).
   await page.setViewportSize({ width: 1600, height: 800 });
-  await expect(page.locator("#toolbar-more")).toBeHidden();
-  await expect.poll(() => page.locator(".toolbar > [id]").evaluateAll((all) => all.map((c) => c.id).slice(0, 7)))
-    .toEqual(["undo", "redo", "format", "examples", "run", "autorun", "status"]);
-  await expect(page.locator("#about")).toBeVisible();
+  await expect(page.locator("#toolbar-more")).toBeVisible();
+  await expect.poll(() => page.locator(".toolbar > [id]").evaluateAll((all) => all.map((c) => c.id).slice(0, 6)))
+    .toEqual(["undo", "redo", "examples", "run", "autorun", "status"]);
+  await expect(page.locator(".toolbar > #export")).toBeVisible();
+  await expect(page.locator("#about")).toBeHidden();
 });
 
 /* And under a thumb the bar's marks are targets - the rule the catalogue's bar
@@ -636,15 +636,17 @@ test("the appearance switch goes system, light, dark and back, under the key eve
   await page.emulateMedia({ colorScheme: "light" });
   await open(page);
   const html = page.locator("html");
-  // The last control of the workbench, as of every tool's bar.
+  // The last entry of the workbench's menu, where it stays open while the
+  // switch goes round.
   const theme = page.locator(".toolbar #theme");
   const editor = page.locator(".monaco-editor").first();
   const stored = () => page.evaluate(() => localStorage.getItem("abap2ui5:theme"));
   const chosen = () => page.evaluate(() => document.documentElement.getAttribute("data-theme"));
   const appBackground = () =>
     page.frameLocator("#app").locator("body").evaluate((b) => getComputedStyle(b).backgroundColor);
-  const last = await page.locator(".toolbar > :not(.toolbar-more)").evaluateAll((all) => all.filter((e) => e.offsetParent !== null).pop()?.id);
-  expect(last, "the appearance switch ends the row").toBe("theme");
+  await page.locator("#toolbar-more").click();
+  const last = await page.locator("#toolbar-menu > *").evaluateAll((all) => all.pop()?.id);
+  expect(last, "the appearance switch ends the menu").toBe("theme");
 
   // As the system: nothing chosen, nothing stored, and the switch says so.
   expect(await chosen()).toBeNull();
@@ -681,7 +683,7 @@ test("the appearance switch goes system, light, dark and back, under the key eve
   await expect(page.locator("#app")).toHaveAttribute("data-src", /sap-ui-theme=sap_horizon_dark/);
 
   // And on to "as the system" again: the key is gone.
-  await theme.click();
+  await pressBar(page, "#theme");
   expect(await chosen()).toBeNull();
   expect(await stored()).toBeNull();
   await expect(theme.locator(".icon-glyph")).toHaveText("◐");
@@ -893,32 +895,23 @@ for (const width of [1024, 1440]) {
   });
 }
 
-// Between the phone and a wide desk only the controls marked
-// data-overflow="early" go behind the ⋯ button; the rest stay on the row, and
-// the button names what it holds.
-test("a narrow desk keeps the row and puts the rarely used five in the menu", async ({ page }) => {
-  await page.setViewportSize({ width: 1024, height: 900 });
-  await open(page);
-  const more = page.locator("#toolbar-more");
-  await expect(more).toBeVisible();
-  await expect(more).toHaveAttribute("aria-label", "More: UI5 check, ABAP release, Compare, Reset, App in new tab, Command palette, Help, Full screen");
-  for (const id of ["#format", "#autorun", "#source-link", "#export"]) {
-    await expect(page.locator(`.toolbar > ${id}`)).toBeVisible();
-  }
-  await more.click();
-  for (const id of ["#ui5-floor", "#abap-release", "#compare", "#reset-original", "#fullscreen", "#palette", "#about", "#page-fullscreen"]) {
-    await expect(page.locator(`#toolbar-menu ${id}`)).toBeVisible();
-  }
-  await page.locator("#about").click();
-  await expect(page.locator("#about-dialog")).toBeVisible();
-
-  // At 1440px only the two selects are in it; at 1600px nothing is, and the
-  // button is gone.
-  await page.keyboard.press("Escape");
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await expect(page.locator(".toolbar > #fullscreen")).toBeVisible();
-  await expect(more).toHaveAttribute("aria-label", "More: UI5 check, ABAP release");
-  await page.setViewportSize({ width: 1600, height: 900 });
-  await expect(more).toBeHidden();
-  await expect(page.locator(".toolbar > #ui5-floor, .toolbar > .ui5-floor")).toHaveCount(2);
-});
+// At every desk width the row is the same seven - what each visit uses - and
+// everything else is behind the ⋯ button, which names what it holds.
+for (const width of [1024, 1440, 1600]) {
+  test(`at ${width}px the row carries what every visit uses, and the menu the rest`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await open(page);
+    const more = page.locator("#toolbar-more");
+    await expect(more).toBeVisible();
+    await expect(more).toHaveAttribute("aria-label", "More: Format, UI5 check, ABAP release, Source, Compare, Reset, App in new tab, Command palette, Help, Full screen, Appearance");
+    for (const id of ["#undo", "#redo", "#examples", "#run", "#autorun", "#status", "#export"]) {
+      await expect(page.locator(`.toolbar > ${id}`)).toBeVisible();
+    }
+    await more.click();
+    for (const id of ["#format", "#ui5-floor", "#abap-release", "#source-link", "#compare", "#reset-original", "#fullscreen", "#palette", "#about", "#page-fullscreen", "#theme"]) {
+      await expect(page.locator(`#toolbar-menu ${id}`)).toBeVisible();
+    }
+    await pressBar(page, "#about");
+    await expect(page.locator("#about-dialog")).toBeVisible();
+  });
+}

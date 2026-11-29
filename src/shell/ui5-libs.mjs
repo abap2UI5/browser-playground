@@ -1,3 +1,4 @@
+// @ts-check
 // Which UI5 library a control ships in.
 //
 // The sample repositories publish what their views BUILD - control names, out

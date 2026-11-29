@@ -4,7 +4,7 @@
 // Each is a source file with markers in it that only this build can fill:
 // the hashed names of the chunks to preload, Monaco's stylesheet, the sample
 // count, the site's own address, and the theme scripts every document on the
-// site carries inline (src/shell/theme-boot.mjs, the one copy). Their own
+// site carries inline (src/family/theme-boot.mjs, the one copy). Their own
 // module rather than the end of build-site.mjs, which is the esbuild half of
 // the step: these read what those builds wrote - the page build's metafile,
 // handed in, and the index under dist/samples/ - and only write documents.
@@ -12,7 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { stripHtmlComments, withPlaygroundPolicy } from "./html.mjs";
-import { THEME_BOOT, inlineScript } from "../src/shell/theme-boot.mjs";
+import { THEME_BOOT, inlineScript } from "../src/family/theme-boot.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = path.join(ROOT, "src", "shell");
@@ -93,7 +93,7 @@ export function writeIndex({ metafile, monacoCss }) {
 function writeAiPage(html, metafile) {
   const page = html
     .replace(/<html([^>]*)>/, '<html$1 data-page="ai">')
-    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/shell/chat.mjs")}`)
+    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/ai/chat.mjs")}`)
     .replace(/<title>[^<]*<\/title>/, "<title>AI App Builder · abap2UI5</title>")
     .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/ai/">')
   for (const mark of ['data-page="ai"', '<base href="../">', "<title>AI App Builder", 'canonical" href="https://abap2ui5.github.io/browser-playground/ai/"']) {
@@ -109,14 +109,14 @@ function writeAiPage(html, metafile) {
 
 // The AI Pilot's page, pilot/index.html: the same document again, one
 // directory down, the way ai/index.html is - see writeAiPage( ). main.mjs
-// reads `data-page="pilot"` and src/shell/pilot.mjs turns the page into the
+// reads `data-page="pilot"` and src/pilot/pilot.mjs turns the page into the
 // Pilot: the app on the stage, Claude operating it from the chat beside it.
 // Published like the studio since it went into the tool menu of every bar:
 // indexed, in the sitemap, with a canonical of its own.
 function writePilotPage(html, metafile) {
   const page = html
     .replace(/<html([^>]*)>/, '<html$1 data-page="pilot">')
-    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/shell/pilot.mjs")}`)
+    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/pilot/pilot.mjs")}`)
     .replace(/<title>[^<]*<\/title>/, "<title>AI Agent · abap2UI5</title>")
     .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/pilot/">');
   for (const mark of ['data-page="pilot"', '<base href="../">', "<title>AI Agent", 'canonical" href="https://abap2ui5.github.io/browser-playground/pilot/"']) {
@@ -130,7 +130,7 @@ function writePilotPage(html, metafile) {
   log("pilot/index.html (the AI Agent)");
 }
 
-// The room of an AI page - src/shell/chat.mjs for the studio, src/shell/pilot.mjs
+// The room of an AI page - src/ai/chat.mjs for the studio, src/pilot/pilot.mjs
 // for the Pilot - is a chunk main.mjs imports on that page alone, the moment
 // boot( ) starts; its hashed name is only known here, so each page preloads
 // its own, with whatever that chunk imports statically that the shell does

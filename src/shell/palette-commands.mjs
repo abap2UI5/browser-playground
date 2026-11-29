@@ -10,9 +10,9 @@
 import { openHelp } from "./help.mjs";
 import { setAppearance } from "./theme.mjs";
 
-/** @type {Promise<typeof import("./palette.mjs")> | null} */
+/** @type {Promise<typeof import("../family/palette.mjs")> | null} */
 let chunk = null;
-const paletteReady = () => (chunk ??= import("./palette.mjs"));
+const paletteReady = () => (chunk ??= import("../family/palette.mjs"));
 
 /**
  * @param {{

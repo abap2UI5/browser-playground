@@ -1,7 +1,7 @@
 # The debugger
 
 > Design notes. Read this before touching `src/editor/instrument.mjs`,
-> `src/runtime/debug.mjs`, `src/shell/debug.mjs`, `src/shell/debugger.mjs`,
+> `src/runtime/debug.mjs`, `src/workbench/debug.mjs`, `src/workbench/debugger.mjs`,
 > or the debug paths of `runtime-client.mjs`, `worker.mjs` and `run.mjs`.
 > The rules in short, and every other area, are in [AGENTS.md](../../AGENTS.md).
 
@@ -121,7 +121,7 @@ SAP's does, and to draw one outside any method hollow.
 ## When the debug build is used
 
 **Always, on the playground's own page** (`offersDebugger` in
-`src/shell/debug.mjs`: not `?view=app`/`full`, not `/pilot/`; an embed only
+`src/workbench/debug.mjs`: not `?view=app`/`full`, not `/pilot/`; an embed only
 with `?debug=1`, the loader's `data-debug`). The AI App Builder's page runs
 it too, without the tab, for the model's `inspect` tool (below). Not only when a breakpoint is set: then a breakpoint set on a
 running app takes effect at once, Pause works on any program, and nothing
@@ -179,9 +179,9 @@ refused with the runtime's message.
 
 ## The page's half
 
-`src/shell/debug.mjs` is in the shell entry (on every page) and holds next to
+`src/workbench/debug.mjs` is in the shell entry (on every page) and holds next to
 nothing: whether the page offers the debugger, the compile option, the
-last compile's `stops`, and the import of `src/shell/debugger.mjs`, the chunk
+last compile's `stops`, and the import of `src/workbench/debugger.mjs`, the chunk
 with everything else - fetched once the runtime is up, handed what it needs
 of the page (the chunk rule in [load-time.md](load-time.md)). Run waits for
 it before it starts the app (`debuggerReady( )`), so a breakpoint kept from

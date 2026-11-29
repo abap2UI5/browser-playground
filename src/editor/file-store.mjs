@@ -1,3 +1,4 @@
+// @ts-check
 // The editor's interface without an editor: the file set an app-only page
 // runs on.
 //

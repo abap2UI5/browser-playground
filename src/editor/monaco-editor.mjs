@@ -1,3 +1,4 @@
+// @ts-check
 // Monaco, wired to abaplint - the half of the editor that IS Monaco.
 //
 // Imported dynamically, by src/editor/editor.mjs, and only when an editor is
@@ -67,12 +68,12 @@ globalThis.monaco = monaco;
 // discover it through an exception.
 globalThis.MonacoEnvironment = {
   getWorker() {
-    return {
+    return /** @type {any} */ ({
       postMessage() {},
       addEventListener() {},
       removeEventListener() {},
       terminate() {},
-    };
+    });
   },
 };
 
@@ -116,6 +117,7 @@ analysis.useHost({
       .filter((m) => m.uri.scheme === "file")
       .map((m) => `${m.uri.path}@${m.getVersionId()}`)
       .join("|") + `#${modelGeneration}`,
+  /** @param {string} name @param {string} owner @param {any[]} list */
   markers(name, owner, list) {
     const model = modelFor(name);
     if (!model) return;
@@ -145,8 +147,9 @@ analysis.useHost({
 // playground that never starts. A document without the link at all is one
 // the inline script did not run on, which no page of this site is - said
 // loudly rather than drawn unstyled.
+/** @returns {Promise<void>} */
 export function stylesheetReady() {
-  const link = document.getElementById("monaco-css");
+  const link = /** @type {HTMLLinkElement | null} */ (document.getElementById("monaco-css"));
   if (!link) {
     throw new Error("Monaco's stylesheet is not on this page - index.html's inline script links it wherever the editor is shown");
   }
@@ -188,7 +191,7 @@ export function createEditor(container, files, options = {}) {
     renderWhitespace: "selection",
     theme: options.dark ? THEME_DARK : THEME_LIGHT,
     // The debugger's breakpoints sit in the glyph margin, and only the
-    // playground's own page has a debugger (src/shell/debug.mjs).
+    // playground's own page has a debugger (src/workbench/debug.mjs).
     glyphMargin: options.glyphMargin === true,
     folding: true,
     showFoldingControls: "mouseover",
@@ -259,7 +262,7 @@ export function setEditorReadOnly(readOnly) {
 
 // Read-only for good: an embedded example whose page asked for it
 // (`data-readonly` on the loader's element, `?readonly=1` on the playground -
-// src/shell/embed.mjs). A floor under setEditorReadOnly( ) above rather than a
+// src/share/embed.mjs). A floor under setEditorReadOnly( ) above rather than a
 // call of it, because the View tab's edit mode hands typing back when it
 // closes, and must not hand back what the embedding page took away.
 //
@@ -711,7 +714,7 @@ function closeUndoSteps() {
 
 // ---------------------------------------------------------------- compare
 
-// Compare with the original (src/shell/original.mjs): Monaco's own diff
+// Compare with the original (src/workbench/original.mjs): Monaco's own diff
 // editor, read-only, the text as it was opened on the left and the open
 // model on the right - the live one, so the markers are there too.
 //
@@ -760,7 +763,7 @@ export function showDiff(container, name, originalSource) {
   };
   const original = scratch("original", originalSource ?? "");
   const modified = modelFor(name) ?? scratch("removed", "");
-  diffEditor = monaco.editor.createDiffEditor(container, {
+  diffEditor = monaco.editor.createDiffEditor(container, /** @type {any} */ ({
     readOnly: true,
     originalEditable: false,
     automaticLayout: true,
@@ -772,7 +775,7 @@ export function showDiff(container, name, originalSource) {
     renderSideBySideInlineBreakpoint: 700,
     fontSize: 13,
     tabSize: 2,
-  });
+  }));
   diffEditor.setModel({ original, modified });
   // Opened on the first change rather than on line 1: the edit is what was
   // asked about, and a class is longer than the dialog.
@@ -792,7 +795,7 @@ export function closeDiff() {
 
 // ---------------------------------------------------------------- debugger
 //
-// What the debugger (src/shell/debugger.mjs) shows in the editor: the
+// What the debugger (src/workbench/debugger.mjs) shows in the editor: the
 // breakpoints in the glyph margin, the line the program stopped at, and the
 // value under the mouse while it is stopped. The shell decides; this only
 // draws, on the models, so a mark survives switching files and moves with

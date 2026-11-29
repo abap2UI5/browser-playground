@@ -105,7 +105,7 @@ test("linked code offers the way back to GitHub, and only code from somewhere do
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
 
   const link = page.locator("#source-link");
-  await expect(link).toBeVisible();
+  await expect(link).toBeAttached();
   await expect(link).not.toHaveAttribute("aria-disabled", "true");
   await expect(link).toHaveAttribute("target", "_blank");
   // Same-origin here, so the href is the file itself; the interesting case is

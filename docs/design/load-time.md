@@ -94,7 +94,7 @@ code:
   which serves with a max-age; the test server sends none on purpose, so a
   test can hold the asking and not the hitting). A cache that keeps nothing
   costs the one download it always cost.
-- **The warm-up of the app frame** (`src/shell/warm-up.mjs`). Nothing asked
+- **The warm-up of the app frame** (`src/workbench/warm-up.mjs`). Nothing asked
   for UI5 until Run set the frame's src, which is the last thing boot does —
   so the frame's megabyte and a half (the core, two library preloads, the two
   theme stylesheets, the component) started at the very end of the chain,
@@ -321,7 +321,7 @@ they are on somebody else's page, or on a phone.
   file was a `prompt()`, so the `+` button worked everywhere except in an
   embedded playground — where it did nothing and said nothing, and an embedded
   playground is most of what this is. The name is now typed into the strip
-  itself (`askForNewFile()` in `src/shell/files-ui.mjs`), and a rejected name
+  itself (`askForNewFile()` in `src/workbench/files-ui.mjs`), and a rejected name
   goes to the status line, which is a channel an embedding page can see.
 - **The app in the frame takes focus away from this page.** `sap.m` calls
   `_applyAutoFocusTo` when a page renders, and it lands on the parent

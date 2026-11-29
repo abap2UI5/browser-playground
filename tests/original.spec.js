@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { getSource, MAIN_FILE, MAIN_MARK, open, setSource } from "./helpers.mjs";
+import { getSource, MAIN_FILE, MAIN_MARK, open, setSource, openBarMenu } from "./helpers.mjs";
 
-// Compare with the original, and Reset to it (src/shell/original.mjs,
-// src/shell/compare-dialog.mjs, showDiff( ) in src/editor/monaco-editor.mjs):
+// Compare with the original, and Reset to it (src/workbench/original.mjs,
+// src/workbench/compare-dialog.mjs, showDiff( ) in src/editor/monaco-editor.mjs):
 // over files that were opened from something - here the sample the page opens
 // on - the bar offers the diff against the text as it was opened and a way
 // back to it that is one Ctrl+Z away.
@@ -26,6 +26,7 @@ test("Compare and Reset wait for a change, then diff it and take it back as one 
   // Monaco's diff editor, in the dialog, over the file on screen - and a
   // diff it actually computed: the page gives Monaco no worker, and the
   // diff editor waiting on one showed two panes and no difference.
+  await openBarMenu(page);
   await compare.click();
   const dialog = page.locator("#compare-dialog");
   await expect(dialog).toBeVisible();
@@ -46,6 +47,7 @@ test("Compare and Reset wait for a change, then diff it and take it back as one 
   expect(await page.evaluate(() => window.monaco.editor.getModels().filter((m) => m.uri.scheme !== "file").length)).toBe(0);
 
   // Reset from the dialog: the original back, said, and undoable.
+  await openBarMenu(page);
   await compare.click();
   await page.locator("#compare-reset").click();
   await expect(dialog).toBeHidden();
@@ -58,6 +60,7 @@ test("Compare and Reset wait for a change, then diff it and take it back as one 
   await expect(compare).toBeEnabled();
 
   // And from the bar, the same.
+  await openBarMenu(page);
   await reset.click();
   expect(await getSource(page)).toBe(original);
 });

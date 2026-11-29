@@ -3,7 +3,7 @@ import { inflateRawSync } from "node:zlib";
 import { getSource, MAIN_FILE, open, openShare } from "./helpers.mjs";
 
 // The files on screen handed to another tool in a new tab
-// (src/shell/hand-off.mjs): the Export menu every bar ends with
+// (src/share/hand-off.mjs): the Export menu every bar ends with
 // (export-menu.mjs, the entries of family.mjs) - its "Open in" to the other
 // tools - the playground's Share dialog to the Agent, and the studio's
 // earlier builds, one per app (agent-hooks.mjs).

@@ -116,7 +116,7 @@ test("a run loads only from this origin, and nothing 404s", async ({ page }) => 
 });
 
 // The frame's first load is fetched into the cache while the corpus parses,
-// by the page rather than by the frame - see src/shell/warm-up.mjs. What is
+// by the page rather than by the frame - see src/workbench/warm-up.mjs. What is
 // held here is that the page asks, for the right URLs (the stylesheets with
 // the query UI5 puts on them), and before Run could have. Whether the frame
 // then finds them in the cache is the server's caching headers' business:

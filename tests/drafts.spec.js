@@ -4,7 +4,7 @@ import { getSource, MAIN_FILE, MAIN_MARK, open, pickSample, SAMPLES, setSource }
 // A sample other than the one the page opens on, to replace the draft with.
 const OTHER = SAMPLES[1];
 
-// Named drafts, in the samples browser - see src/shell/drafts.mjs.
+// Named drafts, in the samples browser - see src/workbench/drafts.mjs.
 
 const MARKER = "kept as a named draft";
 

@@ -1,3 +1,4 @@
+// @ts-check
 // The page's half of the service worker (src/shell/sw.js): registering it once
 // the page is up, and throwing it away - with every cache it wrote - when the
 // page has reason to think it is serving a mix of two builds. See "What a

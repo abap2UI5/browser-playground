@@ -1,5 +1,5 @@
 // The playground's readers of an answer - the Roundtrips summary
-// (src/shell/roundtrips.mjs) and the AI mirror (src/shell/ai-operator.mjs) -
+// (src/workbench/roundtrips.mjs) and the AI mirror (src/pilot/ai-operator.mjs) -
 // read both wire protocols: protocol 3 (abap2UI5 1.151.0 on: VIEWS, NAV,
 // ACTIONS) and protocol 2 (S_ACTION's T_SYSTEM and T_CUSTOM), with nothing
 // translating between them. The mirror reads through the vendored agent
@@ -7,8 +7,8 @@
 // the client is not) and must agree with the client's readers.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clearRoundtrips, recordRoundtrip } from "../../src/shell/roundtrips.mjs";
-import { createMirror } from "../../src/shell/ai-operator.mjs";
+import { clearRoundtrips, recordRoundtrip } from "../../src/workbench/roundtrips.mjs";
+import { createMirror } from "../../src/pilot/ai-operator.mjs";
 import { followUpActions, viewChanges } from "../../src/vendor/agent/snapshot.mjs";
 
 const three = {

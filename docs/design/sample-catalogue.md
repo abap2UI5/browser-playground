@@ -94,7 +94,7 @@ gone.
 
 **Capability markers.** abap2UI5/samples lets an author end a class's title
 in `(A)`, `(C)` or `(A,C)` - a frontend action, an abap2UI5 custom control, or
-both. `src/shell/sample-marks.mjs` reads them out loud, one legend for the
+both. `src/family/sample-marks.mjs` reads them out loud, one legend for the
 samples dialog, the catalogue's cards and `tools/sample-pages.mjs`: a
 "frontend action" / "custom control" badge (searchable), a "Marked" fact on
 the sample's page, and a title without the brackets. `samples/llms.txt`
@@ -148,7 +148,7 @@ padding, the nav's gap and the mark's box. The catalogue and every per-sample
 page carry that bar the same to the character, bar the hrefs — a reader who
 opens a sample must not see the head change under them — so the per-sample
 pages and the catalogue wire their menu and their switch with the SAME
-inline script: `THEME_MENU` in `src/shell/theme-boot.mjs`, written into the
+inline script: `THEME_MENU` in `src/family/theme-boot.mjs`, written into the
 catalogue's `index.html` by `tools/site-documents.mjs` (the `__THEME_MENU__`
 marker) and into every sample page as `MENU_SCRIPT` by
 `tools/sample-frame.mjs`, so the two kinds of page cannot come to behave
@@ -204,7 +204,7 @@ Real text in the HTML, and
 nothing a crawler has to run to see any of it: the scripts on a page are the
 two-line theme read the other two documents also carry and the bar's menu with
 its switch, inline (`THEME_SCRIPT`, `MENU_SCRIPT` in `tools/sample-frame.mjs`,
-both from `src/shell/theme-boot.mjs`),
+both from `src/family/theme-boot.mjs`),
 two small modules every page shares (`samples/page.mjs` - the site memory, the
 outline and the line links - and `samples/search.mjs`), and the demo loader
 below, and none of them writes a word of it. `sample.css` (`src/catalogue/sample.css`,
@@ -259,7 +259,7 @@ dozen requests instead of 770, cached on disk for a day and re-fetched by every
 CI runner — and `tools/abap-highlight.mjs` colours it *here*, because these
 pages carry no highlighter of their own: a scanner over comments, literals,
 numbers and keywords, emitting the same token classes the bottom panel's own
-highlighter does (`src/shell/highlight.mjs`), with every character escaped on
+highlighter does (`src/workbench/highlight.mjs`), with every character escaped on
 the way in.
 Classes are printed whole up to **900 lines or 60 KB**, after which the page
 says what it cut and links to the rest — the tail of samples-controls is table
@@ -424,7 +424,7 @@ fast typist's handler died. **A card is built once** (`cardFor( )`, a
 next key, was the cost of a keystroke, not the filtering. A card that does
 not match is left out rather than hidden, so the list and the count agree
 and nothing counts a hidden card. The samples dialog's rows follow the same
-rule (`rowFor( )` in `src/shell/examples.mjs`). The cards carry
+rule (`rowFor( )` in `src/workbench/examples.mjs`). The cards carry
 `content-visibility: auto` so a
 keystroke lays out the screenful that is visible rather than all 771; the
 four filter lists are drawn at the width their longest option gives them and

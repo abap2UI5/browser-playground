@@ -14,7 +14,7 @@
 // index.mjs exports, and nothing else: a roundtrip in, a response out; the
 // JavaScript of the user's classes in; a reset; the version. All of it is
 // strings and plain objects, so nothing is lost in the copy. The page's side
-// is src/shell/runtime-client.mjs.
+// is src/workbench/runtime-client.mjs.
 //
 // Everything index.mjs exports is re-exported, so the bundle is still an
 // ordinary module when imported into a page - tests/runtime.spec.js drives

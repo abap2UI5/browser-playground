@@ -302,7 +302,7 @@ function patchFrontend() {
   // got the English labels laid out right to left (":your name"), a screen
   // reader was told they were Arabic, and every non-English reader fetched a
   // second set of texts and locale data that the warm-up and the service
-  // worker (src/shell/warm-up.mjs, English) never held. English, as the page
+  // worker (src/workbench/warm-up.mjs, English) never held. English, as the page
   // around the frame is (<html lang="en">).
   if (!html.includes("data-sap-ui-language=")) {
     html = html.replace(/^([ \t]*)data-sap-ui-theme=/m, '$1data-sap-ui-language="en"\n$1data-sap-ui-theme=');

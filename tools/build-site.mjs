@@ -17,8 +17,8 @@ import * as esbuild from "esbuild";
 import { MONACO_CSS, abap2ui5LinterPlugin, monacoCssPlugin, nodeStubPlugin } from "./esbuild-plugins.mjs";
 import { SAMPLE_LIST, SAMPLE_REPO } from "../src/editor/sample-list.mjs";
 import { rawUrlOf } from "../src/shell/catalogue-urls.mjs";
-import { ABAP2UI5 } from "../src/shell/deep-link.mjs";
-import { exercisesFrom } from "../src/shell/exercise-check.mjs";
+import { ABAP2UI5 } from "../src/share/deep-link.mjs";
+import { exercisesFrom } from "../src/workbench/exercise-check.mjs";
 import { writeIndex } from "./site-documents.mjs";
 import { chunks, writeServiceWorker } from "./service-worker.mjs";
 
@@ -175,7 +175,7 @@ function writeCorpus() {
     );
   }
   add(path.join(DEPS, "abap2ui5", "src"));
-  // A link's sibling follow (src/shell/deep-link.mjs) tells abap2UI5's own
+  // A link's sibling follow (src/share/deep-link.mjs) tells abap2UI5's own
   // objects from a sample's by name, without the corpus - it runs before the
   // corpus is fetched. Held here against the pinned framework: an object that
   // does not fit ABAP2UI5 would be asked for beside every linked sample that
@@ -185,7 +185,7 @@ function writeCorpus() {
   ];
   if (unmatched.length > 0) {
     throw new Error(
-      `build-site: abap2UI5 has objects ABAP2UI5 in src/shell/deep-link.mjs does not know as its own: ${unmatched.join(", ")}. ` +
+      `build-site: abap2UI5 has objects ABAP2UI5 in src/share/deep-link.mjs does not know as its own: ${unmatched.join(", ")}. ` +
         "Widen the pattern, or a link to a sample naming one asks for it beside the sample.",
     );
   }
@@ -326,7 +326,7 @@ function writeSamples() {
   writeLessons(catalogue, readExercises(repo), repo);
 }
 
-// The lessons the playground steps through (src/shell/learn-path.mjs): the
+// The lessons the playground steps through (src/workbench/learn-path.mjs): the
 // first stage of that repository's learning path - "Start here", which its
 // own blurb calls "the ones to read first, in order" - and only that one.
 // The later stages are topics whose entries are grouped by category rather
@@ -344,7 +344,7 @@ function writeSamples() {
 // Each lesson carries its exercise where the samples repository has one
 // (scripts/lib/exercises.json there, read by readExercises( ) below): a task,
 // a hint and the check the lesson bar's Check button decides
-// (src/shell/learn-path.mjs).
+// (src/workbench/learn-path.mjs).
 //
 // A lesson whose class has a test include in the repository (Basics VI) names
 // it as `tests`: a lesson that is not carried opens over ?src=, which fetches
@@ -448,7 +448,7 @@ async function buildPage() {
     // into build/samples/, and reached through the import module it writes there
     // - see src/editor/samples.mjs, which is the only importer.
     //
-    // `.md` is text for one importer: src/shell/ai-agent.mjs, the chat's chunk,
+    // `.md` is text for one importer: src/ai/ai-agent.mjs, the chat's chunk,
     // which carries abap2UI5's own guide to building an app
     // (deps/abap2ui5/docs/agents/building-apps.md, at the pinned commit) as the
     // model's instructions.

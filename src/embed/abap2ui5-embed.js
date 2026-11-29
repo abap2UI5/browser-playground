@@ -137,7 +137,7 @@
       ).arrayBuffer(),
     );
     // A block at a time rather than a character at a time - the same reason
-    // src/shell/share.mjs does it, and the same 0x8000 block, which stays well
+    // src/share/share.mjs does it, and the same 0x8000 block, which stays well
     // under the argument-count limit spreading the whole array would hit.
     const parts = [];
     for (let i = 0; i < deflated.length; i += 0x8000) {
@@ -193,7 +193,7 @@
     // Reset, under the frame rather than over it: over it, it would sit on
     // the playground's own Run or on the app. Hidden until there is something
     // to reset. It asks the frame - the one message that goes in, see
-    // src/shell/embed.mjs - rather than loading the frame again, which would
+    // src/share/embed.mjs - rather than loading the frame again, which would
     // boot a whole runtime to show code the frame already holds.
     let reset;
     if (flag(el.dataset.reset) && !appOnly && !flag(el.dataset.readonly)) {

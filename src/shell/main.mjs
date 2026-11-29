@@ -1,10 +1,11 @@
+// @ts-check
 // The playground page.
 //
 // It owns three things the rest of the code reaches through: the ABAP runtime
 // that answers roundtrips, the abaplint registry the editor thinks with, and the
 // iframe the app renders in. The iframe asks this page for every roundtrip (see
 // frontend-bridge.js); the page hands it to the framework, which runs in a
-// worker of this page's (src/shell/runtime-client.mjs), and the frame is only
+// worker of this page's (src/workbench/runtime-client.mjs), and the frame is only
 // a screen.
 //
 // This module is the boot and the bar. What boot( ) puts together lives
@@ -14,6 +15,7 @@
 // button's state (autorun.mjs), what goes into the editor over what is there
 // and what is kept of it (file-sets.mjs), the frame's roundtrips and the AI
 // rooms' hooks (agent-hooks.mjs), and the service worker (site-cache.mjs).
+// @ts-expect-error - a stylesheet esbuild bundles, no module to type
 import "./shell.css";
 
 import {
@@ -38,73 +40,77 @@ import {
 import { buildRegistry, corpusLanded, startRegistry } from "../editor/registry.mjs";
 import { loadLinter } from "../editor/abap2ui5-lint.mjs";
 import { loadSampleFiles } from "../editor/samples.mjs";
-import { humanUrl, originOf } from "./deep-link.mjs";
-import { writeOpenFile } from "./persistence.mjs";
-import { render as renderFiles, setUpFiles } from "./files-ui.mjs";
-import { setUpInsight, showInsight, updateInsight } from "./insight.mjs";
-import { debugPaused, offersDebugger, setUpDebugger } from "./debug.mjs";
-import { restoreCheckerSettings } from "./checker-settings.mjs";
+import { humanUrl, originOf } from "../share/deep-link.mjs";
+import { writeOpenFile } from "../workbench/persistence.mjs";
+import { render as renderFiles, setUpFiles } from "../workbench/files-ui.mjs";
+import { setUpInsight, showInsight, updateInsight } from "../workbench/insight.mjs";
+import { debugPaused, offersDebugger, setUpDebugger } from "../workbench/debug.mjs";
+import { restoreCheckerSettings } from "../workbench/checker-settings.mjs";
 import { setUpSplitter, setUpTabs, setUpToolbarMenu } from "./layout.mjs";
-import { announceEdited, announceReady, setUpEmbeddedEditor, startEmbedMessages } from "./embed.mjs";
-import { appUrl, copyToClipboard, shareUrl } from "./share.mjs";
-import { isUntouchedStarter } from "./ai-starter.mjs";
+import { announceEdited, announceReady, setUpEmbeddedEditor, startEmbedMessages } from "../share/embed.mjs";
+import { appUrl, copyToClipboard, shareUrl } from "../share/share.mjs";
+import { isUntouchedStarter } from "../ai/ai-starter.mjs";
 import { state } from "./state.mjs";
-import { STALLED, startRuntime } from "./runtime-client.mjs";
+import { STALLED, startRuntime } from "../workbench/runtime-client.mjs";
 import { removeStored } from "./storage.mjs";
 import { isDark, onThemeChange, setUpTheme } from "./theme.mjs";
-import { setUpToolSwitch } from "./tool-switch.mjs";
+import { setUpToolSwitch } from "../family/tool-switch.mjs";
 import { describeError, setStatus, showOutput } from "./ui.mjs";
-import { warmUpAppFrame } from "./warm-up.mjs";
+import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
-import { FROM_LAST_SESSION, startingFiles } from "./starting-files.mjs";
-import { autorunAfterChange, markBooted, setUpAutorun } from "./autorun.mjs";
-import { applyFrameTheme, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "./run.mjs";
-import { reflectCodeErrors, sayBriefly } from "./run-status.mjs";
-import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "./file-sets.mjs";
+import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
+import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
+import { applyFrameTheme, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
+import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
 import { discardCachedSite, keepAssetsForNextTime, servedFromCache } from "./site-cache.mjs";
-import { lessonChanged, startGuides } from "./guides.mjs";
+import { lessonChanged, startGuides } from "../workbench/guides.mjs";
 // Compare/Reset against the original, and the bar's UI5 floor (their own modules).
-import { reflectOriginal, setUpOriginal, unchangedRawUrl } from "./original.mjs";
-import { setUpUi5Floor } from "./ui5-floor.mjs";
+import { reflectOriginal, setUpOriginal, unchangedRawUrl } from "../workbench/original.mjs";
+import { setUpUi5Floor } from "../workbench/ui5-floor.mjs";
 // The end of every bar (family.mjs): Export, full screen, the ABAP release.
 import { setUpExportMenu, setUpFullScreen } from "./export-menu.mjs";
-import { setUpReleaseSelects } from "./release-select.mjs";
-import { saveDraft } from "./drafts.mjs";
+import { setUpReleaseSelects } from "../workbench/release-select.mjs";
+import { saveDraft } from "../workbench/drafts.mjs";
 import { setUpHelp } from "./help.mjs";
 import { setUpPalette } from "./palette-commands.mjs";
 
-const runButton = document.getElementById("run");
-const autorunButton = document.getElementById("autorun");
-const undoButton = document.getElementById("undo");
-const redoButton = document.getElementById("redo");
-const formatButton = document.getElementById("format");
-const fullscreenButton = document.getElementById("fullscreen");
-const examplesButton = document.getElementById("examples");
+const runButton = /** @type {HTMLButtonElement} */ (document.getElementById("run"));
+const autorunButton = /** @type {HTMLButtonElement} */ (document.getElementById("autorun"));
+const undoButton = /** @type {HTMLButtonElement} */ (document.getElementById("undo"));
+const redoButton = /** @type {HTMLButtonElement} */ (document.getElementById("redo"));
+const formatButton = /** @type {HTMLButtonElement} */ (document.getElementById("format"));
+const fullscreenButton = /** @type {HTMLButtonElement} */ (document.getElementById("fullscreen"));
+const examplesButton = /** @type {HTMLButtonElement} */ (document.getElementById("examples"));
 
-// FOUR CHUNKS THE SHELL DOES NOT CARRY. The studio's room (src/shell/chat.mjs)
-// and the Pilot's (src/shell/pilot.mjs) are wanted on their own pages and
+// FOUR CHUNKS THE SHELL DOES NOT CARRY. The studio's room (src/ai/chat.mjs)
+// and the Pilot's (src/pilot/pilot.mjs) are wanted on their own pages and
 // nowhere else, so each is an import( ) started here, on its page, the moment
 // this module runs - its document preloads the chunk (writeAiPage,
 // writePilotPage in tools/build-site.mjs), so it travels with the bundle -
 // and awaited at the top of boot( ), before anything that could reach for
 // it. Everywhere else `chat` and `pilot` stay null and every call site is a
-// `?.`. The samples browser (src/shell/examples.mjs) and the Share dialog
-// (src/shell/share-dialog.mjs, with export.mjs and zip.mjs) are wanted on a
+// `?.`. The samples browser (src/workbench/examples.mjs) and the Share dialog
+// (src/share/share-dialog.mjs, with export.mjs and zip.mjs) are wanted on a
 // click: each is imported and set up the first time it is opened, and the
 // samples browser's chunk is asked for once the page is idle after boot, so
 // the first click does not wait on it. Together they were a third of the
 // shell's bundle, evaluated on every page before the first paint of the
 // toolbar.
+/** @type {any} */
 let chat = null;
+/** @type {any} */
 let pilot = null;
-const chatChunk = aiPage && !embedded ? import("./chat.mjs") : null;
-const pilotChunk = pilotPage && !embedded ? import("./pilot.mjs") : null;
+const chatChunk = aiPage && !embedded ? import("../ai/chat.mjs") : null;
+const pilotChunk = pilotPage && !embedded ? import("../pilot/pilot.mjs") : null;
+/** @type {Promise<any> | null} */
 let examplesChunk = null;
+/** @type {Promise<any> | null} */
 let shareChunk = null;
 // The Share dialog, set up when it is first opened (share( ) below).
 const shareReady = () =>
-  (shareChunk ??= import("./share-dialog.mjs").then((m) => {
+  (shareChunk ??= import("../share/share-dialog.mjs").then((m) => {
     m.setUpShareDialog({ unchangedRawUrl });
     return m;
   }));
@@ -139,7 +145,7 @@ async function boot() {
   // Where the playground is furniture in somebody else's page, the panel stays
   // out of the way - until something is written to the log, which is the one
   // thing that may take the screen unasked.
-  if (embedded || appOnly) document.getElementById("insight").classList.add("is-tucked");
+  if (embedded || appOnly) /** @type {HTMLElement} */ (document.getElementById("insight")).classList.add("is-tucked");
   startEmbedMessages();
 
   // What the two Config tabs were last set to. Before the corpus is fetched,
@@ -189,7 +195,7 @@ async function boot() {
   heard(corpusLanded);
 
   // What the app frame will load first, fetched into the cache while the
-  // corpus parses - see src/shell/warm-up.mjs. After the corpus has landed,
+  // corpus parses - see src/workbench/warm-up.mjs. After the corpus has landed,
   // not before: until then the network is busy with what the page cannot
   // start without, and these can wait for the stretch where it is not.
   // Not where the frame is isolated (page.mjs): a frame on an opaque origin
@@ -219,7 +225,7 @@ async function boot() {
   // notRestoredReasons on the arrival. The only console line in the shell:
   // there is nothing a reader can do about it and nothing on the page to say
   // it in, and the person who needs it is reading the console anyway.
-  const arrival = performance.getEntriesByType?.("navigation")?.[0];
+  const arrival = /** @type {(PerformanceNavigationTiming & { notRestoredReasons?: unknown }) | undefined} */ (performance.getEntriesByType?.("navigation")?.[0]);
   if (arrival?.type === "back_forward" && arrival.notRestoredReasons) {
     console.info("playground: rebuilt rather than restored from the back/forward cache", arrival.notRestoredReasons);
   }
@@ -281,7 +287,7 @@ async function boot() {
   // What a link or the default sample put in is not the reader's work until
   // they change it (see file-sets.mjs); a restored draft is.
   if (from !== FROM_LAST_SESSION) markOpened();
-  // Embed hook (src/shell/embed.mjs): ?readonly=1, ?lines= and the code the
+  // Embed hook (src/share/embed.mjs): ?readonly=1, ?lines= and the code the
   // embedding page gave, kept for its "edited" message and its Reset.
   if (embedded) setUpEmbeddedEditor(params, { run: () => run() });
   // A theme change - the switch in the bar, or the sun going down on a page
@@ -311,10 +317,10 @@ async function boot() {
   // first click finds it there.
   const examplesHandlers = {
     // On the Pilot's page a pick goes to the Pilot, which opens it in place
-    // of the app on screen or beside it (src/shell/pilot.mjs).
+    // of the app on screen or beside it (src/pilot/pilot.mjs).
     openSample: (id) => (pilotPage ? pilot?.pilotPicked(loadSampleFiles(id)) : loadSample(id, tabs)),
     openLinked: (url) => (pilotPage ? pilot?.pilotPicked(carriedFiles(url) ?? linkedFiles(url)) : loadLinked(url, tabs)),
-    // The reader's own drafts (src/shell/drafts.mjs): what is open, to save,
+    // The reader's own drafts (src/workbench/drafts.mjs): what is open, to save,
     // and a saved one to open - which runs, the way a sample does.
     currentFiles: () => getFiles(),
     // On the Pilot's page a draft is an app like any other pick, in place
@@ -322,7 +328,7 @@ async function boot() {
     openDraft: (files) => (pilotPage ? pilot?.pilotPicked(files) : loadDraft(files, tabs)),
   };
   const examplesReady = () =>
-    (examplesChunk ??= import("./examples.mjs").then((m) => {
+    (examplesChunk ??= import("../workbench/examples.mjs").then((m) => {
       m.setUpExamples(examplesHandlers);
       return m;
     }));
@@ -341,8 +347,8 @@ async function boot() {
     // The debugger's chunk, on the playground's own page (debug.mjs).
     setUpDebugger(showInsight, () => tabs.show("left"), () => runWhenFree());
     const version = `abap2UI5 ${state.runtime.abapVersion()}`;
-    document.getElementById("versions").textContent = version;
-    document.getElementById("about-versions").textContent = version;
+    /** @type {HTMLElement} */ (document.getElementById("versions")).textContent = version;
+    /** @type {HTMLElement} */ (document.getElementById("about-versions")).textContent = version;
 
     connectRegistry();
     // The analysis just run had whatever the linter had to say - which is
@@ -426,7 +432,7 @@ async function boot() {
   // Shift+Alt+F runs the same formatter through Monaco's provider
   // (src/editor/providers.mjs) and reports through the same line.
   document.addEventListener("abap2ui5-formatted", (e) => {
-    sayFormatted(e.detail?.formatted ?? 0);
+    sayFormatted(/** @type {CustomEvent} */ (e).detail?.formatted ?? 0);
     reflectHistory();
   });
   formatButton.addEventListener("click", async () => {
@@ -570,7 +576,7 @@ function reflectHistory() {
 // disappearing and having the controls beside it shift. And it says why when
 // pointed at: it used to look merely broken.
 export function showSourceLink() {
-  const link = document.getElementById("source-link");
+  const link = /** @type {HTMLAnchorElement} */ (document.getElementById("source-link"));
   const origin = originOf(currentFile());
   if (origin === undefined) {
     link.removeAttribute("href");
@@ -585,7 +591,7 @@ export function showSourceLink() {
      * who came from the catalogue used to have no route to the class on
      * GitHub from here. Same origin and same tab - a way back is not a second
      * window to end up with. */
-    const back = document.getElementById("back-link");
+    const back = /** @type {HTMLAnchorElement} */ (document.getElementById("back-link"));
     back.href = `samples/${catalogueQuery}`;
     back.hidden = false;
   }
@@ -726,7 +732,7 @@ function setUpBarEnd() {
   for (const id of ["page-fullscreen", "studio-fullscreen", "pilot-fullscreen"]) setUpFullScreen(document.getElementById(id));
   if (!pilotPage) {
     setUpReleaseSelects(
-      [document.getElementById(aiPage ? "studio-release" : "abap-release")],
+      [/** @type {HTMLSelectElement | null} */ (document.getElementById(aiPage ? "studio-release" : "abap-release"))],
       { onChanged: (label) => chat?.releaseChanged(label) },
     );
   }
@@ -734,7 +740,7 @@ function setUpBarEnd() {
 
 // The link first - copied and in the address bar before anything else is on
 // screen, because that is what most presses are for - and then the dialog
-// with the other ways out (src/shell/share-dialog.mjs). The status line
+// with the other ways out (src/share/share-dialog.mjs). The status line
 // says it only for a moment (run-status.mjs): left standing, "link copied"
 // read as the state of the page until the next thing anybody did.
 async function share() {

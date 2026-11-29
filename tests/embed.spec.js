@@ -367,7 +367,9 @@ test("without ?readonly the embedded editor stays editable and unmarked", async 
   await page.goto(`/?embed=1&src=${LINKED}`);
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   expect(await readOnlyOption(page)).toBe(false);
-  await expect(page.locator("#format")).toBeVisible();
+  // Offered - in the bar's menu, where Format lives at every width.
+  await expect(page.locator("#format")).toBeAttached();
+  await expect(page.locator("#format")).not.toHaveAttribute("hidden", /.*/);
   await expect(page.locator(".monaco-editor .line-marked")).toHaveCount(0);
 });
 

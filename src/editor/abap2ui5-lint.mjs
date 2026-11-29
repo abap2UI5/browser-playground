@@ -1,3 +1,4 @@
+// @ts-check
 // The abap2UI5 linter, next to abaplint - the page's side.
 //
 // The two answer different questions and neither replaces the other. abaplint
@@ -85,7 +86,7 @@ export function applyLinterSettings(next) {
 
 // Told after every applied change, with the settings now and before: the
 // setting has two faces - the abap2UI5 lint tab and the bar's UI5 select
-// (src/shell/ui5-floor.mjs) - and each follows what the other applied.
+// (src/workbench/ui5-floor.mjs) - and each follows what the other applied.
 const listeners = new Set();
 export const onLinterSettings = (fn) => {
   listeners.add(fn);
@@ -107,7 +108,7 @@ export const onLinterSettings = (fn) => {
 // adds no final newline, and whether the buffer holds CRs depends on what was
 // pasted into it. The one way out of the
 // playground that IS such a file - the abapGit zip - already does all three
-// on the way out (normalisedSource( ) in src/shell/export.mjs), so a warning
+// on the way out (normalisedSource( ) in src/share/export.mjs), so a warning
 // here would be about something that can no longer reach a repository.
 // byte-order-mark stays on: the export does not strip one.
 const FILE_FORMAT_RULES_THE_EXPORT_NORMALISES = {

@@ -5,7 +5,7 @@
 
 ## How the panel is put together
 
-`src/shell/insight.mjs` is the panel itself - the strip, folding, the drag of
+`src/workbench/insight.mjs` is the panel itself - the strip, folding, the drag of
 its height, redrawing - and each tab is a module of its own that draws its
 view as a node and knows nothing of the strip: `insight-problems.mjs`,
 `insight-outline.mjs`, `insight-view.mjs`, `insight-tests.mjs`,
@@ -29,14 +29,18 @@ stored or dragged height, and the grown height is not stored. Not when a
 stop opens the tab: the editor has already scrolled to the stopped line, and
 growing then pushed it off screen (`debug.spec.js` caught it).
 
-**The strip fits half of a 1280px window** with no badge lit: ten tabs (the
-two checkers share Config), an empty badge takes no room
-(`.insight-badge:empty`), tabs padded .4rem. A lit badge can still push it
-over; then it scrolls with the fades below, as on a phone.
+**The strip carries four tabs and More.** Problems, View, Roundtrips and
+Debugger are the views a run is read through; Outline, Tests, State,
+Console, Log and Config (`is-secondary` in `index.html`) are behind More
+(`setUpMoreTabs( )` in `insight.mjs`), which presses the hidden tab itself so
+a view opens exactly as from the strip. The open view always stands in the
+strip - a failure that opens the Log shows the Log tab - and a count or dot on
+a hidden tab is a dot on More. Ten tabs in a row ran past half a 1280px
+window with one badge lit and scrolled sideways on a phone.
 
 ## The View tab and its edit mode
 
-The **View tab** (`viewTab()` in `src/shell/insight-view.mjs`) shows the XML
+The **View tab** (`viewTab()` in `src/workbench/insight-view.mjs`) shows the XML
 the linter reconstructs from the open file's builder chain — `lintViewsFor()`
 in `editor.mjs`, read off the kept analysis: the same reconstruction the
 findings come from, carried back from the worker in the same message, put one
@@ -273,7 +277,7 @@ instead. Never on an embedded playground.
 
 ## The Roundtrips tab
 
-The **Roundtrips tab** (`src/shell/roundtrips.mjs`, `roundtripsTab()` in
+The **Roundtrips tab** (`src/workbench/roundtrips.mjs`, `roundtripsTab()` in
 `insight-roundtrips.mjs`, `tests/roundtrips.spec.js`) lists every request the app frame
 sends and every answer it gets — `offerFrameBridge( )` in `agent-hooks.mjs`
 records them on
@@ -285,7 +289,7 @@ every Run, bounded at 200. The shapes it reads are the wire format
 
 ## The Console tab
 
-What the app `WRITE`s (`src/shell/insight-console.mjs`, `tests/insight.spec.js`),
+What the app `WRITE`s (`src/workbench/insight-console.mjs`, `tests/insight.spec.js`),
 one block per roundtrip that wrote anything, headed by the roundtrip it came
 with - the same number and event the Roundtrips tab lists it under, and the
 roundtrip's detail there shows it too. On a system a WRITE in an abap2UI5 app
@@ -302,7 +306,7 @@ panel the way a Log entry does - the Log stays quiet.
 ## The State tab
 
 The app's attributes as the last roundtrip left them
-(`src/shell/insight-state.mjs`, `src/runtime/app-state.mjs`,
+(`src/workbench/insight-state.mjs`, `src/runtime/app-state.mjs`,
 `tests/state.spec.js`), after Roundtrips in the strip: inherited ones first,
 static ones included, constants and interface attributes
 (`z2ui5_if_app~id_draft`, rewritten every roundtrip) left out; each with its
@@ -334,7 +338,7 @@ whole design is in [debugger.md](debugger.md).
 
 ## Around the editor: first steps and the lesson bar
 
-Two guides for somebody new, both decided by `src/shell/guides.mjs` and both
+Two guides for somebody new, both decided by `src/workbench/guides.mjs` and both
 chunks asked for after the first run (the chunk rule is in
 [load-time.md](load-time.md): what they need of the editor, the panel and
 storage is handed in, never imported). Neither appears on an embed, on
@@ -347,12 +351,14 @@ storage is handed in, never imported). Neither appears on an embed, on
   a share link, `?src=`, a gist, `?from=catalogue`, a restored draft or a
   link that failed. Closed by ✕ or Escape and stored
   (`abap2ui5-playground:first-steps=closed`, through `storage.mjs`); where
-  storage refuses, it simply shows again next time. It hangs off a
-  zero-height anchor between the editor and the panel and draws upwards over
-  the editor's last lines, so it costs the editor no height - pushing the
-  code down a row a second after it was laid out moved it under the reader's
-  eye. One line at every width (a container query picks long or short
-  labels; on a phone it scrolls sideways).
+  storage refuses, it simply shows again next time. It is a row of its own
+  between the editor and the panel: the editor gives up its height at the
+  BOTTOM edge, so the code under the reader's eye does not move (pushing the
+  code down a row a second after it was laid out was the reason it once
+  hung over the editor's last lines instead - which covered the code, the
+  horizontal scrollbar, and on a phone cut its last button in half). One
+  line at desk width (a container query picks long or short labels); on a
+  phone the buttons wrap to a second line.
 - **The lesson bar** (`learn-path.mjs`): "Lesson n of m" with Prev/Next, over
   the right-hand end of the file strip, while the first file is one of
   abap2UI5/samples' "Start here" lessons (Basics I-VII, the learning path's

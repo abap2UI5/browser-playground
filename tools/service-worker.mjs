@@ -13,7 +13,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { appFirstLoad } from "../src/shell/warm-up.mjs";
+import { appFirstLoad } from "../src/workbench/warm-up.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = path.join(ROOT, "src", "shell");
@@ -176,8 +176,8 @@ function writeAppHashes() {
   return crypto.createHash("sha256").update(text).digest("hex");
 }
 
-// The chunks the two AI pages load (src/shell/ai-agent.mjs, the AI Studio's
-// conversation with the app-building guide; src/shell/pilot-agent.mjs, the
+// The chunks the two AI pages load (src/ai/ai-agent.mjs, the AI Studio's
+// conversation with the app-building guide; src/pilot/pilot-agent.mjs, the
 // AI Pilot's with the vendored agent client) are left out of the worker's
 // precache, and so is everything only they reach - the Anthropic SDK, which
 // both import and esbuild therefore splits into a `chunk-<hash>.mjs` of its
@@ -190,7 +190,7 @@ function writeAppHashes() {
 // off esbuild's own module graph rather than off the file names.
 function precachedChunks(metafile) {
   /* The two AI conversations, and since the rooms around them became chunks
-     of their own (src/shell/chat.mjs, src/shell/pilot.mjs - imported by
+     of their own (src/ai/chat.mjs, src/pilot/pilot.mjs - imported by
      main.mjs on their pages alone), those rooms too: a visitor who never
      opens either page has no use for them. */
   const ON_USE_ENTRIES = /^src\/shell\/(?:ai-agent|pilot-agent|chat|pilot)\.mjs$/;

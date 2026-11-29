@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { getSource, MAIN_FILE, openFiles, pickSample, setSource } from "./helpers.mjs";
 
-// Guided first steps (src/shell/guides.mjs): the hint strip a first visit
+// Guided first steps (src/workbench/guides.mjs): the hint strip a first visit
 // gets over the editor, and the lesson bar while the app is one of
 // abap2UI5/samples' "Start here".
 //
@@ -41,18 +41,20 @@ test("a first visit gets the strip; closing it is remembered across a reload", a
     /Browse .* samples/,
   ], { useInnerText: true });
 
-  // Over the editor, not in its way: the editor is the same box with the
-  // strip there and once it has gone.
+  // Under the editor, never over the code: the strip starts where the editor
+  // ends, and the editor's top - the code under the reader's eye - is where
+  // it is with the strip there and once it has gone.
   const before = await page.locator("#editor").boundingBox();
   const box = await strip(page).boundingBox();
-  expect(box.y).toBeGreaterThan(before.y);
-  expect(box.y + box.height).toBeLessThanOrEqual(before.y + before.height);
+  expect(box.y).toBeGreaterThanOrEqual(before.y + before.height - 1);
   // One line at desk width.
   expect(box.height).toBeLessThan(48);
 
   await page.getByRole("button", { name: "Close the first steps" }).click();
   await expect(strip(page)).toHaveCount(0);
-  expect(await page.locator("#editor").boundingBox()).toEqual(before);
+  const after = await page.locator("#editor").boundingBox();
+  expect(after.y).toBe(before.y);
+  expect(after.height, "the editor takes the strip's row back").toBeGreaterThan(before.height);
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).not.toBeNull();
 
   await page.reload();
@@ -89,15 +91,20 @@ test("Escape closes the strip, and its buttons do what they say", async ({ page 
   expect(await page.evaluate((k) => localStorage.getItem(k), KEY)).not.toBeNull();
 });
 
-test("on a phone the strip is one small line over the editor", async ({ browser }) => {
+test("on a phone the strip wraps rather than cutting a button off", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 390, height: 760 }, hasTouch: true, isMobile: true });
   const page = await context.newPage();
   await boot(page);
   await expect(strip(page)).toBeVisible();
   const box = await strip(page).boundingBox();
-  expect(box.height).toBeLessThan(44);
+  // Two short rows at most, and every button whole inside the strip.
+  expect(box.height).toBeLessThan(80);
   expect(box.x).toBeGreaterThanOrEqual(0);
   expect(box.x + box.width).toBeLessThanOrEqual(390);
+  for (const button of await strip(page).locator("button[data-step]").all()) {
+    const b = await button.boundingBox();
+    expect(b.x + b.width).toBeLessThanOrEqual(box.x + box.width);
+  }
   await context.close();
 });
 

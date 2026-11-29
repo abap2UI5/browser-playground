@@ -1,3 +1,4 @@
+// @ts-check
 // The abap2UI5 linter's bundle: what lint-core.mjs loads into the registry
 // worker when the worker starts, as dist/editor/lint.mjs - a bundle of its
 // own beside the worker's rather than a chunk split off it, because a chunk

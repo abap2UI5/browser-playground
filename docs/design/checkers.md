@@ -17,10 +17,10 @@
   looking at it is the fastest way to understand the finding. Its
   `trailing-whitespace`, `crlf-line-ending` and `missing-final-newline` rules
   are off here (`settingsFor( )`): the buffer is not a serialised file, and the
-  abapGit zip normalises all three on the way out (`src/shell/export.mjs`).
+  abapGit zip normalises all three on the way out (`src/share/export.mjs`).
 
 **The bar's UI5 select** ("UI5 check", after Auto and in the ⋯ menu -
-`src/shell/ui5-floor.mjs`, `tests/ui5-floor.spec.js`) is the linter's floor,
+`src/workbench/ui5-floor.mjs`, `tests/ui5-floor.spec.js`) is the linter's floor,
 offered as `latest (<UI5_VERSION>)`, the release this site carries, on top of
 family.mjs's `UI5_RELEASES` (1.71 "oldest supported", 1.84, 1.96, 1.108,
 1.120, 1.136 - the list the layout editor's preview field offers too); its
@@ -33,7 +33,7 @@ as an Apply in the tab is, and each face follows what the other applied
 and app-only pages.
 
 Both configurations are live in the panel's **Config** tab, one at a time
-behind a switch at its top (`configTab( )` in `src/shell/insight-config.mjs`).
+behind a switch at its top (`configTab( )` in `src/workbench/insight-config.mjs`).
 They were a tab each until 2026-11: with eleven tabs the strip ran past the
 half of a 1280px window it has and cut Log off. The checker last shown is
 kept for the visit, not stored; the defaults stay the curated lists. Every
@@ -47,7 +47,7 @@ already had. The two
 use separate Monaco marker owners — sharing one would have each erase the
 other's underlines.
 
-A changed configuration is kept in `localStorage` (`src/shell/checker-settings.mjs`
+A changed configuration is kept in `localStorage` (`src/workbench/checker-settings.mjs`
 — the checkers hold and validate a configuration, the *page* decides to remember
 one) and restored in `boot()` *before* the corpus is fetched, because abaplint's
 half decides how the corpus is parsed and restoring it afterwards would parse
@@ -66,7 +66,7 @@ choice only while it differs from what the system says, so a page switched back
 follows the system again, and an embedded playground never restores one.
 (The switch is in the menu behind the bar's last button now. `theme.mjs`
 keeps the playground's switch; the catalogue and the sample pages carry the
-inline `THEME_MENU` from `src/shell/theme-boot.mjs`, and every document reads
+inline `THEME_MENU` from `src/family/theme-boot.mjs`, and every document reads
 the stored choice before the first paint with `THEME_BOOT` from the same
 module - see [one-site.md](one-site.md).)
 
@@ -118,7 +118,7 @@ the old one, findings and all, labelled "from your last session". One keystroke
 makes it a draft again, and `tests/shell.spec.js` holds both halves.
 
 Beside the draft, which file was on screen (`OPEN_FILE_KEY` in
-`src/shell/persistence.mjs`, written by `fileOpened()`, the first file
+`src/workbench/persistence.mjs`, written by `fileOpened()`, the first file
 forgotten rather than stored), so a reload lands on the test include that was
 being written. The draft is written on the editor's own 150 ms debounce, so
 there is nothing to flush on `pagehide`; every read and write is through
@@ -161,7 +161,7 @@ changing anything near it.
 The bar over the Problems list says what the press will repair, by kind -
 "2 errors and 1 warning can be fixed automatically" - and which errors it
 leaves ("- the 3 errors cannot"), so nobody takes the button for the way to
-make the ABAP compile (`fixableSaid( )` in `src/shell/insight-problems.mjs`).
+make the ABAP compile (`fixableSaid( )` in `src/workbench/insight-problems.mjs`).
 It is counted off the rows, each of which carries a `fixable` flag from its
 checker (`registry-core.mjs` sets it on abaplint's diagnostics); where the
 rows fall short of the checkers' own total it says the plain number. The

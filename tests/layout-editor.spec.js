@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { inflateRawSync } from "node:zlib";
 import { allowClipboard, getSource, MAIN_FILE, MAIN_MARK, open, setSource, openShare } from "./helpers.mjs";
 
-// Open in Layout Editor, in the Share dialog (src/shell/layout-editor.mjs):
+// Open in Layout Editor, in the Share dialog (src/share/layout-editor.mjs):
 // the way back to abap2UI5/browser-layout-editor. A class still exactly as it came
 // from GitHub goes as ?src=<raw URL>, which the layout editor reads today;
 // anything else goes to the clipboard and rides in the link's fragment in

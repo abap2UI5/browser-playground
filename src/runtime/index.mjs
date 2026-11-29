@@ -45,7 +45,7 @@ export async function resetDatabase() {
 // written the way ABAP is learnt, with a WRITE to see a value, showed
 // nothing. Taken out after every roundtrip, so each answer carries what that
 // step wrote and the buffer never grows; the Console tab in the panel lists
-// it (src/shell/insight.mjs). A JavaScript error out of the app carries it
+// it (src/workbench/insight.mjs). A JavaScript error out of the app carries it
 // too, on the error - what was written before the crash is the clue to it.
 export async function roundtrip(body) {
   lastDump = undefined;

@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { addNamedFile, control, getSource, MAIN_CLASS, MAIN_FILE, open, openFiles, setSource } from "./helpers.mjs";
+import { addNamedFile, control, getSource, MAIN_CLASS, MAIN_FILE, open, openFiles, setSource, openPanelTab } from "./helpers.mjs";
 
 // ABAP Unit in the browser: the local test classes in a class's test include,
 // run by Run before the app starts - see runUnitTests( ) in
-// src/runtime/index.mjs and the Tests tab in src/shell/insight.mjs.
+// src/runtime/index.mjs and the Tests tab in src/workbench/insight.mjs.
 //
 // The app and its tests are a fixture of this file rather than a sample in the
 // menu. They used to be one, back when the playground wrote its own samples;
@@ -67,7 +67,7 @@ test("a test include is added from the strip with a skeleton that passes, and ne
   expect(await getSource(page, TESTS)).toContain("FOR TESTING");
   await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
-  await page.locator('[data-insight="tests"]').click();
+  await openPanelTab(page, "tests");
   await expect(page.locator(".tests-summary")).toHaveText("1 test passed");
 
   // A test include for a class that is not open is refused, and says why.
@@ -80,7 +80,7 @@ test("a test include is added from the strip with a skeleton that passes, and ne
 
 test("without a test include the Tests tab says how to get one", async ({ page }) => {
   await open(page);
-  await page.locator('[data-insight="tests"]').click();
+  await openPanelTab(page, "tests");
   await expect(page.locator("#insight-body")).toContainText("testclasses.abap");
   await expect(page.locator("#test-count")).toHaveText("");
 });

@@ -1,9 +1,9 @@
 import { test, expect } from "@playwright/test";
-import { MAIN_CLASS, open, setSource } from "./helpers.mjs";
+import { MAIN_CLASS, open, setSource, openPanelTab } from "./helpers.mjs";
 
 // The State tab: the app's attributes after each roundtrip, read off the
 // instance in the runtime worker (src/runtime/app-state.mjs), with what
-// changed since the roundtrip before marked - src/shell/insight-state.mjs.
+// changed since the roundtrip before marked - src/workbench/insight-state.mjs.
 //
 // The app the page opens on binds NAME to an input and writes GREETING on a
 // press of Greet: one attribute the reader changes, one the app does.
@@ -12,7 +12,7 @@ const row = (page, name) => page.locator(".state-row").filter({ has: page.locato
 
 test("the State tab shows the app's attributes and marks what a roundtrip changed", async ({ page }) => {
   await open(page);
-  await page.locator('[data-insight="state"]').click();
+  await openPanelTab(page, "state");
 
   // After the app start: the class, its attributes with their types, and
   // nothing marked - there is nothing before it to compare with.
@@ -85,7 +85,7 @@ ENDCLASS.
   await setSource(page, source);
   await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
-  await page.locator('[data-insight="state"]').click();
+  await openPanelTab(page, "state");
 
   // A table says how many rows it holds and starts closed; opened, it shows
   // the first twenty and says how many more there are.

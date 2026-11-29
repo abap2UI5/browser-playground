@@ -1,8 +1,8 @@
-// A lesson's exercise (src/shell/exercise-check.mjs): what the build keeps of
+// A lesson's exercise (src/workbench/exercise-check.mjs): what the build keeps of
 // abap2UI5/samples' exercises.json, and how a Check decides.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkExercise, exercisesFrom } from "../../src/shell/exercise-check.mjs";
+import { checkExercise, exercisesFrom } from "../../src/workbench/exercise-check.mjs";
 
 test("the build keeps what it can check, by lower-case class, and drops a broken pattern", () => {
   const said = [];

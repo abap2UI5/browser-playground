@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { addNamedFile, getSource, open, setSource } from "./helpers.mjs";
+import { addNamedFile, getSource, open, setSource, pressBar } from "./helpers.mjs";
 
 // Format - the { } in the bar, and Shift+Alt+F, which are one implementation:
 // abaplint's layout fixes and then its pretty printer, over every file that is
@@ -41,7 +41,7 @@ endclass.
 test("Format lays out what the pretty printer alone left alone", async ({ page }) => {
   await open(page);
   await setSource(page, MESSY);
-  await page.locator("#format").click();
+  await pressBar(page, "#format");
   await expect(page.locator("#status")).toHaveText(/formatted 1 file/);
 
   const out = await getSource(page);
@@ -74,7 +74,7 @@ test("Format leaves an abap2UI5 builder chain exactly as it is", async ({ page }
   const chain = await getSource(page);
   expect(chain).toContain(")->a(");
 
-  await page.locator("#format").click();
+  await pressBar(page, "#format");
   await expect(page.locator("#status")).toHaveText("already formatted");
   expect(await getSource(page)).toBe(chain);
 });
@@ -93,7 +93,7 @@ test("Format formats every file that is open, not just the one on screen", async
   );
   await setSource(page, MESSY);
 
-  await page.locator("#format").click();
+  await pressBar(page, "#format");
   await expect(page.locator("#status")).toHaveText(/formatted 2 files/);
 
   const other = await getSource(page, "zcl_other.clas.abap");

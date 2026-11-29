@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { allowClipboard, clickEditor, getSource, open } from "./helpers.mjs";
 
-// The command palette (src/shell/palette.mjs, palette-commands.mjs): Ctrl+K
+// The command palette (src/family/palette.mjs, palette-commands.mjs): Ctrl+K
 // anywhere but in the editor, the layout editor's look and keys - type to
 // filter, Up and Down, Enter runs, Escape closes. Each command presses the
 // control the page already has.

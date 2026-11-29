@@ -1,3 +1,4 @@
+// @ts-check
 // The registry worker: abaplint, the corpus and the transpiler, on a thread of
 // their own.
 //

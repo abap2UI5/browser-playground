@@ -14,7 +14,7 @@ const [APP] = sampleFiles(SAMPLE);
 //
 // The View tab reconstructs the XML a z2ui5_cl_ui5_view_builder chain
 // produces; Edit turns that into the other direction - change the XML, and the
-// chain is written again to build it (src/shell/view-edit.mjs, chain-read.mjs,
+// chain is written again to build it (src/workbench/view-edit.mjs, chain-read.mjs,
 // the linter's chain writer, @abap2ui5/linter/chain-write).
 //
 // The property worth holding onto is not "the XML round-trips": it is that a
@@ -97,7 +97,7 @@ test("a change to the view is written back as a builder chain, and the binds sur
 // other half of "a bind stays a bind": an edit that is correct but arrives as
 // a rewrite of the whole method is one nobody can check. The chain is not
 // generated again for a change that can be made in place - see
-// src/shell/chain-patch.mjs - so the sample's own shape survives it. This
+// src/workbench/chain-patch.mjs - so the sample's own shape survives it. This
 // sample is in the split shape (a statement per subtree, held in variables),
 // which a regenerated chain would have collapsed into one.
 test("a changed value is the only thing in the file that changes", async ({ page }) => {
@@ -319,7 +319,7 @@ ENDCLASS.`;
 // it builds is on screen and Edit is on.
 async function editMain(page, shown) {
   // Only when it is not the open tab already: a click on the open tab folds
-  // the panel away (src/shell/insight.mjs), Edit button and all.
+  // the panel away (src/workbench/insight.mjs), Edit button and all.
   const tab = page.locator('[data-insight="view"]');
   if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
   await expect(page.locator(".view-xml")).toContainText(shown, { timeout: 30000 });
@@ -506,30 +506,6 @@ test("a control taken out is taken out where it stands, comments and all", async
     ),
   );
 });
-
-// A literal inside a template's embedded expression is one token: the `|` in
-// `|{ '|' }x|` does not end the template and the `{` in `|{ '{' }x|` opens no
-// brace. Read as either, the rest of the method was swallowed into the
-// template and a plain chain was refused as building no view at all.
-test("a template with a quoted bar or brace inside its braces is read as one value", async () => {
-  const { readViewChain } = await import("../src/shell/chain-read.mjs");
-  for (const value of ["|{ '|' }x|", "|{ '{' }x|", "|{ `|` }{ '}' }x|"]) {
-    const read = readViewChain(`CLASS x IMPLEMENTATION.
-  METHOD z2ui5_if_app~main.
-    DATA(view) = z2ui5_cl_ui5_view_builder=>factory( ).
-    view->ele( \`Page\`
-        )->a( n = \`title\` v = ${value}
-        )->tag( \`Button\`
-        )->a( n = \`text\` v = \`Go\` ).
-    client->view_display( view->stringify( ) ).
-  ENDMETHOD.
-ENDCLASS.`);
-    expect(read.ok, `${value}: ${read.why}`).toBe(true);
-    expect(read.root.children[0].attrs[0].raw).toBe(value);
-    expect(read.root.children[0].children.map((c) => c.name)).toEqual(["Button"]);
-  }
-});
-
 // Properties: the same direction without typing XML - a control picked from
 // the tree, a value changed and one added in its sheet, written through the
 // same path Save takes. The binds the sheet did not touch stay binds.

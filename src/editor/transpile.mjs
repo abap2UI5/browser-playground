@@ -1,3 +1,4 @@
+// @ts-check
 // ABAP in the editor to JavaScript the runtime can execute - the page's side.
 //
 // The compile itself runs in the registry worker (src/editor/transpile-core.mjs,

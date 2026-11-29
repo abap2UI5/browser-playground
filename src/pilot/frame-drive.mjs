@@ -1,3 +1,4 @@
+// @ts-check
 // One app frame as a transport for the AI: a request parked for the frame to
 // send, and every answer the frame got, observed. Shared by the AI Pilot
 // (src/pilot/pilot.mjs, one driver per tab) and the AI Studio
@@ -16,8 +17,10 @@
 const EARLY_MAX = 50;
 
 export function createDriver() {
+  /** @type {{ body: any, resolve: (value: any) => void, reject: (reason?: any) => void, settled: () => void } | null} */
   let request = null;
   const early = [];
+  /** @type {((body: any, response: any) => void) | null} */
   let observer = null;
   return {
     /** agent-hooks.mjs, in the frames' roundtrip( ): the parked request, taken. */

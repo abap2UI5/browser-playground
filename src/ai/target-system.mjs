@@ -1,3 +1,4 @@
+// @ts-check
 // The system the AI Studio's app is for, and what the app still needs from it.
 //
 // The page checks the ABAP against one release (abaplint's `version`, the

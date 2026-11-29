@@ -1,3 +1,4 @@
+// @ts-check
 // The chat on screen - the AI Studio: describe an app, watch it being built.
 //
 // The switch in the toolbar (AI, beside Samples) turns the whole page into
@@ -96,6 +97,9 @@ const who = () => (readProviderSettings().provider === "anthropic" ? "Claude" : 
  * `chatHost` is the page (setUpStudio( ) in agent-hooks.mjs): files(), setFiles(files), run(),
  * currentFiles for the export. `onToggle(open)` lets the page bring the
  * left pane forward on a phone.
+ *
+ * @param {any} chatHost
+ * @param {{ onToggle?: (open: boolean) => void, startOpen?: boolean }} [options]
  */
 export function setUpChat(chatHost, { onToggle, startOpen = false } = {}) {
   host = chatHost;

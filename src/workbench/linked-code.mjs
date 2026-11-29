@@ -1,3 +1,4 @@
+// @ts-check
 // Code a link carries, and what this page asks of the reader because of it.
 //
 // A share link (the fragment), ?src= and ?gist= put somebody else's ABAP into
@@ -61,9 +62,9 @@
 // at the moment it matters, that a fresh page without the link is the safe
 // place for a secret.
 export function confirmLinkedCode(what, { cancel = "Open the sample instead" } = {}) {
-  const dialog = document.getElementById("linked-dialog");
+  const dialog = /** @type {HTMLDialogElement | null} */ (document.getElementById("linked-dialog"));
   if (!dialog || typeof dialog.showModal !== "function") return Promise.resolve(false);
-  document.getElementById("linked-what").textContent = what;
+  /** @type {HTMLElement} */ (document.getElementById("linked-what")).textContent = what;
   const no = document.getElementById("linked-cancel");
   if (no) no.textContent = cancel;
   return new Promise((resolve) => {

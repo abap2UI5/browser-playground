@@ -1,3 +1,4 @@
+// @ts-check
 // The samples the samples browser offers without a network, assembled.
 //
 // Both halves are generated: `build/samples/index.json` is what they are (id,

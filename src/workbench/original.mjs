@@ -1,3 +1,4 @@
+// @ts-check
 // Compare with the original, and Reset to it - the bar's two buttons over
 // files that were opened from something: a sample, a ?src= or ?gist= link, a
 // shared link, a named draft (file-sets.mjs keeps the text they were opened

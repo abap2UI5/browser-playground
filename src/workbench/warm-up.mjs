@@ -1,3 +1,4 @@
+// @ts-check
 // The app frame's first load, asked for while the corpus is still parsing.
 //
 // Nothing asks for UI5 until Run sets the frame's src, and Run is the last

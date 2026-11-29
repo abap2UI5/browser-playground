@@ -1,3 +1,4 @@
+// @ts-check
 // The page's handle on the ABAP runtime, which lives in a worker.
 //
 // src/runtime/worker.mjs is the other half: the transpiled framework, started
@@ -30,7 +31,7 @@ const SCRIPT = "runtime/framework.mjs";
 
 export function startRuntime() {
   // `let`: a worker running ABAP that never returns is replaced (see call( )).
-  let worker = window.__abap2ui5Runtime ?? new Worker(new URL(SCRIPT, document.baseURI), { type: "module" });
+  let worker = /** @type {any} */ (window).__abap2ui5Runtime ?? new Worker(new URL(SCRIPT, document.baseURI), { type: "module" });
 
   const pending = new Map();
   let next = 0;
@@ -49,6 +50,7 @@ export function startRuntime() {
   let fail;
   // Whether the worker's script has arrived and started (src/runtime/loaded.mjs).
   let arrived = false;
+  /** @type {Promise<void>} */
   const ready = new Promise((resolve, reject) => {
     fail = (error) => {
       settled = true;
@@ -177,6 +179,7 @@ export function startRuntime() {
   // one held (the classes, the database) goes with it; the next Run defines
   // and resets both anyway.
   const WATCHED = new Set(["roundtrip", "defineClasses", "runUnitTests"]);
+  /** @type {Promise<void> | undefined} */
   let restarted;
   const restart = () => {
     worker.terminate();
@@ -352,18 +355,19 @@ export const DEBUG_STOPPED = "DebugStopped";
 // on a phone under load is slow and a stopped run is a lost one. The hook is
 // for tests/run.spec.js.
 export const RUNAWAY = "RuntimeRunaway";
-const limit = () => window.__abap2ui5RunLimit ?? 30000;
+const limit = () => /** @type {any} */ (window).__abap2ui5RunLimit ?? 30000;
 
 // How long a runtime that has loaded is given to say "ready" once the page
 // is waiting on it: a minute, where a phone under a 4x throttle needs seconds.
 // tests/worker.spec.js sets the hook to make the wait affordable.
-const patience = () => window.__abap2ui5RuntimePatience ?? 60000;
+const patience = () => /** @type {any} */ (window).__abap2ui5RuntimePatience ?? 60000;
 
 // An error as the worker described it, as an Error again - name, message and
 // stack, which is what describeError( ) in ui.mjs reads, and what the app
 // WRITEs before it (the Console tab).
+/** @param {import("../protocol/channels.mjs").WireError | undefined} described */
 function revive(described) {
-  const error = new Error(described?.message ?? "the ABAP runtime failed");
+  const error = /** @type {Error & { location?: unknown, console?: unknown }} */ (new Error(described?.message ?? "the ABAP runtime failed"));
   if (described?.name) error.name = described.name;
   if (described?.stack) error.stack = described.stack;
   if (described?.location) error.location = described.location;

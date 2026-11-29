@@ -1,3 +1,4 @@
+// @ts-check
 // The abap2UI5 linter, next to abaplint - the page's side.
 //
 // The two answer different questions and neither replaces the other. abaplint

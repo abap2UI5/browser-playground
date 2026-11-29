@@ -1,3 +1,4 @@
+// @ts-check
 // Files for the next message of a chat, on screen: the paperclip, the chips
 // above the message, a paste into it, and a drop anywhere on the page. Shared
 // by the site's two chats - the AI Pilot's (pilot.mjs) and the AI Studio's

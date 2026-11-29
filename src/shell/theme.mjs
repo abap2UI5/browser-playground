@@ -1,3 +1,4 @@
+// @ts-check
 // Light or dark, for the whole page: the bar and the panels, the editor and
 // the app in its frame.
 //
@@ -33,6 +34,7 @@ const stored = () => {
 };
 
 // null while the page follows the system.
+/** @type {"dark" | "light" | null} */
 let choice = null;
 /** @type {HTMLElement[]} */
 let switchButtons = [];
@@ -45,7 +47,7 @@ export const onThemeChange = (fn) => listeners.add(fn);
 
 export function setUpTheme({ restore = true } = {}) {
   choice = restore ? stored() : null;
-  switchButtons = [...document.querySelectorAll("[data-theme-switch]")];
+  switchButtons = /** @type {HTMLElement[]} */ ([...document.querySelectorAll("[data-theme-switch]")]);
   for (const button of switchButtons) button.addEventListener("click", () => toggleTheme());
   media.addEventListener("change", () => {
     if (!choice) changed();

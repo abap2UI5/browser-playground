@@ -1,3 +1,4 @@
+// @ts-check
 // What the editor opens on: a link somebody was sent, the draft they were
 // last working on, or the sample. Read once, by boot( ) in main.mjs, while
 // the corpus parses - see "What a visitor waits for" in

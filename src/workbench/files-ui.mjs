@@ -1,3 +1,4 @@
+// @ts-check
 // The strip of file tabs above the editor.
 //
 // Always visible, even over a single file: the one tab is what tells a reader

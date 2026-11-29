@@ -1,3 +1,4 @@
+// @ts-check
 // The Tests tab: what the last Run's unit tests said - set by run( ) in
 // run.mjs from the runtime's answer (runUnitTests( ) in
 // src/runtime/index.mjs); a run with no test include sets an empty list,
@@ -50,7 +51,7 @@ export function testsTab() {
   for (const result of testResults) {
     const item = document.createElement("li");
     const row = document.createElement(result.location ? "button" : "div");
-    if (result.location) row.type = "button";
+    if (result.location) /** @type {HTMLButtonElement} */ (row).type = "button";
     row.className = `insight-row test-row is-${result.passed ? "ok" : "error"}`;
     if (result.location) {
       row.dataset.file = result.location.file;

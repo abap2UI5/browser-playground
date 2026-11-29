@@ -1,3 +1,4 @@
+// @ts-check
 // The Log tab: the one message the page has for the reader - a startup note,
 // an ABAP error, a dump (ui.mjs keeps it; showOutput( ) writes it). Anything
 // written there opens the panel on this tab (setUpInsight( ) in insight.mjs).
@@ -42,7 +43,7 @@ export function logTab() {
     act.type = "button";
     act.className = "primary log-action";
     act.textContent = entry.action.label;
-    act.addEventListener("click", () => entry.action.act());
+    act.addEventListener("click", () => /** @type {{ act: () => void }} */ (entry.action).act());
     wrap.append(act);
   }
   if (!embedded && !entry.reader && !NOT_OURS.has(entry.title)) wrap.append(reportLink(entry));

@@ -1,3 +1,4 @@
+// @ts-check
 // What went over the wire - except that here there is no wire.
 //
 // Every request the app frame would have POSTed to a backend passes through
@@ -53,6 +54,7 @@ export function clearRoundtrips() {
 export function recordRoundtrip({ request, response, ms }) {
   const req = parse(request);
   const res = parse(response.body);
+  /** @type {Record<string, any>} */
   const entry = {
     n: ++seq,
     at: new Date(),

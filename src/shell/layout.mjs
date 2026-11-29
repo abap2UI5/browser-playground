@@ -1,3 +1,4 @@
+// @ts-check
 // The things the page does with its own shape: a draggable split at desk
 // width, and tabs when there is not enough of it - and the toolbar's menu,
 // which holds what its one row on a phone has no room for.
@@ -8,8 +9,8 @@ const MIN = 20;
 const MAX = 80;
 
 export function setUpSplitter() {
-  const panes = document.getElementById("panes");
-  const splitter = document.getElementById("splitter");
+  const panes = /** @type {HTMLElement} */ (document.getElementById("panes"));
+  const splitter = /** @type {HTMLElement} */ (document.getElementById("splitter"));
 
   const apply = (percent) => {
     const clamped = Math.min(MAX, Math.max(MIN, percent));
@@ -81,7 +82,7 @@ export function setUpSplitter() {
 export function setUpTabs(appOnly = false) {
   if (appOnly) return { show: () => {} };
 
-  const tabs = [...document.querySelectorAll(".tab")];
+  const tabs = /** @type {HTMLElement[]} */ ([...document.querySelectorAll(".tab")]);
   // The one query the stylesheet and the panel use (max-width: 820px), negated,
   // rather than a min-width one pixel up: a fractional viewport - 125% zoom
   // puts 1026 device pixels at 820.8 - matched neither, and the CSS drew the
@@ -102,8 +103,8 @@ export function setUpTabs(appOnly = false) {
       tab.setAttribute("aria-selected", String(active));
     }
     if (wide.matches) return;
-    document.getElementById("pane-left").hidden = which !== "left";
-    document.getElementById("pane-right").hidden = which !== "right";
+    /** @type {HTMLElement} */ (document.getElementById("pane-left")).hidden = which !== "left";
+    /** @type {HTMLElement} */ (document.getElementById("pane-right")).hidden = which !== "right";
   };
 
   for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.pane));
@@ -111,8 +112,8 @@ export function setUpTabs(appOnly = false) {
   // Leaving the narrow layout must not leave a pane hidden behind it.
   const reset = () => {
     if (wide.matches) {
-      document.getElementById("pane-left").hidden = false;
-      document.getElementById("pane-right").hidden = false;
+      /** @type {HTMLElement} */ (document.getElementById("pane-left")).hidden = false;
+      /** @type {HTMLElement} */ (document.getElementById("pane-right")).hidden = false;
     } else {
       show(tabs.find((t) => t.classList.contains("is-active"))?.dataset.pane ?? "left");
     }
@@ -188,7 +189,7 @@ export function setUpToolbarMenu() {
   // the focus to a frame of its own is what it looks like from here), and
   // Escape, which hands the focus back to the button.
   document.addEventListener("click", (e) => {
-    if (!toggle.contains(e.target) && !menu.contains(e.target)) close();
+    if (!toggle.contains(/** @type {Node | null} */ (e.target)) && !menu.contains(/** @type {Node | null} */ (e.target))) close();
   });
   addEventListener("blur", () => {
     if (document.activeElement?.tagName === "IFRAME") close();

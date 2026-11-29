@@ -1,3 +1,4 @@
+// @ts-check
 // The playground page.
 //
 // It owns three things the rest of the code reaches through: the ABAP runtime
@@ -14,6 +15,7 @@
 // button's state (autorun.mjs), what goes into the editor over what is there
 // and what is kept of it (file-sets.mjs), the frame's roundtrips and the AI
 // rooms' hooks (agent-hooks.mjs), and the service worker (site-cache.mjs).
+// @ts-expect-error - a stylesheet esbuild bundles, no module to type
 import "./shell.css";
 
 import {
@@ -74,13 +76,13 @@ import { saveDraft } from "../workbench/drafts.mjs";
 import { setUpHelp } from "./help.mjs";
 import { setUpPalette } from "./palette-commands.mjs";
 
-const runButton = document.getElementById("run");
-const autorunButton = document.getElementById("autorun");
-const undoButton = document.getElementById("undo");
-const redoButton = document.getElementById("redo");
-const formatButton = document.getElementById("format");
-const fullscreenButton = document.getElementById("fullscreen");
-const examplesButton = document.getElementById("examples");
+const runButton = /** @type {HTMLButtonElement} */ (document.getElementById("run"));
+const autorunButton = /** @type {HTMLButtonElement} */ (document.getElementById("autorun"));
+const undoButton = /** @type {HTMLButtonElement} */ (document.getElementById("undo"));
+const redoButton = /** @type {HTMLButtonElement} */ (document.getElementById("redo"));
+const formatButton = /** @type {HTMLButtonElement} */ (document.getElementById("format"));
+const fullscreenButton = /** @type {HTMLButtonElement} */ (document.getElementById("fullscreen"));
+const examplesButton = /** @type {HTMLButtonElement} */ (document.getElementById("examples"));
 
 // FOUR CHUNKS THE SHELL DOES NOT CARRY. The studio's room (src/ai/chat.mjs)
 // and the Pilot's (src/pilot/pilot.mjs) are wanted on their own pages and
@@ -96,11 +98,15 @@ const examplesButton = document.getElementById("examples");
 // the first click does not wait on it. Together they were a third of the
 // shell's bundle, evaluated on every page before the first paint of the
 // toolbar.
+/** @type {any} */
 let chat = null;
+/** @type {any} */
 let pilot = null;
 const chatChunk = aiPage && !embedded ? import("../ai/chat.mjs") : null;
 const pilotChunk = pilotPage && !embedded ? import("../pilot/pilot.mjs") : null;
+/** @type {Promise<any> | null} */
 let examplesChunk = null;
+/** @type {Promise<any> | null} */
 let shareChunk = null;
 // The Share dialog, set up when it is first opened (share( ) below).
 const shareReady = () =>
@@ -139,7 +145,7 @@ async function boot() {
   // Where the playground is furniture in somebody else's page, the panel stays
   // out of the way - until something is written to the log, which is the one
   // thing that may take the screen unasked.
-  if (embedded || appOnly) document.getElementById("insight").classList.add("is-tucked");
+  if (embedded || appOnly) /** @type {HTMLElement} */ (document.getElementById("insight")).classList.add("is-tucked");
   startEmbedMessages();
 
   // What the two Config tabs were last set to. Before the corpus is fetched,
@@ -219,7 +225,7 @@ async function boot() {
   // notRestoredReasons on the arrival. The only console line in the shell:
   // there is nothing a reader can do about it and nothing on the page to say
   // it in, and the person who needs it is reading the console anyway.
-  const arrival = performance.getEntriesByType?.("navigation")?.[0];
+  const arrival = /** @type {(PerformanceNavigationTiming & { notRestoredReasons?: unknown }) | undefined} */ (performance.getEntriesByType?.("navigation")?.[0]);
   if (arrival?.type === "back_forward" && arrival.notRestoredReasons) {
     console.info("playground: rebuilt rather than restored from the back/forward cache", arrival.notRestoredReasons);
   }
@@ -341,8 +347,8 @@ async function boot() {
     // The debugger's chunk, on the playground's own page (debug.mjs).
     setUpDebugger(showInsight, () => tabs.show("left"), () => runWhenFree());
     const version = `abap2UI5 ${state.runtime.abapVersion()}`;
-    document.getElementById("versions").textContent = version;
-    document.getElementById("about-versions").textContent = version;
+    /** @type {HTMLElement} */ (document.getElementById("versions")).textContent = version;
+    /** @type {HTMLElement} */ (document.getElementById("about-versions")).textContent = version;
 
     connectRegistry();
     // The analysis just run had whatever the linter had to say - which is
@@ -426,7 +432,7 @@ async function boot() {
   // Shift+Alt+F runs the same formatter through Monaco's provider
   // (src/editor/providers.mjs) and reports through the same line.
   document.addEventListener("abap2ui5-formatted", (e) => {
-    sayFormatted(e.detail?.formatted ?? 0);
+    sayFormatted(/** @type {CustomEvent} */ (e).detail?.formatted ?? 0);
     reflectHistory();
   });
   formatButton.addEventListener("click", async () => {
@@ -570,7 +576,7 @@ function reflectHistory() {
 // disappearing and having the controls beside it shift. And it says why when
 // pointed at: it used to look merely broken.
 export function showSourceLink() {
-  const link = document.getElementById("source-link");
+  const link = /** @type {HTMLAnchorElement} */ (document.getElementById("source-link"));
   const origin = originOf(currentFile());
   if (origin === undefined) {
     link.removeAttribute("href");
@@ -585,7 +591,7 @@ export function showSourceLink() {
      * who came from the catalogue used to have no route to the class on
      * GitHub from here. Same origin and same tab - a way back is not a second
      * window to end up with. */
-    const back = document.getElementById("back-link");
+    const back = /** @type {HTMLAnchorElement} */ (document.getElementById("back-link"));
     back.href = `samples/${catalogueQuery}`;
     back.hidden = false;
   }
@@ -726,7 +732,7 @@ function setUpBarEnd() {
   for (const id of ["page-fullscreen", "studio-fullscreen", "pilot-fullscreen"]) setUpFullScreen(document.getElementById(id));
   if (!pilotPage) {
     setUpReleaseSelects(
-      [document.getElementById(aiPage ? "studio-release" : "abap-release")],
+      [/** @type {HTMLSelectElement | null} */ (document.getElementById(aiPage ? "studio-release" : "abap-release"))],
       { onChanged: (label) => chat?.releaseChanged(label) },
     );
   }

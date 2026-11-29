@@ -1,3 +1,4 @@
+// @ts-check
 // The panel under the editor: what is wrong, and what is in the file.
 //
 // Several views of the same source, sharing one strip because they answer the
@@ -171,7 +172,7 @@ export function setUpInsight() {
 // list of problems wants more room than a glance at the outline does, and the
 // only person who knows which is happening is the one looking at it.
 function setUpResize() {
-  const grip = document.getElementById("insight-grip");
+  const grip = /** @type {HTMLElement} */ (document.getElementById("insight-grip"));
 
   const apply = (px) => {
     // Bounded against the page: the editor and the app above have to keep
@@ -284,7 +285,7 @@ function setUpMoreTabs() {
     if (opening) menu.querySelector("button")?.focus();
   });
   document.addEventListener("click", (e) => {
-    if (!button.contains(e.target) && !menu.contains(e.target)) close();
+    if (!button.contains(/** @type {Node | null} */ (e.target)) && !menu.contains(/** @type {Node | null} */ (e.target))) close();
   });
   menu.addEventListener("keydown", (e) => {
     if (e.key !== "Escape") return;
@@ -362,18 +363,22 @@ function render({ settle = false } = {}) {
   // its top.
   const same = rendered === view;
   const top = body.scrollTop;
-  const focused = body.contains(document.activeElement) ? document.activeElement.closest?.("[data-file][data-line]") : null;
+  const focused = body.contains(document.activeElement)
+    ? /** @type {HTMLElement | null | undefined} */ (/** @type {Element} */ (document.activeElement).closest?.("[data-file][data-line]"))
+    : null;
   const at = focused ? { file: focused.dataset.file, line: focused.dataset.line } : undefined;
   // Rows that name no line (a roundtrip, its Copy buttons) carry a key of
   // their own instead: Enter on a roundtrip, or the next one landing every
   // second from a timer app, dropped the focus to <body>.
-  const keyed = body.contains(document.activeElement) ? document.activeElement.closest?.("[data-focus]")?.dataset.focus : undefined;
+  const keyed = body.contains(document.activeElement)
+    ? /** @type {HTMLElement | null | undefined} */ (/** @type {Element} */ (document.activeElement).closest?.("[data-focus]"))?.dataset.focus
+    : undefined;
   // And the one element that is not rebuilt but put back: the View tab's
   // editor (viewPreview( ) hands the same node over). Taken out of the
   // document and put back, it had lost the focus - a Run from inside it
   // (Ctrl+Enter, Ctrl+S) redraws the panel, and what was typed next went
   // nowhere. Its caret and scroll go with it.
-  const kept = body.contains(document.activeElement) ? document.activeElement : null;
+  const kept = body.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
   const caret = kept instanceof HTMLTextAreaElement
     ? { start: kept.selectionStart, end: kept.selectionEnd, direction: kept.selectionDirection, top: kept.scrollTop }
     : undefined;
@@ -383,7 +388,7 @@ function render({ settle = false } = {}) {
   if (kept && kept !== document.activeElement && body.contains(kept)) {
     kept.focus({ preventScroll: true });
     if (caret) {
-      kept.setSelectionRange(caret.start, caret.end, caret.direction);
+      /** @type {HTMLTextAreaElement} */ (kept).setSelectionRange(caret.start, caret.end, caret.direction);
       kept.scrollTop = caret.top;
     }
   }

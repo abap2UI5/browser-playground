@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * The search box in the bar, for the three documents of this repository — the
  * playground, the sample catalogue and every per-sample page.
@@ -166,10 +167,12 @@ export function mountSearch(host) {
   scrim.append(panel);
   document.body.append(scrim);
 
+  /** @type {any[] | null} */
   let entries = null;
   /* Why there are no entries, once a load has failed: draw( ) says this in
      place of "Loading the index…", which it said forever after a failed load
      as soon as the reader typed. Cleared by the next open( ), which tries again. */
+  /** @type {string | null} */
   let failed = null;
   let rows = [];
   let active = 0;
@@ -333,10 +336,11 @@ export function mountSearch(host) {
   /* The page behind the panel is inert while it is open: the panel says it
      is modal (aria-modal), and Shift+Tab out of the field walked straight
      into the page underneath. Only what this made inert is given back. */
+  /** @type {HTMLElement[]} */
   let madeInert = [];
   async function open() {
     scrim.hidden = false;
-    madeInert = [...document.body.children].filter((n) => n !== scrim && !n.inert);
+    madeInert = /** @type {HTMLElement[]} */ ([...document.body.children]).filter((n) => n !== scrim && !n.inert);
     for (const n of madeInert) n.inert = true;
     /* The last thing that was searched for, if a hit was opened recently
        (search-engine.mjs). Selected, not merely filled in: the reader who
@@ -349,7 +353,7 @@ export function mountSearch(host) {
     if (entries) return;
     failed = null;
     try {
-      entries = (await loadIndex(INDEX_URL)).entries;
+      entries = (await /** @type {any} */ (loadIndex(INDEX_URL))).entries;
     } catch {
       /* An index that did not arrive says so. "Nothing found" would be an
        * answer about the project, and a wrong one. */
@@ -399,7 +403,7 @@ export function mountSearch(host) {
      milliseconds before the click, and the box opens on a loaded index more
      often than not. Still nothing for the reader who never comes near it.
      A failure is open( )'s to report; loadIndex forgets it and tries again. */
-  const warm = () => { if (!entries) loadIndex(INDEX_URL).catch(() => {}); };
+  const warm = () => { if (!entries) /** @type {any} */ (loadIndex(INDEX_URL)).catch(() => {}); };
   button.addEventListener("pointerenter", warm, { once: true });
   button.addEventListener("focus", warm, { once: true });
   close.addEventListener("click", hide);
@@ -410,7 +414,7 @@ export function mountSearch(host) {
     if (scrim.hidden) {
       /* Two ways in, and neither of them while the reader is typing - in the
        * editor above all, which on the playground is most of the page. */
-      const target = e.target;
+      const target = /** @type {HTMLElement | null} */ (e.target);
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName || "")
         || target?.isContentEditable
         || target?.closest?.(".monaco-editor");
@@ -442,6 +446,6 @@ export function setUpSearch(root = document) {
    * memory of the visit before it like every other (the site memory, which
    * drops the rest of them). Here rather than there because the key is this
    * box's: the module that owns a memory is the one that forgets it. */
-  if (performance.getEntriesByType?.("navigation")?.[0]?.type === "reload") forgetQuery();
+  if (/** @type {PerformanceNavigationTiming | undefined} */ (performance.getEntriesByType?.("navigation")?.[0])?.type === "reload") forgetQuery();
   mountSearch(root.querySelector("[data-search]"));
 }

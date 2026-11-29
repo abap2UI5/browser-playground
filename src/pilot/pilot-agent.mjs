@@ -1,3 +1,4 @@
+// @ts-check
 // The AI half of the AI Pilot (src/pilot/pilot.mjs is the half on screen): a
 // conversation with Claude, who operates the app running in the frame.
 //
@@ -290,6 +291,7 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
   // a fetch) is no longer waited for - Stop used to change nothing until it
   // ended on its own, up to half a minute later.
   let stopping;
+  /** @type {(value?: any) => void} */
   let stopNow = () => {};
   const total = {
     input: resume?.total?.input ?? 0,

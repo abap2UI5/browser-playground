@@ -1,3 +1,4 @@
+// @ts-check
 // The Config tab - abaplint's and the abap2UI5 linter's settings: the two checkers' settings, as text
 // you can edit. JSON rather than a wall of switches: abaplint has 188 rules
 // and the playground runs nine of them, so a checkbox per rule would be a
@@ -18,6 +19,7 @@ import { applyLinterSettings, linterDefaults, linterSettings, onLinterSettings }
 import { keepAbaplintSettings, keepLinterSettings } from "./checker-settings.mjs";
 import { problemsChanged, redrawIf } from "./insight-common.mjs";
 
+/** @param {{ title: any, blurb: any, value: any, onApply: any, onKeep: any, onReset: any, extra: any, follow?: any }} editor */
 function configEditor({ title, blurb, value, onApply, onKeep, onReset, extra, follow }) {
   const wrap = document.createElement("div");
   wrap.className = "config";

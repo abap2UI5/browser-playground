@@ -1,3 +1,4 @@
+// @ts-check
 // "Lesson n of m", with the lesson before and after it a click away, while
 // the app in the editor is one of abap2UI5/samples' "Start here" - the
 // learning path's first stage, which that repository reads in order
@@ -40,6 +41,7 @@ let label;
 let previous;
 let next;
 let at = -1;
+/** @type {() => { name: string, source: string }[]} */
 let filesNow = () => [];
 let taskButton;
 let card;

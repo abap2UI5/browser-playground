@@ -1,3 +1,4 @@
+// @ts-check
 // The one way a free-text search matches a row, for the two lists that offer
 // one: the samples browser on the playground (src/workbench/examples.mjs) and the
 // sample catalogue (abap2UI5/samples-site now). Every word has to be

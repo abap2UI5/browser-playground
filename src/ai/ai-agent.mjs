@@ -1,3 +1,4 @@
+// @ts-check
 // The AI half of the chat: a conversation with Claude that builds an app in
 // the editor (src/ai/chat.mjs is the half on screen).
 //
@@ -39,6 +40,7 @@ import { catalogueEntries, clip as clipTo, count, DEFAULT_SPEED, isAbort, provid
 // The framework's own guide to building an app, from the abap2UI5 commit
 // tools/fetch-deps.mjs pins - the same commit the runtime in this page is
 // transpiled from, so the API the guide describes is the API that runs here.
+// @ts-expect-error - a text import (esbuild's text loader), no module to type
 import GUIDE from "../../deps/abap2ui5/docs/agents/building-apps.md";
 import { linterSettings } from "../editor/abap2ui5-lint.mjs";
 import { dependentsOf, parseName } from "../editor/files.mjs";
@@ -480,6 +482,7 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
   // sample being fetched) is no longer waited for - Stop changed nothing
   // until it had ended on its own.
   let stopping;
+  /** @type {(value?: any) => void} */
   let stopNow = () => {};
   const untilStopped = (work, what) =>
     Promise.race([work, stopping.then(() => ({ error: `Stopped by the person while ${what}.` }))]);
@@ -878,7 +881,7 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
     if (!parseName(name)) {
       return { error: `${name} is not a file name the playground takes: <name>.clas.abap, <name>.intf.abap or <class>.clas.testclasses.abap, lower case - and a table is written with write_table.` };
     }
-    const parsed = parseName(name);
+    const parsed = /** @type {NonNullable<ReturnType<typeof parseName>>} */ (parseName(name));
     if (input.as_app === true && (parsed.kind !== "clas" || parsed.include)) {
       return { error: `${name} cannot be the app - the app is a class (<name>.clas.abap) implementing z2ui5_if_app.` };
     }
@@ -953,7 +956,7 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
   }
 
   function writeTable(input) {
-    const made = tableFiles(input);
+    const made = /** @type {any} */ (tableFiles(input));
     if (made.error) return { error: made.error };
     const { table, seed } = made;
     const files = host.files();
@@ -1034,7 +1037,7 @@ export function locate(source, oldText, newText) {
   if (matches.length === 0) return { error: "old_text does not occur" };
   if (matches.length > 1) return { error: "old_text occurs more than once" };
   const at = matches[0];
-  const indentOf = (l) => /^[ \t]*/.exec(l)[0];
+  const indentOf = (l) => /** @type {RegExpExecArray} */ (/^[ \t]*/.exec(l))[0];
   const fileIndent = indentOf(lines[at]);
   const givenIndent = indentOf(oldText.split(eol)[0]);
   const shift = (l) => {

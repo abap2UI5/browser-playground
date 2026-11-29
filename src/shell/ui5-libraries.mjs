@@ -1,3 +1,4 @@
+// @ts-check
 // What an abap2UI5 app can reach. A view names its controls at runtime, so
 // there is no way to derive this from the code - a library that is not here is
 // a control that will not render. sap.ui.core and sap.m are what the frontend's

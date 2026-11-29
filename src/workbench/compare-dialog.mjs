@@ -1,3 +1,4 @@
+// @ts-check
 // The Compare dialog (original.mjs): one file at a time, the original on the
 // left and the file as it is now on the right, in Monaco's diff editor -
 // read-only, because the place to change the code is the editor behind it.
@@ -28,7 +29,7 @@ export function setUpCompare({ reset, ...hooks }) {
   // with the dialog, however it was closed.
   dialog.addEventListener("close", () => editor.closeDiff());
   picker.addEventListener("change", () => show(picker.value));
-  document.getElementById("compare-reset").addEventListener("click", () => {
+  /** @type {HTMLElement} */ (document.getElementById("compare-reset")).addEventListener("click", () => {
     dialog.close();
     reset();
   });

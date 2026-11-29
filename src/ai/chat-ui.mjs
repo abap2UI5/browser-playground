@@ -1,3 +1,4 @@
+// @ts-check
 // What the site's two chats on screen share - the AI Studio's
 // (src/ai/chat.mjs) and the AI Pilot's (src/pilot/pilot.mjs): the log and
 // its rows, the key form and the key held in memory, the speed, Send and
@@ -149,9 +150,9 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
   // here knows what they pulled. Both welcomes offer it while no key is held.
   function offerLocalModel() {
     showKeyForm(true);
-    const provider = document.getElementById(`${prefix}-provider`);
-    const baseUrl = document.getElementById(`${prefix}-base-url`);
-    const model = document.getElementById(`${prefix}-model`);
+    const provider = /** @type {HTMLSelectElement} */ (document.getElementById(`${prefix}-provider`));
+    const baseUrl = /** @type {HTMLInputElement} */ (document.getElementById(`${prefix}-base-url`));
+    const model = /** @type {HTMLInputElement} */ (document.getElementById(`${prefix}-model`));
     provider.value = "openai";
     provider.dispatchEvent(new Event("change"));
     if (baseUrl.value.trim() === "" || baseUrl.value.trim() === "https://api.openai.com/v1") {

@@ -1,3 +1,4 @@
+// @ts-check
 // The page's side of the abaplint registry, which lives in a worker.
 //
 // src/editor/registry-worker.mjs is the other half: abaplint, the corpus and
@@ -106,6 +107,7 @@ let worker;
 let dead;
 const pending = new Map();
 let next = 0;
+/** @type {(done: number, total: number) => void} */
 let onProgress = () => {};
 let resolveCorpus;
 let rejectCorpus;
@@ -118,7 +120,7 @@ export const corpusLanded = new Promise((resolve, reject) => {
 
 export function startRegistry() {
   if (worker) return;
-  worker = window.__abap2ui5Registry ?? new Worker(new URL(SCRIPT, document.baseURI), { type: "module" });
+  worker = /** @type {any} */ (window).__abap2ui5Registry ?? new Worker(new URL(SCRIPT, document.baseURI), { type: "module" });
 
   const onMessage = (message) => {
     switch (message?.type) {
@@ -189,8 +191,9 @@ function call(op, ...args) {
   });
 }
 
+/** @param {import("../protocol/channels.mjs").WireError | undefined} described */
 function revive(described) {
-  const error = new Error(described?.message ?? "the registry worker failed");
+  const error = /** @type {Error & { problems?: unknown }} */ (new Error(described?.message ?? "the registry worker failed"));
   if (described?.name) error.name = described.name;
   if (described?.stack) error.stack = described.stack;
   if (described?.problems) error.problems = described.problems;

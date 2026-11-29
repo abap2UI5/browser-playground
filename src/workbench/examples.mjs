@@ -1,3 +1,4 @@
+// @ts-check
 // The examples browser: what the sample repositories hold, listed and
 // searchable, one click from running here.
 //
@@ -80,6 +81,7 @@ let picks = { control: "", library: "", release: "" };
 let floor = "1.71";
 // Where the side's label prints that number (index.html), to keep it the
 // index's rather than the markup's.
+/** @type {Element | null} */
 let floorLabel = null;
 
 const str = (v) => (typeof v === "string" ? v : "");
@@ -682,8 +684,8 @@ function render() {
 
   // The name field is drawn again with the rest; somebody typing in it keeps
   // the focus and the caret (its text is draftName) - and its section open.
-  const naming = document.activeElement?.matches?.(".drafts-save input") ? document.activeElement : null;
-  const caret = naming ? [naming.selectionStart, naming.selectionEnd, naming.selectionDirection] : undefined;
+  const naming = document.activeElement?.matches?.(".drafts-save input") ? /** @type {HTMLInputElement} */ (document.activeElement) : null;
+  const caret = /** @type {[number, number, "forward" | "backward" | "none"]} */ (naming ? [naming.selectionStart, naming.selectionEnd, naming.selectionDirection] : undefined);
 
   // The drafts stay on screen with none in them, because their save row is
   // how the first one gets there - but not while a search or a facet is
@@ -737,7 +739,7 @@ function render() {
   body.replaceChildren(frag);
   body.scrollTop = 0;
   if (naming) {
-    const again = body.querySelector(".drafts-save input");
+    const again = /** @type {HTMLInputElement | null} */ (body.querySelector(".drafts-save input"));
     again?.focus();
     again?.setSelectionRange(...caret);
   }

@@ -1,3 +1,4 @@
+// @ts-check
 // What the page offers the parties beside the reader: the app frames, which
 // ask this page for every roundtrip they would otherwise POST to a backend
 // (by message - serveFrames( ) in frame-link.mjs, frontend-bridge.js on the
@@ -205,7 +206,7 @@ async function runForAgent() {
     }
     starting = roundtripList().length === 0 && rendering();
   }
-  const status = document.getElementById("status");
+  const status = /** @type {HTMLElement} */ (document.getElementById("status"));
   return {
     started: Boolean(started),
     // Still booting when the wait ran out - not an app that answered nothing.
@@ -233,6 +234,7 @@ async function runForAgent() {
 // runtime defines a set of classes as a whole (defineClasses( ) puts back what
 // the last set shadowed), which is why the apps already open are compiled
 // again with the new one rather than the new one alone.
+/** @param {any} files @param {{ first?: string }} [options] */
 function addAppFiles(files, { first } = {}) {
   return withRunLock(async () => {
     // The set as it was, put back when the new one does not compile: left in,
@@ -279,7 +281,7 @@ function addAppFiles(files, { first } = {}) {
 // One of the samples the page carries, by the raw URL the samples browser
 // hands over for its catalogue row: the AI Pilot opens the copy the page
 // carries rather than fetching it (a promise of the files, or undefined).
-export const carriedFiles = (url) => carriedSampleFiles(String(url).split("/").pop().replace(/\.clas\.abap$/, ""));
+export const carriedFiles = (url) => carriedSampleFiles(/** @type {string} */ (String(url).split("/").pop()).replace(/\.clas\.abap$/, ""));
 
 // The AI chat (src/ai/chat.mjs, src/ai/ai-agent.mjs): the model works
 // on the same editor and presses the same Run, through these. Only on the
@@ -299,7 +301,7 @@ export function setUpStudio(chat) {
       // What HANDOVER.md says the checks found (handover.mjs): the last
       // run's status and unit tests, and the problems of the code as it is.
       checks: async () => ({
-        status: document.getElementById("status").textContent,
+        status: /** @type {HTMLElement} */ (document.getElementById("status")).textContent,
         problems: await refreshNow(),
         tests: lastTests(),
       }),

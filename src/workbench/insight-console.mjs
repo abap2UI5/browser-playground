@@ -1,3 +1,4 @@
+// @ts-check
 // The Console tab: what the app WRITEs, one block per roundtrip that wrote
 // anything, headed by the roundtrip it came with - the same number and event
 // the Roundtrips tab lists it under. On a system a WRITE in an abap2UI5 app

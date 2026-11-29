@@ -1,3 +1,4 @@
+// @ts-check
 // The debugger on the page: breakpoints, the stop, stepping, the stack, the
 // variables, watches - a chunk (src/workbench/debug.mjs fetches it), so what it
 // needs of the page is handed to setUpDebugger( ) and never imported: a
@@ -24,6 +25,7 @@ const KEYS = { F5: "into", F6: "over", F7: "return", F8: "run" };
  *   setStatus: (text: string, isError?: boolean) => void,
  *   storage: { read: (key: string) => any, write: (key: string, value: any) => void },
  *   dot: HTMLElement | null,
+ *   rerun?: any,
  * }} page
  */
 export function setUpDebugger(page) {
@@ -32,7 +34,7 @@ export function setUpDebugger(page) {
 
   // ---------------------------------------------------------- breakpoints
 
-  /** @type {{ id: number, file: string, line: number, condition: string, enabled: boolean, verified?: boolean, problem?: string }[]} */
+  /** @type {{ id: number, file: string, line: number, condition: string, enabled: boolean, verified?: boolean, problem?: string, reason?: string }[]} */
   let breakpoints = [];
   let nextId = 1;
   /** per file, each method's stoppable lines - from the last debug build */
@@ -183,7 +185,7 @@ export function setUpDebugger(page) {
   let breakOnRaise = false;
   let pauseWaiting = false;
 
-  /** @type {{ id: number, path: string, onChange: boolean, node?: any, error?: string }[]} */
+  /** @type {{ id: number, path: string, onChange: boolean, node?: any, error?: string, sent?: boolean }[]} */
   let watches = [];
   let nextWatch = 1;
 

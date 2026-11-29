@@ -1,3 +1,4 @@
+// @ts-check
 // The editor, as the rest of the page sees it.
 //
 // One set of functions - the files, the file on screen, the analysis, Format,
@@ -25,6 +26,7 @@ export {
   whenAnalysed,
 } from "./analysis.mjs";
 
+/** @type {any} */
 let impl = store;
 
 // Starts Monaco's download without creating anything, for a page that will

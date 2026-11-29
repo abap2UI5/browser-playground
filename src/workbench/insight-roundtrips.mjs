@@ -1,3 +1,4 @@
+// @ts-check
 // The Roundtrips tab: the conversation between the frontend and the app, one
 // row per roundtrip (recorded by agent-hooks.mjs into roundtrips.mjs) -
 // the event, how long the ABAP took, and what the answer did: a view, a

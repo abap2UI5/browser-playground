@@ -1,3 +1,4 @@
+// @ts-check
 // The Share dialog: every way this code leaves the playground.
 //
 // Share used to be one thing, a link in the clipboard, and it still is that
@@ -24,6 +25,7 @@ let dialog;
 let body;
 // What the shell knows about where a file came from (unchangedRawUrl( ) in
 // original.mjs), for the Layout editor section.
+/** @type {(file: any) => string | undefined} */
 let rawUrlOf = () => undefined;
 
 export function setUpShareDialog(hooks = {}) {

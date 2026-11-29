@@ -1,3 +1,4 @@
+// @ts-check
 // The State tab: the app's attributes as the last roundtrip left them - each
 // with its type and its value, structures and tables opened up a level at a
 // time - and what changed since the roundtrip before it, marked.

@@ -62,7 +62,7 @@ const BASE = new URL(self.registration.scope);
 const CHUNKS = __CHUNKS__;
 
 // What the app frame loads first, in both themes - the same list the page
-// warms the HTTP cache with on a first visit (src/shell/warm-up.mjs), written
+// warms the HTTP cache with on a first visit (src/workbench/warm-up.mjs), written
 // in by the build as well. Precached so that a second visit's first Run needs
 // nothing from the network either: everything else the frame asks for is
 // kept as it is used, and this is the part it asks for before anything is

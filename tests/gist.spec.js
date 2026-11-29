@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { createGist, fetchGist, filesFromGist, gistIdFrom, gistPayload, playgroundUrlFor } from "../src/shell/gist.mjs";
+import { createGist, fetchGist, filesFromGist, gistIdFrom, gistPayload, playgroundUrlFor } from "../src/share/gist.mjs";
 
-// The open files as a GitHub gist and back (src/shell/gist.mjs): the id read
+// The open files as a GitHub gist and back (src/share/gist.mjs): the id read
 // out of whatever was pasted, the payload POST /gists takes, and a gist's
 // files with the app first - the playground starts the class in the first
 // file, and GitHub hands the files out in alphabetical order. The browser

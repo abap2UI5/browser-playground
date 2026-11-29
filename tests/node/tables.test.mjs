@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { MAX_ROWS, dataConfig, parseSeed, readTable, starterTable, tableXml } from "../../src/editor/tables.mjs";
 import { checkFileSet, dependentsOf, nameProblem, ownerFileOf, parseName, sidecarFor, skeletonFor } from "../../src/editor/files.mjs";
-import { abapGitEntries } from "../../src/shell/export.mjs";
+import { abapGitEntries } from "../../src/share/export.mjs";
 
 test("a seed file is a JSON array of rows, field names in any case", () => {
   const { rows, problems } = parseSeed('[\n  { "id": "A", "Price": 1.5, "flag": true, "gone": null },\n  { "ID": "B", "flag": false }\n]');

@@ -1,8 +1,8 @@
-// XML one element per line (src/shell/xml-pretty.mjs), the shape the View and
+// XML one element per line (src/workbench/xml-pretty.mjs), the shape the View and
 // Roundtrips tabs print a reconstructed view in.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { prettyXml } from "../../src/shell/xml-pretty.mjs";
+import { prettyXml } from "../../src/workbench/xml-pretty.mjs";
 import { installDom } from "./dom.mjs";
 
 installDom();

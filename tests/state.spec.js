@@ -3,7 +3,7 @@ import { MAIN_CLASS, open, setSource, openPanelTab } from "./helpers.mjs";
 
 // The State tab: the app's attributes after each roundtrip, read off the
 // instance in the runtime worker (src/runtime/app-state.mjs), with what
-// changed since the roundtrip before marked - src/shell/insight-state.mjs.
+// changed since the roundtrip before marked - src/workbench/insight-state.mjs.
 //
 // The app the page opens on binds NAME to an input and writes GREETING on a
 // press of Greet: one attribute the reader changes, one the app does.

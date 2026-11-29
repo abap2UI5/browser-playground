@@ -1,11 +1,11 @@
-// The abapGit zip (src/shell/zip.mjs): stored entries, written by hand. The
+// The abapGit zip (src/share/zip.mjs): stored entries, written by hand. The
 // archive is read back here the way an unzipper reads it - from the end of
 // central directory record, through the central directory, to each local
 // header - so a field written at the wrong offset fails by name.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
-import { zipStored } from "../../src/shell/zip.mjs";
+import { zipStored } from "../../src/share/zip.mjs";
 
 const decoder = new TextDecoder();
 

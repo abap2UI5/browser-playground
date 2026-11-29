@@ -202,7 +202,7 @@ test("a linked app brings the classes it needs with it", async ({ page }) => {
 // `|{ '|' }x|` was read as the template's end, the rest of the line as a
 // template, and a class named in the comment after it was asked for.
 test("a class named in a comment after a template with a quoted bar is not followed", async () => {
-  const { instantiatedClasses } = await import("../src/shell/deep-link.mjs");
+  const { instantiatedClasses } = await import("../src/share/deep-link.mjs");
   for (const value of ["|{ '|' }x|", "|{ `|` }x|", "|{ '{' }x|"]) {
     expect(instantiatedClasses(`out = ${value}. " see zcl_other=>run\nNEW zcl_used( ).`), value).toEqual(["zcl_used"]);
   }

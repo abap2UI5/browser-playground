@@ -15,9 +15,9 @@
 // Small and in the shell: what an entry needs that is large - the zip writer
 // (export.mjs, zip.mjs), the layout editor's link - is imported on the click,
 // the way the Share dialog is.
-import { EXPORT_ENTRIES, TOOLS, VSCODE_URI } from "./family.mjs";
-import { openIn } from "./hand-off.mjs";
-import { copyToClipboard, shareUrl, vscodeUrl } from "./share.mjs";
+import { EXPORT_ENTRIES, TOOLS, VSCODE_URI } from "../family/family.mjs";
+import { openIn } from "../share/hand-off.mjs";
+import { copyToClipboard, shareUrl, vscodeUrl } from "../share/share.mjs";
 
 /** @typedef {{ name: string, source: string }} File */
 /** @typedef {{ id: string, label: string, title?: string, run: () => unknown }} Extra */
@@ -80,7 +80,7 @@ export function setUpExportMenu(menu, options) {
   };
 
   entry("zip", EXPORT_ENTRIES.zip, "The files as an abapGit repository - abapGit: New Offline, Import ZIP", async () => {
-    const { abapGitZip, download } = await import("./export.mjs");
+    const { abapGitZip, download } = await import("../share/export.mjs");
     const zip = abapGitZip(files(), undefined, (await zipExtras?.()) ?? []);
     download(zip.name, zip.bytes);
     say(`${zip.name} is on its way`);
@@ -101,7 +101,7 @@ export function setUpExportMenu(menu, options) {
     if (other.id === tool) continue;
     entry(`open-${other.id}`, other.name, `${other.blurb} In a new tab.`, async () => {
       if (other.id === "layout") {
-        const { openInLayoutEditor } = await import("./layout-editor.mjs");
+        const { openInLayoutEditor } = await import("../share/layout-editor.mjs");
         const app = files()[0];
         say(await openInLayoutEditor(app, raw(app)));
         return;

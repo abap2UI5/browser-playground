@@ -680,7 +680,7 @@ test("the index is fetched once, however often the browser is opened", async ({ 
    * That is not hypothetical: the app frame used to take focus away from the
    * modal as UI5 finished rendering, so the Escape went to the app's document
    * and the dialog stayed open (see the inert frame in
-   * src/shell/examples.mjs). This line is what names that step when it
+   * src/workbench/examples.mjs). This line is what names that step when it
    * happens. */
   await expect(page.locator("#examples-dialog")).toBeHidden();
   await openBrowser(page);

@@ -43,7 +43,7 @@ both are easy to undo by tidying up:
   reachable, one tap away, which is what `tests/shell.spec.js` holds it to,
   along with the toolbar at one row (≤ 47px) and both header rows together
   under 152px of a 760px phone, measured on the running page.
-- **The panel starts folded away** (`setUpInsight()` in `src/shell/insight.mjs`).
+- **The panel starts folded away** (`setUpInsight()` in `src/workbench/insight.mjs`).
   It is a fixed 11rem under an editor that has about 25 to give, so on a narrow
   screen it opens collapsed to its tab strip — where the Problems badge still
   carries the count, so it says whether it is worth the room before taking any.

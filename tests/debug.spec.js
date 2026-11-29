@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { addNamedFile, MAIN_CLASS, MAIN_FILE, open, setSource } from "./helpers.mjs";
-import { encodeFiles } from "../src/shell/share.mjs";
+import { encodeFiles } from "../src/share/share.mjs";
 
 // The debugger (docs/design/debugger.md): breakpoints in the editor, the
 // program stopped in the runtime worker, stepping, the stack and the
-// variables in the panel's Debugger tab - src/shell/debugger.mjs,
+// variables in the panel's Debugger tab - src/workbench/debugger.mjs,
 // src/runtime/debug.mjs, src/editor/instrument.mjs.
 
 const stopped = (page) => expect(page.locator("html")).toHaveAttribute("data-debugger", "stopped", { timeout: 30000 });

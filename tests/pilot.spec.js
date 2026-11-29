@@ -1,7 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { test, expect } from "@playwright/test";
 
-// The AI Pilot (src/shell/pilot.mjs, src/shell/pilot-agent.mjs), on its own
+// The AI Pilot (src/pilot/pilot.mjs, src/pilot/pilot-agent.mjs), on its own
 // page pilot/index.html: Claude operates the running app while the reader
 // watches. No test talks to a model - api.anthropic.com is answered here with
 // the events the Messages API streams, as in tests/ai.spec.js - so what is
@@ -209,7 +209,7 @@ test("an argument a tool does not take is refused, and nothing is typed or press
 });
 
 test("a screen too large for one answer is fitted: whole JSON, its actions and messages kept", async () => {
-  const { fitSnapshot } = await import("../src/shell/pilot-agent.mjs");
+  const { fitSnapshot } = await import("../src/pilot/pilot-agent.mjs");
   const snapshot = {
     snapshotVersion: 1,
     fields: [{ id: "f1", value: "x".repeat(120000), editable: true }, { id: "f2", path: "/NAME", value: "", editable: true }],
@@ -650,7 +650,7 @@ test("the vendored agent client is mcp-server's, unchanged", () => {
 });
 
 // On this page a link's code runs beside the key the reader types, so it is
-// opened only once they said so (src/shell/linked-code.mjs), and a gist -
+// opened only once they said so (src/workbench/linked-code.mjs), and a gist -
 // anybody's - not at all.
 async function fragmentFor(page, files) {
   return page.evaluate(async (list) => {

@@ -17,7 +17,7 @@
 // by reading the source rather than by importing them on both sides.
 
 // ------------------------------------------------- the runtime worker
-// src/shell/runtime-client.mjs <-> src/runtime/worker.mjs (+ loaded.mjs,
+// src/workbench/runtime-client.mjs <-> src/runtime/worker.mjs (+ loaded.mjs,
 // debug.mjs). Requests are RPC: {id, op, args} in, {id, ok, value | error}
 // out. The worker also says, unasked, that it has arrived and that it is up;
 // the debugger's commands go beside the queue as {debug: true, id, cmd, args}.
@@ -54,7 +54,7 @@ export const REGISTRY_OPS = /** @type {const} */ ([
 export const REGISTRY_EVENTS = /** @type {const} */ (["corpus", "failed", "progress"]);
 
 // ---------------------------------------------------- the app frame
-// src/shell/frame-link.mjs <-> src/shell/frontend-bridge.js. The page posts
+// src/workbench/frame-link.mjs <-> src/shell/frontend-bridge.js. The page posts
 // with `z2ui5Frame: 1`; the frame reports with the document it is (`doc`).
 
 /** What the page sends the frame. */
@@ -67,7 +67,7 @@ export const FRAME_TO_PAGE = /** @type {const} */ (["roundtrip", "drop", "state"
 export const FRAME_CALLS = /** @type {const} */ (["roundtrip", "frontend", "fill", "carry", "restart", "state", "pick"]);
 
 // ------------------------------------------------- an embedding page
-// src/shell/embed.mjs <-> a documentation page (src/embed/abap2ui5-embed.js).
+// src/share/embed.mjs <-> a documentation page (src/embed/abap2ui5-embed.js).
 // A contract with abap2UI5/docs: a name here is not renamed, only added.
 
 /** What an embedded playground tells the page around it. */

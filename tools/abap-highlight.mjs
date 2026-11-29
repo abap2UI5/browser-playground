@@ -7,7 +7,7 @@
 // is not one of them.
 // This one runs here instead: it takes the class as it stands in its
 // repository and returns the HTML for it, already escaped, with the same token
-// classes the bottom panel's own highlighter emits (src/shell/highlight.mjs).
+// classes the bottom panel's own highlighter emits (src/workbench/highlight.mjs).
 // One palette for both, defined once in the stylesheets.
 //
 // It is a SCANNER, not a parser. Five things are worth a colour in a class a

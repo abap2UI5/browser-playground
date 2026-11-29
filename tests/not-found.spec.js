@@ -104,7 +104,7 @@ test("a three-letter word is not the start of every title that begins with it", 
 
 // The appearance switch in the bar's menu: the one every abap2UI5 tool
 // carries (family.mjs) - as the system, light, dark - under the shared key,
-// written by the inline menu script (THEME_MENU in src/shell/theme-boot.mjs).
+// written by the inline menu script (THEME_MENU in src/family/theme-boot.mjs).
 test("the 404's appearance switch goes system, light, dark and back, under the shared key", async ({ page }) => {
   await page.emulateMedia({ colorScheme: "light" });
   await page.goto(nearMiss().missed);

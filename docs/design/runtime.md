@@ -1,6 +1,6 @@
 # The runtime: how a roundtrip reaches the framework
 
-> Design notes, moved out of `AGENTS.md`. Read this before touching `src/runtime/`, `src/shell/frontend-bridge.js`, `src/shell/runtime-client.mjs`, `src/shell/frame-link.mjs` or the frames' half in `agent-hooks.mjs`.
+> Design notes, moved out of `AGENTS.md`. Read this before touching `src/runtime/`, `src/shell/frontend-bridge.js`, `src/workbench/runtime-client.mjs`, `src/workbench/frame-link.mjs` or the frames' half in `agent-hooks.mjs`.
 > The rules in short, and every other area, are in [AGENTS.md](../../AGENTS.md).
 
 ## How the pieces meet at run time
@@ -26,7 +26,7 @@ message (`call`, below; see [ai-pilot.md](ai-pilot.md)). `frontend-bridge.js` re
 request (comparing origin and pathname
 only — the run counter lives in the query) and posts the body to the parent
 page, which hands it to the transpiled handler — running in a **dedicated
-worker** the page started (`src/shell/runtime-client.mjs`,
+worker** the page started (`src/workbench/runtime-client.mjs`,
 `src/runtime/worker.mjs`), so the framework's evaluation and every roundtrip
 happen off the thread the editor paints on. It also makes the frame decline the focus while the
 shell has a dialog open: UI5 focuses a control as a render settles, and
@@ -79,7 +79,7 @@ quarter of a second of every boot.
 The page and an app frame never reach into each other: no
 `window.parent.…`, no `contentWindow.…` read - the global the bridge once
 read off the page (`window.__z2ui5Playground`) is gone, and
-`tests/isolation.spec.js` holds that. `src/shell/frame-link.mjs` is the
+`tests/isolation.spec.js` holds that. `src/workbench/frame-link.mjs` is the
 page's half (`linkOf(frame)` with `.call( )`, `.up( )`, `.state`;
 `frameApi( )` for the AI rooms; `serveFrames( )`, `tellFrames( )`,
 `onFrameMessage( )`; `navigate( )`, a `location.replace( )`, which a page

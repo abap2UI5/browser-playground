@@ -1,9 +1,9 @@
 // The header's speeds and the prices the usage line counts with
-// (src/shell/ai-speeds.mjs): a model offered in the select without a price
+// (src/ai/ai-speeds.mjs): a model offered in the select without a price
 // showed tokens and no dollars, and nothing said why.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_SPEED, PRICES, PRICES_AS_OF, SPEEDS } from "../../src/shell/ai-speeds.mjs";
+import { DEFAULT_SPEED, PRICES, PRICES_AS_OF, SPEEDS } from "../../src/ai/ai-speeds.mjs";
 
 test("every model the header offers has a price, and the default is one of the speeds", () => {
   assert.ok(SPEEDS[DEFAULT_SPEED]);

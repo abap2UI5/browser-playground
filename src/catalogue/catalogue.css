@@ -86,7 +86,7 @@
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
   /* The syntax colours the per-sample pages print ABAP in - the same scheme
    * the playground's bottom panel uses for XML and JSON (src/shell/shell.css,
-   * src/shell/highlight.mjs): names in red, literals in green, numbers in
+   * src/workbench/highlight.mjs): names in red, literals in green, numbers in
    * purple. Here they are written into the markup at build time, because
    * those pages carry no highlighter - the only scripts on them are the theme
    * read, the bar's menu and its switch, the site memory and the loader behind
@@ -294,7 +294,7 @@ a:hover { text-decoration: none; }
 .menu-repos a { padding: 4px 10px; }
 @media (max-width: 420px) { .menu-repos { columns: 1; } }
 /* The appearance switch's glyph and word are written by the menu script
- * (THEME_MENU in src/shell/theme-boot.mjs): three states, as in every
+ * (THEME_MENU in src/family/theme-boot.mjs): three states, as in every
  * abap2UI5 tool. */
 
 /* The way out of this site, at the end of the bar the playground's own ends
@@ -582,7 +582,7 @@ html { scroll-padding-top: 62px; }
 }
 .badge.needs { background: var(--warn-bg); border-color: transparent; color: var(--warn); }
 /* "(A)" and "(C)" off the end of a title, as the words they stand for
-   (src/shell/sample-marks.mjs) - the long reading is the tooltip, which is
+   (src/family/sample-marks.mjs) - the long reading is the tooltip, which is
    why a card lifts this badge above its link like the one above. */
 .badge.mark { border-style: dashed; cursor: help; }
 

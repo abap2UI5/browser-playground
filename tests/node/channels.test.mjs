@@ -67,12 +67,12 @@ const within = (actual, allowed, what) => {
 test("the runtime worker answers exactly RUNTIME_OPS, and the page asks for nothing else", () => {
   const worker = code("src/runtime/worker.mjs");
   same(tableKeys(worker, "const OPS"), RUNTIME_OPS, "OPS in worker.mjs");
-  within(called(code("src/shell/runtime-client.mjs")), RUNTIME_OPS, "call( ) in runtime-client.mjs");
+  within(called(code("src/workbench/runtime-client.mjs")), RUNTIME_OPS, "call( ) in runtime-client.mjs");
 });
 
 test("the runtime worker's events are sent by the worker and handled by the page", () => {
   same(sent(code("src/runtime/worker.mjs", "src/runtime/loaded.mjs", "src/runtime/debug.mjs")), RUNTIME_EVENTS, "sent by the worker");
-  const client = handled(code("src/shell/runtime-client.mjs"));
+  const client = handled(code("src/workbench/runtime-client.mjs"));
   for (const name of RUNTIME_EVENTS) assert.ok(client.has(name), `runtime-client.mjs handles "${name}"`);
 });
 
@@ -89,19 +89,19 @@ test("the registry worker's events are sent by the worker and handled by the pag
 
 test("the app frame and the page agree on every message and every call", () => {
   const bridge = code("src/shell/frontend-bridge.js");
-  const page = code("src/shell/frame-link.mjs", "src/shell/run.mjs", "src/shell/embed.mjs", "src/shell/view-sheet.mjs");
+  const page = code("src/workbench/frame-link.mjs", "src/workbench/run.mjs", "src/share/embed.mjs", "src/workbench/view-sheet.mjs");
   same(sent(bridge), FRAME_TO_PAGE, "sent by frontend-bridge.js");
   same(handled(bridge), PAGE_TO_FRAME, "handled by frontend-bridge.js");
-  const pageSends = sent(code("src/shell/frame-link.mjs", "src/shell/run.mjs"));
+  const pageSends = sent(code("src/workbench/frame-link.mjs", "src/workbench/run.mjs"));
   same(pageSends, PAGE_TO_FRAME, "sent by the page to the frame");
   const pageHears = handled(page);
   for (const name of FRAME_TO_PAGE) assert.ok(pageHears.has(name), `the page handles "${name}"`);
   same(tableKeys(bridge, "var CALLS"), FRAME_CALLS, "CALLS in frontend-bridge.js");
-  within(called(code("src/shell/frame-link.mjs", "src/shell/run.mjs", "src/shell/view-sheet.mjs"), "call|quietly|link\\.call|d\\.call"), FRAME_CALLS, "calls to the frame");
+  within(called(code("src/workbench/frame-link.mjs", "src/workbench/run.mjs", "src/workbench/view-sheet.mjs"), "call|quietly|link\\.call|d\\.call"), FRAME_CALLS, "calls to the frame");
 });
 
 test("an embedded playground sends EMBED_OUT and hears EMBED_IN, and the loader sends nothing else", () => {
-  const embed = code("src/shell/embed.mjs");
+  const embed = code("src/share/embed.mjs");
   same(sent(embed), EMBED_OUT, "sent by embed.mjs");
   const loader = code("src/embed/abap2ui5-embed.js");
   same(sent(loader), EMBED_IN, "sent by abap2ui5-embed.js");

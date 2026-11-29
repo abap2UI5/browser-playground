@@ -1,9 +1,9 @@
-// handoverMarkdown( ) (src/shell/handover.mjs): the record the AI App
+// handoverMarkdown( ) (src/ai/handover.mjs): the record the AI App
 // Builder's download carries beside the class - asked for, checked, tried,
 // left to connect, and what "checked" does not mean.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { handoverMarkdown } from "../../src/shell/handover.mjs";
+import { handoverMarkdown } from "../../src/ai/handover.mjs";
 
 const base = {
   app: "ZCL_ORDERS",

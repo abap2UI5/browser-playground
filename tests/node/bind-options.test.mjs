@@ -1,9 +1,9 @@
-// src/shell/bind-options.mjs: what the View tab's Properties sheet offers to
+// src/workbench/bind-options.mjs: what the View tab's Properties sheet offers to
 // bind a property to, the ABAP it writes, and the arm a new event gets in
 // main( ) - steps 3 and 4 of the visual builder.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bindingAbap, clientOf, EVENT_NAME, eventAbap, publicAttributes, withEventArm } from "../../src/shell/bind-options.mjs";
+import { bindingAbap, clientOf, EVENT_NAME, eventAbap, publicAttributes, withEventArm } from "../../src/workbench/bind-options.mjs";
 
 const APP = `CLASS zcl_app DEFINITION PUBLIC.
   PUBLIC SECTION.
@@ -72,7 +72,7 @@ test("a new event's arm goes before the dispatching IF's own ENDIF, past a neste
 });
 
 test("an attribute is offered for a property whose type it fits", async () => {
-  const { bindsTo } = await import("../../src/shell/bind-options.mjs");
+  const { bindsTo } = await import("../../src/workbench/bind-options.mjs");
   const [name, rows, flag, total] = publicAttributes(APP);
   // A table never binds to a property.
   assert.equal(bindsTo("string", rows), false);

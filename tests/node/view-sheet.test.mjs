@@ -1,10 +1,10 @@
-// The Properties sheet's pure parts (src/shell/view-sheet.mjs): the mark a
+// The Properties sheet's pure parts (src/workbench/view-sheet.mjs): the mark a
 // value gets - the layout editor's inspector's four, Aa @ # ƒx - and the
 // Children section's reading of a control's aggregations.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { installDom } from "./dom.mjs";
-import { childrenOf, KIND_HINT, valueKind } from "../../src/shell/view-sheet.mjs";
+import { childrenOf, KIND_HINT, valueKind } from "../../src/workbench/view-sheet.mjs";
 
 installDom();
 

@@ -11,7 +11,7 @@
 // Wired before the runtime is awaited and outside boot()'s try/catch: it has
 // to open on a page whose startup failed - that is when somebody wants the
 // link to the issue tracker at its foot.
-import { HELP, KEYS, TOOLS } from "./family.mjs";
+import { HELP, KEYS, TOOLS } from "../family/family.mjs";
 import { closeOnBackdrop } from "./ui.mjs";
 
 /** @typedef {"playground" | "ai" | "pilot"} HelpTool */
@@ -35,7 +35,7 @@ export function openHelp() {
   if (keysWritten) return;
   keysWritten = true;
   const table = dialog.querySelector(".help-keys");
-  import("./help-keys.mjs").then(
+  import("../family/help-keys.mjs").then(
     (m) => table && m.writeKeys(/** @type {HTMLTableElement} */ (table), shown),
     () => { keysWritten = false; },
   );

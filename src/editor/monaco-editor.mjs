@@ -188,7 +188,7 @@ export function createEditor(container, files, options = {}) {
     renderWhitespace: "selection",
     theme: options.dark ? THEME_DARK : THEME_LIGHT,
     // The debugger's breakpoints sit in the glyph margin, and only the
-    // playground's own page has a debugger (src/shell/debug.mjs).
+    // playground's own page has a debugger (src/workbench/debug.mjs).
     glyphMargin: options.glyphMargin === true,
     folding: true,
     showFoldingControls: "mouseover",
@@ -259,7 +259,7 @@ export function setEditorReadOnly(readOnly) {
 
 // Read-only for good: an embedded example whose page asked for it
 // (`data-readonly` on the loader's element, `?readonly=1` on the playground -
-// src/shell/embed.mjs). A floor under setEditorReadOnly( ) above rather than a
+// src/share/embed.mjs). A floor under setEditorReadOnly( ) above rather than a
 // call of it, because the View tab's edit mode hands typing back when it
 // closes, and must not hand back what the embedding page took away.
 //
@@ -711,7 +711,7 @@ function closeUndoSteps() {
 
 // ---------------------------------------------------------------- compare
 
-// Compare with the original (src/shell/original.mjs): Monaco's own diff
+// Compare with the original (src/workbench/original.mjs): Monaco's own diff
 // editor, read-only, the text as it was opened on the left and the open
 // model on the right - the live one, so the markers are there too.
 //
@@ -792,7 +792,7 @@ export function closeDiff() {
 
 // ---------------------------------------------------------------- debugger
 //
-// What the debugger (src/shell/debugger.mjs) shows in the editor: the
+// What the debugger (src/workbench/debugger.mjs) shows in the editor: the
 // breakpoints in the glyph margin, the line the program stopped at, and the
 // value under the mouse while it is stopped. The shell decides; this only
 // draws, on the models, so a mark survives switching files and moves with

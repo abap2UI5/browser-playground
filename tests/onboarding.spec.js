@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { getSource, MAIN_FILE, openFiles, pickSample, setSource } from "./helpers.mjs";
 
-// Guided first steps (src/shell/guides.mjs): the hint strip a first visit
+// Guided first steps (src/workbench/guides.mjs): the hint strip a first visit
 // gets over the editor, and the lesson bar while the app is one of
 // abap2UI5/samples' "Start here".
 //

@@ -280,7 +280,7 @@ const TABLE_TYPES = {
  * write_table's input as the two files "+ table" writes - the definition by
  * tableXml( ) above, the rows as JSON - or the one thing wrong with
  * it, said so the model can correct it - the AI App Builder's write_table
- * (src/shell/ai-agent.mjs). Pure, for tests/node.
+ * (src/ai/ai-agent.mjs). Pure, for tests/node.
  */
 const whole = (v) => {
   const n = typeof v === "number" ? v : typeof v === "string" && /^\s*\d+\s*$/.test(v) ? Number(v) : NaN;

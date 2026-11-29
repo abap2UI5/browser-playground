@@ -1,0 +1,20 @@
+{
+  "name": "@abap2ui5/site-kit",
+  "version": "0.1.0",
+  "description": "What the abap2UI5 browser tools agree on: the tool list, the keys, the appearance switch, the search matcher, the help's key table and the command palette.",
+  "type": "module",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/abap2UI5/browser-playground", "directory": "src/family" },
+  "files": ["*.mjs", "README.md"],
+  "exports": {
+    "./family": "./family.mjs",
+    "./tool-switch": "./tool-switch.mjs",
+    "./theme-boot": "./theme-boot.mjs",
+    "./help-keys": "./help-keys.mjs",
+    "./palette": "./palette.mjs",
+    "./search-engine": "./search-engine.mjs",
+    "./search-terms": "./search-terms.mjs",
+    "./sample-marks": "./sample-marks.mjs"
+  },
+  "sideEffects": false
+}

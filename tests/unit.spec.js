@@ -4,7 +4,7 @@ import { addNamedFile, control, getSource, MAIN_CLASS, MAIN_FILE, open, openFile
 
 // ABAP Unit in the browser: the local test classes in a class's test include,
 // run by Run before the app starts - see runUnitTests( ) in
-// src/runtime/index.mjs and the Tests tab in src/shell/insight.mjs.
+// src/runtime/index.mjs and the Tests tab in src/workbench/insight.mjs.
 //
 // The app and its tests are a fixture of this file rather than a sample in the
 // menu. They used to be one, back when the playground wrote its own samples;

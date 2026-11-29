@@ -570,7 +570,7 @@ test("the panel colours the XML and the JSON it shows", async ({ page }) => {
   await expect(xml).toContainText("<mvc:View", { timeout: 30000 });
 
   // An element name, an attribute name and a value are three different things
-  // and the panel says which is which - see src/shell/highlight.mjs.
+  // and the panel says which is which - see src/workbench/highlight.mjs.
   await expect(xml.locator("span.code-tag").first()).toHaveText("mvc:View");
   expect(await xml.locator("span.code-attr").count()).toBeGreaterThan(3);
   await expect(xml.locator("span.code-value").filter({ hasText: "Hello World" }).first()).toBeVisible();

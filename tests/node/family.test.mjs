@@ -1,4 +1,4 @@
-// What the four abap2UI5 tools agree on (src/shell/family.mjs): pure data,
+// What the four abap2UI5 tools agree on (src/family/family.mjs): pure data,
 // carried byte for byte by abap2UI5/browser-layout-editor as src/family.js -
 // so the shapes the two read are held here, and the copy there by its own
 // test/family.test.mjs.
@@ -16,9 +16,9 @@ import {
   THEME_KEYS_BEFORE,
   toolUrl,
   TOOLS,
-} from "../../src/shell/family.mjs";
-import { TARGETS } from "../../src/shell/target-system.mjs";
-import { sectionOfType } from "../../src/shell/view-sheet.mjs";
+} from "../../src/family/family.mjs";
+import { TARGETS } from "../../src/ai/target-system.mjs";
+import { sectionOfType } from "../../src/workbench/view-sheet.mjs";
 
 test("the four tools, in the menu's order, each with an address", () => {
   assert.deepEqual(TOOLS.map((t) => t.id), ["playground", "layout", "ai", "pilot"]);

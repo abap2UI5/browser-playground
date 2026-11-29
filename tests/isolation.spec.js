@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { MAIN_CLASS, open, setSource } from "./helpers.mjs";
 
 // The app frame and the page around it speak only in messages
-// (src/shell/frame-link.mjs, src/shell/frontend-bridge.js), and on the AI
+// (src/workbench/frame-link.mjs, src/shell/frontend-bridge.js), and on the AI
 // Studio's and the AI Agent's pages the frame is on an opaque origin: an
 // app's own script - a view's core:HTML, anything the app loads - cannot
 // reach the page that holds the reader's API key. What such a script can do

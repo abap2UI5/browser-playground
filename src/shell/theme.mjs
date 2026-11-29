@@ -22,7 +22,7 @@
 // documentation page follows that page's reader's system, the same as it
 // never restores a draft or a checker setting.
 import { readStored, removeStored, writeStored } from "./storage.mjs";
-import { THEME_KEY, appearanceTitle, APPEARANCE_GLYPH, nextAppearance } from "./family.mjs";
+import { THEME_KEY, appearanceTitle, APPEARANCE_GLYPH, nextAppearance } from "../family/family.mjs";
 
 const media = window.matchMedia("(prefers-color-scheme: dark)");
 const listeners = new Set();

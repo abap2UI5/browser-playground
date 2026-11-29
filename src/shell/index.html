@@ -81,7 +81,7 @@
 <!-- The ABAP runtime, started before anything else on this page.
 
      The transpiled framework runs in a dedicated worker (src/runtime/
-     worker.mjs, src/shell/runtime-client.mjs), and so does the abaplint
+     worker.mjs, src/workbench/runtime-client.mjs), and so does the abaplint
      registry (src/editor/registry-worker.mjs, src/editor/registry.mjs). Both
      are started here, in an inline script at the top of the document, rather
      than from the shell bundle that will use them. Left to the bundle, nothing would ask for the
@@ -188,7 +188,7 @@
      again through storage.mjs; this repeats the read only so the bar does
      not paint light and turn dark once the bundle has been evaluated. Not
      when embedded, where theme.mjs never restores it either. Written in by
-     tools/build-site.mjs from src/shell/theme-boot.mjs, the one copy the
+     tools/build-site.mjs from src/family/theme-boot.mjs, the one copy the
      catalogue and every sample page carry as well. -->
 <!-- __THEME_BOOT__ -->
 
@@ -218,7 +218,7 @@
 <div class="toolbar" role="region" aria-label="Workbench">
   <!-- ONE ROW, as the AI App Builder's and the AI Agent's bars: the mark and
        "abap2UI5" go home, the tool's name in the accent is the menu of the
-       four abap2UI5 tools (src/shell/tool-switch.mjs), and the workbench
+       four abap2UI5 tools (src/family/tool-switch.mjs), and the workbench
        follows on the same row. The project's bar that stood above it - the
        search box, the two marks and the menu - is gone: the tools are reached
        from the tool's name, the rest of abap2UI5 from the brand. -->
@@ -245,7 +245,7 @@
   <!-- Run, pressed for you. A switch rather than a button, because it has a
        state somebody has to be able to read off the bar: on, it takes Run's
        accent and Run itself goes inactive, which is the whole of what it
-       says. Wired in src/shell/autorun.mjs, which also keeps aria-checked and
+       says. Wired in src/workbench/autorun.mjs, which also keeps aria-checked and
        both titles in step. -->
   <button id="autorun" class="toggle" type="button" role="switch" aria-checked="false" disabled data-overflow
           title="Autorun: run every change as it is typed" aria-label="Autorun: run every change as it is typed">
@@ -253,7 +253,7 @@
   </button>
 
   <!-- The abap2UI5 linter's UI5 floor, the `ui5` of the abap2UI5 lint tab -
-       one setting with two faces (src/shell/ui5-floor.mjs fills it). -->
+       one setting with two faces (src/workbench/ui5-floor.mjs fills it). -->
   <label class="ui5-floor" data-overflow="menu" title="The UI5 release the linter checks the view against - the app runs on the newest">
     <span class="icon-glyph">UI5 check</span><span class="menu-word">UI5 check</span>
     <select id="ui5-floor" disabled aria-label="UI5 check"><option>1.71</option></select>
@@ -261,7 +261,7 @@
 
   <!-- The reader's SAP system, abaplint's release - the Config tab's
        setting, the same select the AI App Builder's and the layout editor's
-       bars carry (src/shell/release-select.mjs, family.mjs RELEASES). -->
+       bars carry (src/workbench/release-select.mjs, family.mjs RELEASES). -->
   <label class="ui5-floor abap-release" data-overflow="menu" title="Your SAP system: the ABAP release the syntax check holds the code to">
     <span class="menu-word">ABAP release</span>
     <select id="abap-release" class="release-select" disabled aria-label="ABAP release"><option>ABAP 7.50+ / S/4HANA</option></select>
@@ -281,7 +281,7 @@
   <a id="back-link" class="source-link" data-overflow hidden title="Back to the sample catalog, with the search you came from">Back to the catalog</a>
   <a id="source-link" class="source-link" data-overflow="menu" target="_blank" rel="noopener" aria-disabled="true"
      title="No source to open - only a sample or a file opened from GitHub has a page there">Source</a>
-  <!-- Compare with the original and Reset to it (src/shell/original.mjs),
+  <!-- Compare with the original and Reset to it (src/workbench/original.mjs),
        beside Source, the other thing about where the code came from: live
        only over files that were opened from something and have moved since -
        their titles say which of the two is missing. -->
@@ -482,7 +482,7 @@
 
 <!-- Share: the link is in the clipboard before this opens; what it adds is
      the other ways out - an embed block, a markdown fence, a zip for
-     abapGit. Filled by src/shell/share-dialog.mjs on every open. -->
+     abapGit. Filled by src/share/share-dialog.mjs on every open. -->
 <dialog id="share-dialog" class="about share" aria-labelledby="share-title">
   <form method="dialog" class="about-head">
     <h2 id="share-title">Share</h2>
@@ -491,7 +491,7 @@
   <div class="about-body" id="share-body"></div>
 </dialog>
 
-<!-- Compare with the original (src/shell/compare-dialog.mjs): Monaco's diff
+<!-- Compare with the original (src/workbench/compare-dialog.mjs): Monaco's diff
      editor over one changed file at a time, and Reset beside it. -->
 <dialog id="compare-dialog" class="about compare" aria-labelledby="compare-title">
   <form method="dialog" class="about-head">
@@ -506,7 +506,7 @@
   <div id="compare-diff" class="compare-diff"></div>
 </dialog>
 
-<!-- Code a link carries, on the AI Pilot's page (src/shell/linked-code.mjs):
+<!-- Code a link carries, on the AI Pilot's page (src/workbench/linked-code.mjs):
      its app runs in a frame kept apart from this page and its ABAP in a
      worker that holds no storage, but the app is what the model reads and
      acts on - so it is only opened once the reader said so. -->
@@ -529,7 +529,7 @@
 
 <!-- The examples browser: the built-in samples plus everything the sample
      catalogue holds, read from this site's own samples/apps.json when this
-     opens - see src/shell/examples.mjs. It is a big modal on purpose: the
+     opens - see src/workbench/examples.mjs. It is a big modal on purpose: the
      catalogue is 770-odd samples and a 44rem column of one-line rows was a
      keyhole onto it. Over the editor rather than beside it, so the page it
      covers is out of the way while somebody is looking for something.
@@ -546,7 +546,7 @@
   <div class="examples-main">
     <!-- Everything that narrows the list, down the side: the boxes that pick
          a repository, the boxes that narrow to what runs, and the three
-         facets the index carries the facts for. src/shell/examples.mjs reads
+         facets the index carries the facts for. src/workbench/examples.mjs reads
          the boxes by data-filter and the facets by id, and keeps all of them
          between visits. -->
     <aside class="examples-side">
@@ -616,7 +616,7 @@
 
 <main class="panes" id="panes" aria-label="Editor and app">
   <h1 class="visually-hidden">abap2UI5 Playground</h1>
-  <!-- The AI Studio's own bar (src/shell/chat.mjs, "AI Studio" in
+  <!-- The AI Studio's own bar (src/ai/chat.mjs, "AI Studio" in
        shell.css). The studio is its own page, ai/index.html, which the build
        writes from this one: there the site's bar and the workbench toolbar
        step aside and this bar says what the stage beside the chat shows.
@@ -648,7 +648,7 @@
     <button type="button" id="studio-fullscreen" class="studio-icon" title="Full screen" aria-label="Full screen">⛶</button>
     <button type="button" id="studio-theme" class="studio-icon theme-switch" aria-label="Appearance" title="Appearance: as the system - click for light" data-theme-switch>◐</button>
   </header>
-  <!-- The AI Pilot's own bar (src/shell/pilot.mjs, "AI Pilot" in shell.css):
+  <!-- The AI Pilot's own bar (src/pilot/pilot.mjs, "AI Pilot" in shell.css):
        the page pilot/index.html, written by the build from this one, where
        Claude operates the running app and the reader steers in the chat.
        Hidden everywhere else. -->
@@ -682,7 +682,7 @@
   </nav>
 
   <section class="pane pane-left" id="pane-left" role="tabpanel" aria-labelledby="tab-left">
-    <!-- The role arrives with the first file (src/shell/files-ui.mjs): a tablist
+    <!-- The role arrives with the first file (src/workbench/files-ui.mjs): a tablist
          with no tab in it is a role a screen reader cannot make sense of. -->
     <div class="files" id="files" aria-label="Open files" hidden></div>
     <div id="editor" class="editor"></div>
@@ -715,7 +715,7 @@
           </button>
           <button type="button" data-insight="state" class="insight-tab is-secondary" role="tab"
                   aria-selected="false" aria-controls="insight-body">State</button>
-          <!-- The debugger (src/shell/debug.mjs): shown by main.mjs on the
+          <!-- The debugger (src/workbench/debug.mjs): shown by main.mjs on the
                playground's own page only. -->
           <button type="button" data-insight="debug" class="insight-tab" role="tab" hidden
                   aria-selected="false" aria-controls="insight-body">
@@ -751,7 +751,7 @@
       </div>
       <div class="insight-body" id="insight-body" role="tabpanel"></div>
     </div>
-    <!-- The chat, beside the code while the AI switch is on (src/shell/chat.mjs;
+    <!-- The chat, beside the code while the AI switch is on (src/ai/chat.mjs;
          the layout per width is in shell.css). The key form shows until a key
          is stored. -->
     <div class="chat" id="chat" hidden>
@@ -759,7 +759,7 @@
         <h2 class="chat-title">Build with AI</h2>
         <span class="chat-usage" id="chat-usage"></span>
         <span class="spacer"></span>
-        <!-- Its options are written by chat-ui.mjs from src/shell/ai-speeds.mjs. -->
+        <!-- Its options are written by chat-ui.mjs from src/ai/ai-speeds.mjs. -->
         <select id="chat-speed" class="chat-speed" aria-label="Model and how long it thinks"
                 title="Fast answers soonest; Thorough thinks longest. Applies from the next message."></select>
         <!-- The reader's SAP system, Download for abapGit and Open in are in
@@ -777,7 +777,7 @@
             <option value="openai">OpenAI-compatible</option>
           </select>
         </div>
-        <!-- Base URL and model, for an OpenAI-compatible server (src/shell/llm-provider.mjs);
+        <!-- Base URL and model, for an OpenAI-compatible server (src/ai/llm-provider.mjs);
              remembered between visits, unlike the key. -->
         <div class="chat-key-openai" id="chat-openai" hidden>
           <label for="chat-base-url">Base URL</label>
@@ -798,7 +798,7 @@
           <button type="button" id="chat-key-remove" class="ghost" hidden>Remove</button>
         </div>
         <!-- Where the key goes, whenever that is not the provider's own default
-             (src/shell/llm-form.mjs) - the base URL is remembered, and a stored
+             (src/ai/llm-form.mjs) - the base URL is remembered, and a stored
              one may not be the reader's. -->
         <p class="chat-key-note chat-key-target" id="chat-key-target" role="status" hidden></p>
         <div id="chat-workspace">
@@ -820,7 +820,7 @@
       </form>
       <div class="chat-log" id="chat-log" role="log" aria-live="polite" aria-label="Conversation"></div>
       <form class="chat-compose" id="chat-compose">
-        <!-- The files going with the next message (src/shell/attach-ui.mjs). -->
+        <!-- The files going with the next message (src/ai/attach-ui.mjs). -->
         <div class="chat-files" id="chat-files" aria-label="Files for the next message" hidden></div>
         <button type="button" id="chat-attach" class="chat-attach"
                 title="Add files - a specification (PDF, Word), a screenshot, an Excel sheet with data" aria-label="Add files">📎</button>
@@ -844,7 +844,7 @@
       <span class="studio-dots"><i></i><i></i><i></i></span>
       <span class="studio-url" id="studio-url">your app</span>
     </div>
-    <!-- The AI Pilot's apps, one tab each (src/shell/pilot.mjs); hidden
+    <!-- The AI Pilot's apps, one tab each (src/pilot/pilot.mjs); hidden
          everywhere else. -->
     <div class="pilot-tabs" id="pilot-tabs" role="tablist" aria-label="Open apps" hidden></div>
     <div class="app-frame">
@@ -864,12 +864,12 @@
         <p class="app-placeholder-help">New here? <button type="button" class="link-button" id="about-from-placeholder">What this is, how it works and where it stops</button> — or press <kbd>?</kbd> any time.</p>
       </div>
       <!-- What the AI Pilot is doing in the app right now, over the app
-           (src/shell/pilot.mjs) - typing a value, pressing a button. -->
+           (src/pilot/pilot.mjs) - typing a value, pressing a button. -->
       <div class="pilot-hud" id="pilot-hud" aria-hidden="true" hidden></div>
       <!-- Over an app that is not the code on screen any more: a Run that
            stopped (abaplint's errors, a class the transpiler refused, an app
            that would not start) leaves the last one running, and this says
-           so while the frame is dimmed (src/shell/run-status.mjs). A label,
+           so while the frame is dimmed (src/workbench/run-status.mjs). A label,
            not a cover - the old app stays usable underneath it. -->
       <p class="app-stale" id="app-stale" role="status" hidden></p>
       <iframe id="app" title="the running app" src="about:blank"></iframe>
@@ -877,7 +877,7 @@
   </section>
 
   <!-- The AI Pilot's screen panel: the agent snapshot of the app on screen,
-       which is all Claude knows of it (src/shell/pilot.mjs). -->
+       which is all Claude knows of it (src/pilot/pilot.mjs). -->
   <section class="pilot-sees" id="pilot-sees-panel" aria-label="What Claude sees" hidden>
     <div class="pilot-sees-head">
       <h2>What Claude sees</h2>
@@ -886,7 +886,7 @@
     <pre class="pilot-sees-body" id="pilot-sees-body" tabindex="0"></pre>
   </section>
 
-  <!-- The AI Pilot's chat (src/shell/pilot.mjs). -->
+  <!-- The AI Pilot's chat (src/pilot/pilot.mjs). -->
   <aside class="pilot" id="pilot" aria-label="AI Agent chat" hidden>
     <div class="pilot-head">
       <h2 class="pilot-title">Co-pilot</h2>
@@ -905,7 +905,7 @@
           <option value="openai">OpenAI-compatible</option>
         </select>
       </div>
-      <!-- Base URL and model, for an OpenAI-compatible server (src/shell/llm-provider.mjs);
+      <!-- Base URL and model, for an OpenAI-compatible server (src/ai/llm-provider.mjs);
            remembered between visits, unlike the key. -->
       <div class="pilot-key-openai" id="pilot-openai" hidden>
         <label for="pilot-base-url">Base URL</label>
@@ -926,7 +926,7 @@
         <button type="button" id="pilot-key-remove" class="ghost" hidden>Remove</button>
       </div>
       <!-- Where the key goes, whenever that is not the provider's own default
-           (src/shell/llm-form.mjs) - the base URL is remembered, and a stored
+           (src/ai/llm-form.mjs) - the base URL is remembered, and a stored
            one may not be the reader's. -->
       <p class="pilot-key-note pilot-key-target" id="pilot-key-target" role="status" hidden></p>
       <div id="pilot-workspace">
@@ -948,7 +948,7 @@
     </form>
     <div class="pilot-log" id="pilot-log" role="log" aria-live="polite" aria-label="Conversation"></div>
     <form class="pilot-compose" id="pilot-compose">
-      <!-- The files going with the next message (src/shell/attachments.mjs). -->
+      <!-- The files going with the next message (src/ai/attachments.mjs). -->
       <div class="pilot-files" id="pilot-files" aria-label="Files for the next message" hidden></div>
       <button type="button" id="pilot-attach" class="pilot-attach" title="Add files - PDF, Excel, Word, PowerPoint, images, text"
               aria-label="Add files">📎</button>

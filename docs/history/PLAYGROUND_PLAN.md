@@ -295,7 +295,7 @@ The goal: the technology demo becomes a playground somebody can link to.
   *Acceptance:* `tests/samples.spec.js` drives **every** sample: load it, run
   it, operate it and check the result computed in ABAP. The list is imported
   from the catalogue — a sample without a test is not possible.
-- [x] **P6.3 Share links.** `src/shell/share.mjs`: the source deflated and
+- [x] **P6.3 Share links.** `src/share/share.mjs`: the source deflated and
   base64url-encoded in the URL fragment (with a version prefix). Share copies
   the link to the clipboard and writes it into the address bar.
   *Acceptance:* a test — build a link, open it in a fresh browser context, and
@@ -371,7 +371,7 @@ The goal: the technology demo becomes a playground somebody can link to.
   Insight panel's **abaplint** and **abap2UI5 lint** tabs hold the live
   configuration as JSON, not as a wall of switches, so the default stays the
   short curated list and anyone who wants one of the other rules can add it and
-  see the effect immediately (`src/shell/insight.mjs`). The README documents it.
+  see the effect immediately (`src/workbench/insight.mjs`). The README documents it.
   Left here with its original reasoning visible, because the reasoning is why
   the feature has the shape it has.
 

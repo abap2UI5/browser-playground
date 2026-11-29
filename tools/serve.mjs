@@ -5,7 +5,7 @@
 // sets nothing beyond content types - and the one header Pages sends on
 // every file, `access-control-allow-origin: *` (checked 2026-10-17 on
 // documents, scripts and the frame's .properties). The AI pages' app frame
-// is on an opaque origin (src/shell/frame-link.mjs): its XHRs (UI5's message
+// is on an opaque origin (src/workbench/frame-link.mjs): its XHRs (UI5's message
 // bundles) and its fonts are cross-origin requests from "null", and work on
 // Pages because of that header. Without it here they would fail here alone.
 import http from "node:http";

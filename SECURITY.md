@@ -24,7 +24,7 @@ fix is deployed by merging it.
   backend, no SAP system, no account, and nothing a visitor types is sent
   anywhere. The site is static files on GitHub Pages.
 - **The code you write is yours and stays local.** A share link carries every
-  open file in the **URL fragment** (deflate-raw, `src/shell/share.mjs`), and a
+  open file in the **URL fragment** (deflate-raw, `src/share/share.mjs`), and a
   fragment is never sent to a server by the browser. Anyone you hand the link
   to can read it, which is the point of sharing — treat a share link as public.
 - **`?src=` has a host allow list, deliberately short.** The playground fetches
@@ -32,7 +32,7 @@ fix is deployed by merging it.
   it a small proxy for reading arbitrary URLs into a page on this origin. It
   accepts same-origin URLs and `https://raw.githubusercontent.com` or
   `https://gist.githubusercontent.com`, and refuses everything else by name
-  (`src/shell/deep-link.mjs`). Widening that list is a security decision, not a
+  (`src/share/deep-link.mjs`). Widening that list is a security decision, not a
   convenience one — a report that the check can be bypassed is very welcome.
 - **The app runs in a frame on the same origin.** It is not sandboxed away from
   the shell: the two exchange `postMessage` for height and embedding. Code a

@@ -13,9 +13,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { alignWithXml, commentIn, qnameOf, readViewChain, withoutComments } from "../../src/shell/chain-read.mjs";
+import { alignWithXml, commentIn, qnameOf, readViewChain, withoutComments } from "../../src/workbench/chain-read.mjs";
 import { abapLiteral, unwritable, writeChain } from "@abap2ui5/linter/chain-write";
-import { patchChain } from "../../src/shell/chain-patch.mjs";
+import { patchChain } from "../../src/workbench/chain-patch.mjs";
 import { installDom } from "./dom.mjs";
 
 installDom();

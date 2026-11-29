@@ -7,7 +7,7 @@
 > Design notes, moved out of `AGENTS.md`. Read this before touching `pilot.mjs`, `pilot-agent.mjs`, `ai-operator.mjs`, `frame-drive.mjs`, `attachments.mjs` or `src/vendor/agent/`.
 > The rules in short, and every other area, are in [AGENTS.md](../../AGENTS.md).
 
-## The AI Pilot — `src/shell/pilot.mjs`, `src/shell/pilot-agent.mjs`
+## The AI Pilot — `src/pilot/pilot.mjs`, `src/pilot/pilot-agent.mjs`
 
 **Claude operates the running app; the reader steers in the chat.** A page of
 its own, reached like the studio through the tool menu of every bar:
@@ -27,8 +27,8 @@ are hidden, never removed.
 
 What the room shares with the studio's chat on screen - the log and its rows,
 the key form, Send and Stop, the speed, the files for the next message and one
-submit - is `createChatRoom( )` in `src/shell/chat-ui.mjs`; the answers are
-drawn by `src/shell/markdown.mjs`. The Pilot no longer imports `chat.mjs`.
+submit - is `createChatRoom( )` in `src/ai/chat-ui.mjs`; the answers are
+drawn by `src/ai/markdown.mjs`. The Pilot no longer imports `chat.mjs`.
 Listening for a file dropped on the page stays with the room.
 
 **How the model reaches the app is the abap2UI5 agent protocol** - the agent
@@ -175,8 +175,8 @@ another tool), full screen, the appearance switch. Autorun is never restored on
 this page: a change to the files is an app opened beside, and a run would
 restart them all.
 
-**Files in the chat** (`src/shell/attachments.mjs`, in the Pilot's chunk and
-the studio's; on screen `src/shell/attach-ui.mjs`, shared with the studio):
+**Files in the chat** (`src/ai/attachments.mjs`, in the Pilot's chunk and
+the studio's; on screen `src/ai/attach-ui.mjs`, shared with the studio):
 📎, a drop or a paste adds up to five files of at most 10 MB (an image
 7.5 MB - the API's 10 MB is of the base64; an empty file none) to the next
 message, the PDFs and images of one message 20 MB together

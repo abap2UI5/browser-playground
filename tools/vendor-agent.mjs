@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * vendor-agent - copies the agent-snapshot code of abap2UI5/mcp-server into
- * the playground, where the AI Pilot (src/shell/pilot.mjs) runs it: the three
+ * the playground, where the AI Pilot (src/pilot/pilot.mjs) runs it: the three
  * pure modules behind that server's app_start / app_describe / app_act tools.
  *
  *   lib/viewxml.mjs   -> src/vendor/agent/viewxml.mjs

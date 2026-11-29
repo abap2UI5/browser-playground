@@ -1,6 +1,6 @@
 // The two bits of chrome every other module needs: the status line in the bar,
 // and the longer text that goes under it.
-import { announceStatus } from "./embed.mjs";
+import { announceStatus } from "../share/embed.mjs";
 
 const statusEl = () => document.getElementById("status");
 
@@ -15,8 +15,8 @@ export function setStatus(text, isError = false) {
   // screen (src/shell/index.html): the toolbar's status is 12px in a corner,
   // and during the boot the frame is where the visitor is looking.
   // ...and in the AI Studio's bar, which takes the toolbar's place while
-  // the studio is open (src/shell/chat.mjs).
-  // ...and in the AI Pilot's bar, for the same reason (src/shell/pilot.mjs).
+  // the studio is open (src/ai/chat.mjs).
+  // ...and in the AI Pilot's bar, for the same reason (src/pilot/pilot.mjs).
   for (const id of ["studio-status", "pilot-status"]) {
     const bar = document.getElementById(id);
     if (!bar) continue;

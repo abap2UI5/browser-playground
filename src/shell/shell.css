@@ -73,7 +73,7 @@
 
   --font-ui: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
   --font-mono: ui-monospace, SFMono-Regular, "SF Mono", "Cascadia Mono", Menlo, Consolas, "Liberation Mono", monospace;
-  /* The panel's syntax colours - see src/shell/highlight.mjs. Names in red,
+  /* The panel's syntax colours - see src/workbench/highlight.mjs. Names in red,
      XML values in blue and JSON strings in green, which is the scheme the SAP
      sample pages print their views and manifests in; punctuation is dimmed so
      the structure reads as structure rather than as more text. */
@@ -1164,7 +1164,7 @@ button.insight-row {
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* A read-only embedded example (?readonly=1, `data-readonly` on the loader's
-   element - src/shell/embed.mjs): everything that rewrites the source goes
+   element - src/share/embed.mjs): everything that rewrites the source goes
    with the typing, so no button is left on screen that would do nothing. Run
    stays. */
 .is-read-only #format,
@@ -1331,7 +1331,7 @@ button.insight-row {
 }
 
 /* -------------------------------------------------------------- debugger */
-/* src/shell/debugger.mjs. The variables reuse the State tab's rows. */
+/* src/workbench/debugger.mjs. The variables reuse the State tab's rows. */
 
 .monaco-editor .bp-glyph::before {
   content: ""; display: block; width: 10px; height: 10px; margin: 4px auto 0;
@@ -1781,7 +1781,7 @@ button.chat-suggestion {
 
 /* -------------------------------------------------------------- AI Studio */
 
-/* Pressing AI turns the page into the AI Studio (src/shell/chat.mjs): the
+/* Pressing AI turns the page into the AI Studio (src/ai/chat.mjs): the
    site's bar and the workbench toolbar step aside, and the page is a chat
    beside a stage that shows the app, the code, or both. It wears the
    family's palette (CONVENTION.md in abap2UI5/abap2UI5.github.io) through
@@ -2244,7 +2244,7 @@ body.is-studio .chat-key button.primary { border: 0; background: var(--st-grad);
 
 /* -------------------------------------------------------------- AI Pilot */
 
-/* The AI Pilot's page (src/shell/pilot.mjs): Claude operates the app, the
+/* The AI Pilot's page (src/pilot/pilot.mjs): Claude operates the app, the
    reader steers from the chat. It wears the family's
    palette like the studio (CONVENTION.md in abap2UI5/abap2UI5.github.io):
    one signal colour, the accent (the Pilot is acting), and one status
@@ -2863,7 +2863,7 @@ body.is-pilot button.pilot-attach:hover { border-color: var(--pl-signal); }
   .pilot-hud { transition: none; }
 }
 
-/* Guided first steps (src/shell/guides.mjs). The hint strip is a row of its
+/* Guided first steps (src/workbench/guides.mjs). The hint strip is a row of its
    own between the editor and the panel: the editor gives up the strip's height
    at its BOTTOM edge, so no line the reader is looking at moves, and nothing
    of the code, its scrollbar or the panel's tabs is ever under the strip. The

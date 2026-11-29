@@ -10,7 +10,7 @@
  * Everything between this frame and that page is a MESSAGE (postMessage),
  * never a reference: this script does not touch window.parent beyond posting
  * to it, and the page does not touch this document - see
- * src/shell/frame-link.mjs, the page's half, for the protocol. That is what
+ * src/workbench/frame-link.mjs, the page's half, for the protocol. That is what
  * lets the page put the frame on an opaque origin (an iframe `sandbox`
  * without allow-same-origin): an app's own script - a view's core:HTML, a
  * script the app loads - then has no way into the page that holds the
@@ -225,12 +225,12 @@
     });
   };
 
-  // The AI Pilot (src/shell/pilot.mjs) and the AI Studio operate the app in
+  // The AI Pilot (src/pilot/pilot.mjs) and the AI Studio operate the app in
   // this frame, and the reader watches them do so: these are the things they
   // need of the frontend, and the one place the playground reaches into it
   // rather than only through the fetch above. The page asks for them by
   // message ("call", answered by "reply" - see listen( ) below and
-  // src/shell/frame-link.mjs); what it reads without asking - busy, the
+  // src/workbench/frame-link.mjs); what it reads without asking - busy, the
   // slots, the reader's pending typing - this frame reports on its own
   // ("state", report( ) below). Everything is looked up when called, never
   // kept, and every miss answers false - a frontend that moved its modules

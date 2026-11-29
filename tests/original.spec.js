@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { getSource, MAIN_FILE, MAIN_MARK, open, setSource, openBarMenu } from "./helpers.mjs";
 
-// Compare with the original, and Reset to it (src/shell/original.mjs,
-// src/shell/compare-dialog.mjs, showDiff( ) in src/editor/monaco-editor.mjs):
+// Compare with the original, and Reset to it (src/workbench/original.mjs,
+// src/workbench/compare-dialog.mjs, showDiff( ) in src/editor/monaco-editor.mjs):
 // over files that were opened from something - here the sample the page opens
 // on - the bar offers the diff against the text as it was opened and a way
 // back to it that is one Ctrl+Z away.

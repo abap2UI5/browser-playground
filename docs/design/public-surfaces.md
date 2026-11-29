@@ -11,13 +11,13 @@ depends on *new* playground behaviour must ship **after** the playground
 deploy — readers get the published playground, never your checkout.
 
 - **Share links**: every open file in the URL fragment, deflate-raw and
-  base64url with a version prefix (`src/shell/share.mjs`). The fragment never
+  base64url with a version prefix (`src/share/share.mjs`). The fragment never
   leaves the browser. A fragment the playground cannot read is replaced by
   the sample and reported - the status line says the link could not be
   followed and the Log carries the decoder's own sentence - which is why an
   external page must build URLs with `window.abap2ui5Embed.url()`, never by
   hand.
-- **`?src=<url>`** (`src/shell/deep-link.mjs`): opens ABAP from same-origin or
+- **`?src=<url>`** (`src/share/deep-link.mjs`): opens ABAP from same-origin or
   GitHub's raw hosts (`raw.githubusercontent.com`,
   `gist.githubusercontent.com`) — an allow list on purpose, not an open read
   proxy. A `github.com/<o>/<r>/blob/<ref>/<path>` page URL, which is what a
@@ -31,7 +31,7 @@ deploy — readers get the published playground, never your checkout.
   `.tabu.json` from `../data/` - where abapGit and the playground's export
   keep rows - or beside it; a table counts as one of the six. A `src` may
   also name a `.tabl.xml` or `.tabu.json` itself.
-- **`?gist=<id>`** (`src/shell/gist.mjs`): opens the ABAP files of a GitHub
+- **`?gist=<id>`** (`src/share/gist.mjs`): opens the ABAP files of a GitHub
   gist, read from `api.github.com/gists/<id>` without a token - an id, not a
   URL, so it widens nothing the allow list above keeps narrow. GitHub lists a
   gist's files alphabetically, so the class implementing `z2ui5_if_app` is
@@ -41,7 +41,7 @@ deploy — readers get the published playground, never your checkout.
   reader's token - held in `share-dialog.mjs`'s memory for the visit, never in
   the field after a press and never stored, for the reason the AI key is not
   - and answers the `?gist=` link. Once code a link brought has run in this
-  visit (`markLinkedCodeRan( )` in `src/shell/linked-code.mjs`, called by
+  visit (`markLinkedCodeRan( )` in `src/workbench/linked-code.mjs`, called by
   `run( )`), the section takes no token until the reader has ticked that they
   know (`#share-gist-caution`, `#share-gist-trust`, once per visit): that code
   runs in this origin and could read the field. `tests/gist.spec.js` holds the id parsing,
@@ -61,7 +61,7 @@ deploy — readers get the published playground, never your checkout.
 - **`?lines=12-18,25`** (embedded only; `L42-L58` and `#L42-L58` read the
   same, the shape a sample page's line links have): marks those lines in the
   app's file and scrolls to the first (`parseLines( )` in
-  `src/shell/embed.mjs`, `markLines( )` in the editor). `setUpEmbeddedEditor(
+  `src/share/embed.mjs`, `markLines( )` in the editor). `setUpEmbeddedEditor(
   params, { run })` in `embed.mjs` applies both, called by `main.mjs` right
   after `createEditor( )`.
 - **`?view=app`**: hides the editor too — the app on its own, for a paragraph
@@ -80,7 +80,7 @@ deploy — readers get the published playground, never your checkout.
   instead was put a strip of this site's furniture across somebody else's
   paragraph. It returns while the status line reports an error, because it is
   the only channel that mode has left.
-- **The Samples button** (`src/shell/examples.mjs` — the ids and the module
+- **The Samples button** (`src/workbench/examples.mjs` — the ids and the module
   keep the older name). A **big modal**: near enough the whole viewport, the
   page behind it dimmed and blurred, the filters in a side of their own and the
   rows in as many columns as the width allows. It is a list of 770-odd samples
@@ -88,7 +88,7 @@ deploy — readers get the published playground, never your checkout.
   one. It lists the reader's own **named drafts** first, as one folded line
   at the top - "Drafts" and their count, open or closed as the reader
   left it, and opened by a search that matches a draft
-  (`src/shell/drafts.mjs`, `tests/drafts.spec.js` — a name and Save keep
+  (`src/workbench/drafts.mjs`, `tests/drafts.spec.js` — a name and Save keep
   what is open under it in localStorage, fifty at most, opened and deleted
   where they are listed; the one unnamed draft `remember()` keeps is
   unchanged), then everything the catalogue holds. A sample the page carries
@@ -127,7 +127,7 @@ deploy — readers get the published playground, never your checkout.
   floor and what it needs where it cannot run (the long form as the badge's
   tooltip, and the title's `(A)`/`(C)` capability markers shown as
   "frontend action" / "custom control" badges, searchable, from
-  `src/shell/sample-marks.mjs`), then what it does and the class it is — beside it the link to its
+  `src/family/sample-marks.mjs`), then what it does and the class it is — beside it the link to its
   ABAP and, where the repository has one, to its documentation page.
   A chosen entry becomes the raw URL of its class and goes through the `?src=`
   loading path above — there is one loader, and this is a menu in front of it.
@@ -148,7 +148,7 @@ deploy — readers get the published playground, never your checkout.
   as are a sample and a named draft; a restored last session and the AI's
   writes have none, and the buttons say so in their tooltip rather than
   disappearing. `tests/original.spec.js` holds them.
-- **Open in Layout Editor** (`src/shell/layout-editor.mjs`, a section of the
+- **Open in Layout Editor** (`src/share/layout-editor.mjs`, a section of the
   Share dialog - which opens from Export → "Share & embed…", the bar has no
   Share button of its own - `tests/layout-editor.spec.js`) hands the app class - the first
   file only; the layout editor edits one class - to

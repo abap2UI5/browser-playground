@@ -162,7 +162,7 @@ export async function runSample(page, id) {
 //
 // Nothing here READS the clipboard. The grant exists so the app's own
 // navigator.clipboard.writeText( ) is not what fails during #share - and it
-// is not needed for that either: copyToClipboard( ) in src/shell/share.mjs
+// is not needed for that either: copyToClipboard( ) in src/share/share.mjs
 // answers false on a refusal rather than throwing, share( ) then sets "link
 // is in the address bar" instead of "link copied to the clipboard", and both
 // match the `toContainText("link")` the tests assert. The dialog, the URL

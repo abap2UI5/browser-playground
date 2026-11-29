@@ -5,7 +5,7 @@
 
 ## How the panel is put together
 
-`src/shell/insight.mjs` is the panel itself - the strip, folding, the drag of
+`src/workbench/insight.mjs` is the panel itself - the strip, folding, the drag of
 its height, redrawing - and each tab is a module of its own that draws its
 view as a node and knows nothing of the strip: `insight-problems.mjs`,
 `insight-outline.mjs`, `insight-view.mjs`, `insight-tests.mjs`,
@@ -36,7 +36,7 @@ over; then it scrolls with the fades below, as on a phone.
 
 ## The View tab and its edit mode
 
-The **View tab** (`viewTab()` in `src/shell/insight-view.mjs`) shows the XML
+The **View tab** (`viewTab()` in `src/workbench/insight-view.mjs`) shows the XML
 the linter reconstructs from the open file's builder chain — `lintViewsFor()`
 in `editor.mjs`, read off the kept analysis: the same reconstruction the
 findings come from, carried back from the worker in the same message, put one
@@ -273,7 +273,7 @@ instead. Never on an embedded playground.
 
 ## The Roundtrips tab
 
-The **Roundtrips tab** (`src/shell/roundtrips.mjs`, `roundtripsTab()` in
+The **Roundtrips tab** (`src/workbench/roundtrips.mjs`, `roundtripsTab()` in
 `insight-roundtrips.mjs`, `tests/roundtrips.spec.js`) lists every request the app frame
 sends and every answer it gets — `offerFrameBridge( )` in `agent-hooks.mjs`
 records them on
@@ -285,7 +285,7 @@ every Run, bounded at 200. The shapes it reads are the wire format
 
 ## The Console tab
 
-What the app `WRITE`s (`src/shell/insight-console.mjs`, `tests/insight.spec.js`),
+What the app `WRITE`s (`src/workbench/insight-console.mjs`, `tests/insight.spec.js`),
 one block per roundtrip that wrote anything, headed by the roundtrip it came
 with - the same number and event the Roundtrips tab lists it under, and the
 roundtrip's detail there shows it too. On a system a WRITE in an abap2UI5 app
@@ -302,7 +302,7 @@ panel the way a Log entry does - the Log stays quiet.
 ## The State tab
 
 The app's attributes as the last roundtrip left them
-(`src/shell/insight-state.mjs`, `src/runtime/app-state.mjs`,
+(`src/workbench/insight-state.mjs`, `src/runtime/app-state.mjs`,
 `tests/state.spec.js`), after Roundtrips in the strip: inherited ones first,
 static ones included, constants and interface attributes
 (`z2ui5_if_app~id_draft`, rewritten every roundtrip) left out; each with its
@@ -334,7 +334,7 @@ whole design is in [debugger.md](debugger.md).
 
 ## Around the editor: first steps and the lesson bar
 
-Two guides for somebody new, both decided by `src/shell/guides.mjs` and both
+Two guides for somebody new, both decided by `src/workbench/guides.mjs` and both
 chunks asked for after the first run (the chunk rule is in
 [load-time.md](load-time.md): what they need of the editor, the panel and
 storage is handed in, never imported). Neither appears on an embed, on

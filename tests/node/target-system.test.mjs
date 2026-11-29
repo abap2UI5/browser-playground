@@ -1,11 +1,11 @@
-// The AI Studio's target system (src/shell/target-system.mjs): the releases
+// The AI Studio's target system (src/ai/target-system.mjs): the releases
 // the chat header offers, which must be releases abaplint knows, and the
 // TODO(system) lines the download lists. tests/ai.spec.js drives both
 // through the page.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Version } from "@abaplint/core";
-import { DEFAULT_TARGET, TARGETS, TODO_MARK, functionCalls, systemTodos, targetLabel, targetRules, uncheckedCallsText } from "../../src/shell/target-system.mjs";
+import { DEFAULT_TARGET, TARGETS, TODO_MARK, functionCalls, systemTodos, targetLabel, targetRules, uncheckedCallsText } from "../../src/ai/target-system.mjs";
 
 test("every target is a release abaplint knows, and the default is one of them", () => {
   const known = Object.values(Version);

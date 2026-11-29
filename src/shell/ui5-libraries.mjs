@@ -5,7 +5,7 @@
 //
 // One list, two readers, and they must agree: tools/build-ui5.mjs builds
 // exactly these libraries into dist/app, and the examples browser
-// (src/shell/examples.mjs) keeps catalogue entries whose library is not here
+// (src/workbench/examples.mjs) keeps catalogue entries whose library is not here
 // out of its menu - offering one would be offering a control that cannot load.
 //
 // sap.ui.integration carries the integration cards and sap.ui.codeeditor the
@@ -31,7 +31,7 @@ export const UI5_LIBRARIES = [
 //
 // Here rather than in tools/build-ui5.mjs, which used to hold it, because the
 // page needs it too: UI5 puts the version on the query of every stylesheet it
-// loads (?sap-ui-dist-version=1.154.0), and src/shell/warm-up.mjs asks for
+// loads (?sap-ui-dist-version=1.154.0), and src/workbench/warm-up.mjs asks for
 // those stylesheets while the corpus is still parsing so the app frame finds
 // them in the cache. A URL with the wrong version would warm nothing.
 export const UI5_VERSION = "1.154.0";

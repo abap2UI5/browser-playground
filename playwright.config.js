@@ -45,7 +45,7 @@ export default defineConfig({
     // the worker depending on whether that install had finished.
     serviceWorkers: "block",
     // Every test starts as somebody who has closed the first steps already
-    // (src/shell/first-steps.mjs): almost every test opens the playground on
+    // (src/workbench/first-steps.mjs): almost every test opens the playground on
     // a fresh profile, which is a first visit, and a strip over the editor's
     // last lines is not what any of them is about. Here rather than in
     // tests/helpers.mjs because most specs open the page with page.goto( )

@@ -11,10 +11,10 @@ import {
   streamChatCompletion,
   toOpenAIMessages,
   toOpenAITools,
-} from "../src/shell/llm-provider.mjs";
+} from "../src/ai/llm-provider.mjs";
 
 // The two AI chats keep their conversation in the Messages API's shape and
-// hand each request to a provider (src/shell/llm-provider.mjs): the Anthropic
+// hand each request to a provider (src/ai/llm-provider.mjs): the Anthropic
 // SDK as it always was, or an OpenAI-compatible server over Chat Completions.
 // What has to stay true is the translation both ways - a tool_use is a
 // tool_call with the same id and arguments, a tool_result the tool message

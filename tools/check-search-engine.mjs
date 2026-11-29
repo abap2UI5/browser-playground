@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /*
- * check-search-engine - src/shell/search-engine.mjs is abap2UI5/docs'
+ * check-search-engine - src/family/search-engine.mjs is abap2UI5/docs'
  * scripts/lib/search-engine.js, byte for byte.
  *
  * The matcher behind the bar's search box is maintained over there, where its
@@ -12,7 +12,7 @@
  *
  *   identical            ok
  *   different            exit 1, everywhere - copy the file again:
- *                        curl -fsSL <url> -o src/shell/search-engine.mjs
+ *                        curl -fsSL <url> -o src/family/search-engine.mjs
  *   could not reach it   a warning and exit 0 on a laptop, exit 1 under CI
  *                        (`CI` set) - a check that verified nothing must not
  *                        turn a run green
@@ -24,7 +24,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const COPY = "src/shell/search-engine.mjs";
+const COPY = "src/family/search-engine.mjs";
 export const SOURCE_URL = "https://raw.githubusercontent.com/abap2UI5/docs/main/scripts/lib/search-engine.js";
 
 /** "same", "different" or "unreachable" (with `why`). */

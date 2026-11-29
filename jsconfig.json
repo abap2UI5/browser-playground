@@ -25,6 +25,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/shell/*.mjs", "src/editor/*.mjs"],
+  "include": ["src/shell/*.mjs", "src/workbench/*.mjs", "src/ai/*.mjs", "src/pilot/*.mjs", "src/share/*.mjs", "src/family/*.mjs", "src/protocol/*.mjs", "src/editor/*.mjs"],
   "exclude": ["node_modules", "deps", "build", "dist", "src/vendor"]
 }

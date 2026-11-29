@@ -79,7 +79,7 @@ export default [
   // inside the try - is that file's style, not a fault; every other rule still
   // reads it, the browser globals above included.
   {
-    files: ["src/shell/search-engine.mjs"],
+    files: ["src/family/search-engine.mjs"],
     rules: { "no-useless-assignment": "off" },
   },
 

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { getSource, MAIN_CLASS, open, openConfig, setSource, openBarMenu } from "./helpers.mjs";
 
-// "UI5 check" in the bar (src/shell/ui5-floor.mjs): the abap2UI5
+// "UI5 check" in the bar (src/workbench/ui5-floor.mjs): the abap2UI5
 // linter's floor, the same setting the abap2UI5 lint tab writes - one source
 // of truth with two faces, kept in step both ways, stored the same way, and
 // the check run again on a change.
@@ -103,7 +103,7 @@ test("on a phone the UI5 select is in the toolbar's menu", async ({ page }) => {
   await expect(page.locator("#toolbar-menu")).toBeVisible();
 });
 
-// "ABAP release" beside it (src/shell/release-select.mjs): abaplint's
+// "ABAP release" beside it (src/workbench/release-select.mjs): abaplint's
 // version, the Config tab's setting, with the four entries every abap2UI5
 // tool offers (family.mjs RELEASES) - and kept under the key the other tools
 // read, so the layout editor and the AI App Builder open on it.

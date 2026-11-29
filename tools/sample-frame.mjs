@@ -6,7 +6,7 @@
 // not-found-page.mjs, the 404, which is a page of this set in every respect
 // but the address it is served at. Kept apart from both, neither has to
 // import the other.
-import { THEME_BOOT, THEME_MENU, inlineScript } from "../src/shell/theme-boot.mjs";
+import { THEME_BOOT, THEME_MENU, inlineScript } from "../src/family/theme-boot.mjs";
 
 /* Where the site is published. Only these pages need to know: a canonical
  * link and a sitemap are absolute by definition, and everything else on this
@@ -21,7 +21,7 @@ export const BASE = new URL(SITE).pathname;
 
 /* The stored theme before the first paint, and the bar's menu with the switch
  * inside it, wired - the same text the catalogue and the playground carry,
- * written once in src/shell/theme-boot.mjs, which says why it is inline.
+ * written once in src/family/theme-boot.mjs, which says why it is inline.
  * These pages carry no bundle, which is most of what makes them what they
  * are, so the menu's script is inline here too, at the end of the body. */
 export const THEME_SCRIPT = inlineScript(THEME_BOOT);

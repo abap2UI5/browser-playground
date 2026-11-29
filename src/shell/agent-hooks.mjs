@@ -6,23 +6,23 @@
 // same editor and press the same Run through the hooks set up here.
 import { getFiles, invalidateAnalysis, openFile, refreshNow } from "../editor/editor.mjs";
 import { abaplintSettings, applyAbaplintSettings, entryClass, onAbaplintSettings } from "../editor/registry.mjs";
-import { keepAbaplintSettings } from "./checker-settings.mjs";
-import { problemsChanged } from "./insight-common.mjs";
+import { keepAbaplintSettings } from "../workbench/checker-settings.mjs";
+import { problemsChanged } from "../workbench/insight-common.mjs";
 import { compile } from "../editor/transpile.mjs";
 import { checkFileSet } from "../editor/files.mjs";
 import { linterSettings } from "../editor/abap2ui5-lint.mjs";
 import { carriedSampleFiles } from "../editor/samples.mjs";
-import { updateInsight } from "./insight.mjs";
-import { recordRoundtrip, roundtripList } from "./roundtrips.mjs";
+import { updateInsight } from "../workbench/insight.mjs";
+import { recordRoundtrip, roundtripList } from "../workbench/roundtrips.mjs";
 import { state } from "./state.mjs";
-import { DEBUG_STOPPED, RUNAWAY } from "./runtime-client.mjs";
-import { lastStops } from "./debug.mjs";
+import { DEBUG_STOPPED, RUNAWAY } from "../workbench/runtime-client.mjs";
+import { lastStops } from "../workbench/debug.mjs";
 import { readStoredJson, removeStored, writeStoredJson } from "./storage.mjs";
 import { currentLog, setStatus, showOutput } from "./ui.mjs";
 import { aiPage, frame, pilotPage } from "./page.mjs";
-import { caretMayMove, firstLine, isRunning, lastTests, pointAtDump, run, uiTheme, withRunLock } from "./run.mjs";
-import { linkedFiles, replaceWith } from "./file-sets.mjs";
-import { frameApi, serveFrames } from "./frame-link.mjs";
+import { caretMayMove, firstLine, isRunning, lastTests, pointAtDump, run, uiTheme, withRunLock } from "../workbench/run.mjs";
+import { linkedFiles, replaceWith } from "../workbench/file-sets.mjs";
+import { frameApi, serveFrames } from "../workbench/frame-link.mjs";
 
 // The AI Studio's last build (see remember( ) in main.mjs, and chat.mjs).
 export const AI_STORAGE_KEY = "abap2ui5-playground:ai-files";
@@ -93,7 +93,7 @@ function typingHere() {
 export function offerFrameBridge({ room, chat, pilot }) {
   serveFrames({
     // Every roundtrip is kept for the Roundtrips tab on its way through -
-    // see src/shell/roundtrips.mjs. Timed around the worker's answer, so
+    // see src/workbench/roundtrips.mjs. Timed around the worker's answer, so
     // the number is the ABAP plus the message hops and not the render.
     roundtrip: async (body, from) => {
       // An app from a Run that has been replaced: a timer or a click in the
@@ -109,7 +109,7 @@ export function offerFrameBridge({ room, chat, pilot }) {
         room?.takePilotRequest(from)?.reject(new Error("the app was restarted before this step reached it - look again"));
         throw new Error("this app was replaced by a newer Run");
       }
-      // The AI's act (src/shell/pilot.mjs, src/shell/chat.mjs - whichever
+      // The AI's act (src/pilot/pilot.mjs, src/ai/chat.mjs - whichever
       // room this page is): the frame was made to send a roundtrip so that
       // it renders the answer, and what goes to the framework is the
       // model's request in place of the frame's. Every answer, the
@@ -225,7 +225,7 @@ async function runForAgent() {
   };
 }
 
-// The AI Pilot's further apps (src/shell/pilot.mjs): `files` go into the
+// The AI Pilot's further apps (src/pilot/pilot.mjs): `files` go into the
 // editor beside what is there (a file of the same name is replaced), `first`
 // names the file Run is to start from now on, and the whole set is checked,
 // compiled and defined - the same steps as run( ) up to the classes, and not
@@ -281,7 +281,7 @@ function addAppFiles(files, { first } = {}) {
 // carries rather than fetching it (a promise of the files, or undefined).
 export const carriedFiles = (url) => carriedSampleFiles(String(url).split("/").pop().replace(/\.clas\.abap$/, ""));
 
-// The AI chat (src/shell/chat.mjs, src/shell/ai-agent.mjs): the model works
+// The AI chat (src/ai/chat.mjs, src/ai/ai-agent.mjs): the model works
 // on the same editor and presses the same Run, through these. Only on the
 // studio's own page - the playground links to it and never opens it over
 // its own work.
@@ -385,7 +385,7 @@ function studioDebugger() {
   };
 }
 
-// The AI Pilot (src/shell/pilot.mjs): the model operates the app in the
+// The AI Pilot (src/pilot/pilot.mjs): the model operates the app in the
 // frame. It opens the samples the way the samples browser does and
 // restarts the app the way Run does - these, and nothing else.
 export function setUpPilotHooks(pilot, { openSamples }) {

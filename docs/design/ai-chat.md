@@ -9,7 +9,7 @@
 > Design notes, moved out of `AGENTS.md`. Read this before touching `chat.mjs`, `chat-ui.mjs`, `ai-agent.mjs`, `ai-common.mjs`, `llm-*.mjs`, `markdown.mjs` or `attach-ui.mjs`.
 > The rules in short, and every other area, are in [AGENTS.md](../../AGENTS.md).
 
-## The AI chat — `src/shell/chat.mjs`, `src/shell/ai-agent.mjs`
+## The AI chat — `src/ai/chat.mjs`, `src/ai/ai-agent.mjs`
 
 **The studio has a page of its own**, linked from the playground and never
 opened over it: `ai/index.html`, written by `writeAiPage( )` in
@@ -93,8 +93,8 @@ talks to a model or needs a key.
   that way when adding a tool.
 - **The studio tries what it built.** `look` and `act` are the Pilot's eyes
   and hands on Run's own frame: the mirror and the operator moved to
-  `src/shell/ai-operator.mjs` and the frame transport to
-  `src/shell/frame-drive.mjs` (one driver per frame: the parked request the
+  `src/pilot/ai-operator.mjs` and the frame transport to
+  `src/pilot/frame-drive.mjs` (one driver per frame: the parked request the
   frames' `roundtrip( )` in `agent-hooks.mjs` takes - `room.takePilotRequest( )`, the room being
   the Pilot or the studio - and every answer it saw, kept until a mirror
   listens), so both rooms share them. `chat.mjs` makes the mirror with the
@@ -139,7 +139,7 @@ talks to a model or needs a key.
   (`src/runtime/lockdown.mjs`), so it leaves nothing for a later visit
   either. The Pilot - which opens share links and `?src=` beside its key -
   still opens a link's code only once the reader said so
-  (`src/shell/linked-code.mjs`, `#linked-dialog`; `startingFiles( )` in
+  (`src/workbench/linked-code.mjs`, `#linked-dialog`; `startingFiles( )` in
   `starting-files.mjs`) and takes no gist (`REPOSITORY_HOSTS` in
   `deep-link.mjs`): not for the key any more, but because the app is what
   Claude reads and acts on, and an app written to mislead can steer the
@@ -230,7 +230,7 @@ talks to a model or needs a key.
   drop anywhere on the studio's page or on its app (the frame's `drop`
   message, `chatDropped( )`), read by `attachments.mjs` into the blocks in
   front of the message's text. The chips, the paste and the page-wide drop
-  are `src/shell/attach-ui.mjs`, the one implementation both chats use in the
+  are `src/ai/attach-ui.mjs`, the one implementation both chats use in the
   dress of their own room (`chat-file` here, `pilot-file` there); the kinds
   and the limit come from the agent chunk, imported the first time a file is
   added. The rules tell the model to build from them - a spreadsheet's rows
@@ -242,7 +242,7 @@ talks to a model or needs a key.
   up the attaching for both rooms; listening for a drop on the page stays
   with each room (`listenForFileDrops( )`).
 - **The reader's system, and what the app still needs from it**
-  (`src/shell/target-system.mjs`). The model wrote 7.50 syntax whatever the
+  (`src/ai/target-system.mjs`). The model wrote 7.50 syntax whatever the
   reader's system was, and abaplint checked it at `v750`: a reader on 7.02
   downloaded a class that ran here and failed to activate at home. The
   bar's **ABAP release** (`#studio-release`, `release-select.mjs`: 7.02-7.31,
@@ -371,7 +371,7 @@ talks to a model or needs a key.
   Without a key the file holds no tests, so `npm test` and CI never reach a
   model. A change to the rules is judged over several runs of the set -
   one answer varies too much to compare two numbers.
-- **Which API answers** (`src/shell/llm-provider.mjs`, both chats). The
+- **Which API answers** (`src/ai/llm-provider.mjs`, both chats). The
   conversation is the Messages API's shape whatever answers it; a provider
   turns one request of it into a call and the answer back. `anthropic` is the
   SDK request below, unchanged - `tests/llm-provider.spec.js` holds it field
@@ -403,7 +403,7 @@ talks to a model or needs a key.
   only with `OLLAMA_ORIGINS` set to this site, LM Studio with CORS on in its
   server settings. `tests/ai.spec.js` holds a studio turn against a local
   server answered by the test.
-- **Model and request shape.** `SPEEDS` in `src/shell/ai-speeds.mjs` (no
+- **Model and request shape.** `SPEEDS` in `src/ai/ai-speeds.mjs` (no
   SDK in it, so `chat-ui.mjs` writes both headers' options from it - the
   labels stood in `index.html` twice and in the code once, and a model bump
   had to be remembered in three places), picked in the chat
@@ -445,7 +445,7 @@ talks to a model or needs a key.
   said in the chat by `explainError( )` from the SDK's typed errors; a refused
   key brings the key form back.
 
-## The worked example — `src/shell/ai-demo.json`
+## The worked example — `src/ai/ai-demo.json`
 
 Without a key the studio's welcome was a key form and nothing else: nobody
 could see what the tool does before paying for it. **Watch an example**

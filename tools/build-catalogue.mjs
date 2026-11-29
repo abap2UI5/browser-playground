@@ -14,7 +14,7 @@
 // "one page instead of three" a quiet way of having none. So the index is
 // same-origin, written here, and the page needs no third-party request at all.
 //
-// The dialog reads this same file now (src/shell/examples.mjs). One list, one
+// The dialog reads this same file now (src/workbench/examples.mjs). One list, one
 // shape, one place it can be wrong.
 //
 // DEGRADES, in both halves and per repository:
@@ -88,7 +88,7 @@ const httpsLinks = (v) => list(v).filter((u) => /^https:\/\/[^\s"'<>]+$/.test(u)
 
 /* A path out of a catalogue becomes a URL under its own repository, and only a
  * plain relative one does. The playground's own loader checks the host and the
- * file name again (src/shell/deep-link.mjs); this check is about not letting a
+ * file name again (src/share/deep-link.mjs); this check is about not letting a
  * catalogue point anywhere its repository is not.
  *
  * What the entry carries is the PATH (`file`) and, off `main`, the `branch`
@@ -418,7 +418,7 @@ for (const tool of ["build-catalogue.mjs", "sample-pages.mjs", "sample-frame.mjs
                     "abap-highlight.mjs", "html.mjs"]) {
   stamp.update(fs.readFileSync(path.join(ROOT, "tools", tool)));
 }
-for (const shared of ["shell/ui5-libs.mjs", "shell/ui5-libraries.mjs", "shell/theme-boot.mjs", "shell/family.mjs", "catalogue/sample.css"]) {
+for (const shared of ["shell/ui5-libs.mjs", "shell/ui5-libraries.mjs", "family/theme-boot.mjs", "family/family.mjs", "catalogue/sample.css"]) {
   stamp.update(fs.readFileSync(path.join(ROOT, "src", shared)));
 }
 const hash = stamp.digest("hex");

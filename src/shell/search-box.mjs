@@ -27,7 +27,7 @@
  * keystroke, so the first character typed already has something to match
  * against.
  */
-import { search, grouped, highlight, loadIndex, rememberQuery, recallQuery, forgetQuery } from "./search-engine.mjs";
+import { search, grouped, highlight, loadIndex, rememberQuery, recallQuery, forgetQuery } from "../family/search-engine.mjs";
 
 /* The index is published by the documentation, on the origin all four
  * documents share. Absolute, because these pages are served from three

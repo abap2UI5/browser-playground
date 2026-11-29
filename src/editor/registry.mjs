@@ -11,7 +11,7 @@
 // The worker is started by an inline script in index.html, before the shell
 // bundle has arrived, the same way the ABAP runtime's is - and picked up here
 // by name, with what it said before this module was listening replayed from
-// the buffer that script keeps (see src/shell/runtime-client.mjs, which
+// the buffer that script keeps (see src/workbench/runtime-client.mjs, which
 // explains why). Started here as a fallback for a page without that script.
 import { parseName } from "./files.mjs";
 

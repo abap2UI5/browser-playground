@@ -8,10 +8,10 @@ import {
   readSession,
   writeDraft,
   writeOpenFile,
-} from "../src/shell/persistence.mjs";
+} from "../src/workbench/persistence.mjs";
 
 // What the playground keeps of the editor between visits
-// (src/shell/persistence.mjs), read and written here against a stand-in for
+// (src/workbench/persistence.mjs), read and written here against a stand-in for
 // localStorage - and against one that throws, which is the embedded
 // playground's ordinary case (storage.mjs). The browser half - the debounce,
 // a reload, a link outranking the draft - is held by tests/shell.spec.js.

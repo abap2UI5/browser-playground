@@ -361,7 +361,12 @@ async function boot() {
     // watches each app's roundtrips from its first (sawRoundtrip( ) in
     // pilot.mjs), and one made before the hooks were there was never seen -
     // the bar named no app and every tool waited on a screen nobody had.
-    if (pilot) setUpPilotHooks(pilot, { openSamples: () => openExamples() });
+    if (pilot) {
+      setUpPilotHooks(pilot, { openSamples: () => openExamples() });
+      // And the bar's end with them: the hooks put the AI Agent's bar on
+      // screen, and its Export was there a second before it had an entry.
+      setUpBarEnd();
+    }
     if (startAhead) {
       await headStart(getFiles(), abaplintSettings());
       await registryReady;
@@ -412,7 +417,7 @@ async function boot() {
   showSourceLink();
   setUpOriginal();
   setUpUi5Floor();
-  setUpBarEnd();
+  if (!pilot) setUpBarEnd();
   // Ctrl+K and the bar's ⌕ (palette-commands.mjs): every action of the page by name.
   setUpPalette({
     tool: aiPage ? "ai" : pilotPage ? "pilot" : "playground",

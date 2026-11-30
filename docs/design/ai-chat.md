@@ -404,6 +404,12 @@ talks to a model or needs a key.
   now, `http` for this machine. What is no address at all still falls back
   to the default, and the form says where the key would go then
   (`refusedBaseUrl( )`).
+  **A server on this machine takes no key** (`isLocalServer( )`): the one
+  remembered from the last visit answers the first message without the form
+  being opened and saved again. And a server of the reader's own needs its
+  model named (`modelMissing( )` in `llm-form.mjs`) - `gpt-5` used to be
+  stored for an Ollama without a word. Saving the form redraws the welcome
+  when it is on screen, which names who answers.
   `tests/llm-provider.spec.js` and `tests/ai.spec.js` hold both.
   The help says what CORS asks: Anthropic answers a browser because of the
   `anthropic-dangerous-direct-browser-access` header the SDK sends, Ollama

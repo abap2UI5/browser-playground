@@ -125,6 +125,18 @@ export function httpUrl(url) {
   }
 }
 
+/** Whether these settings name a server on this machine - Ollama, LM
+ *  Studio - which takes no key: nothing has to be typed before a message
+ *  goes to it, on this visit or the next. */
+export function isLocalServer(settings) {
+  if (settings?.provider !== "openai" || !settings.baseUrl) return false;
+  try {
+    return /^(localhost|127(\.\d+){3}|\[::1\])$/i.test(new URL(settings.baseUrl).hostname);
+  } catch {
+    return false;
+  }
+}
+
 /** Where a key sent with these settings goes, when that is anywhere but the
  *  provider's own default server: the host, or undefined. */
 export function keyHost(settings) {

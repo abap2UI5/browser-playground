@@ -95,7 +95,7 @@ Each group names the design doc that explains it. Keep them true.
 - Every message name is in `src/protocol/channels.mjs`; `tests/node/channels.test.mjs` reads both ends of each channel against it.
 - The runtime worker imports `lockdown.mjs` first.
 - The workbench and both AI pages carry `playgroundPolicy()` (`tools/html.mjs`): no `unsafe-eval`, scripts by hash; a new host goes into the policy or `tests/csp.spec.js` fails.
-- Run = a fresh database and the app restarted in place where possible.
+- Run = a fresh database and the app restarted in place where possible. The first app may start from the build's own compile of the default sample (`headStart( )`, `editor/first-run.json`) - only for exactly those files under the default abaplint settings, and the first `run( )` takes it over rather than starting again.
 
 **Debugger** ([debugger.md](docs/design/debugger.md))
 - The playground's page runs the debug build; an embed only with `?debug=1`; `?view=app`/`full` and the AI Agent the plain build, byte for byte.

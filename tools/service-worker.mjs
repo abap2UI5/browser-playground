@@ -56,6 +56,9 @@ export function writeServiceWorker({ metafile, monacoCss }) {
     "editor/corpus.json",
     // What the pages without an editor fetch in its place.
     "editor/corpus-slim.json",
+    // The default sample compiled ahead (tools/first-run.mjs) - when the
+    // build wrote one.
+    "editor/first-run.json",
     "runtime/framework.mjs",
     "runtime/sql-wasm.wasm",
     // The type. Not hashed in its name and not under assets/, so it is listed
@@ -68,7 +71,7 @@ export function writeServiceWorker({ metafile, monacoCss }) {
   const core = [
     ...fs.readdirSync(ASSETS).sort().map((name) => `assets/${name}`),
     ...unhashed.filter((rel) => !rel.startsWith("assets/")),
-  ];
+  ].filter((rel) => rel !== "editor/first-run.json" || fs.existsSync(path.join(DIST, rel)));
   const hashes = {};
   // And every file under assets/ - the chunks too, hashed in their names or
   // not - by the hash of its bytes, for the worker to check a cached copy

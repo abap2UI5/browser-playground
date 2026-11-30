@@ -101,11 +101,27 @@ export function setUpProviderForm(prefix) {
     return settings;
   }
 
+  /** A server of the reader's own with no model named: there is no default
+   *  for it - "gpt-5" was stored for an Ollama that has never heard of it,
+   *  without a word. Said beside the key, the caret in the field. */
+  function modelMissing() {
+    if (el.provider.value !== "openai" || el.model.value.trim() !== "") return false;
+    if (read().baseUrl === PROVIDERS.openai.baseUrl) return false;
+    if (el.target) {
+      el.target.hidden = false;
+      el.target.replaceChildren("Name the model this server runs - there is no default for it.");
+    }
+    el.model.focus();
+    return true;
+  }
+  el.model.addEventListener("input", sayWhereTheKeyGoes);
+
   fill();
   return {
     fill,
     save,
     read,
+    modelMissing,
     /** Whether a key is needed at all - a local server takes none. */
     keyRequired: () => !PROVIDERS[read().provider].keyOptional,
   };

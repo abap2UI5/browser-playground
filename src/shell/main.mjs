@@ -37,7 +37,7 @@ import {
   whenAnalysed,
   analysisPending,
 } from "../editor/editor.mjs";
-import { buildRegistry, corpusLanded, startRegistry } from "../editor/registry.mjs";
+import { abaplintDefaults, abaplintSettings, buildRegistry, corpusLanded, startRegistry } from "../editor/registry.mjs";
 import { loadLinter } from "../editor/abap2ui5-lint.mjs";
 import { loadSampleFiles } from "../editor/samples.mjs";
 import { humanUrl, originOf } from "../share/deep-link.mjs";
@@ -60,7 +60,7 @@ import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
 import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
-import { applyFrameTheme, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
 import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
@@ -203,7 +203,9 @@ async function boot() {
   // start without, and these can wait for the stretch where it is not.
   // Not where the frame is isolated (page.mjs): a frame on an opaque origin
   // reads nothing from the HTTP cache these fetches fill.
-  if (!frameIsolated) corpusLanded.then(() => warmUpAppFrame(uiTheme())).catch(() => {});
+  // Nor once the first app has been started ahead of the registry
+  // (headStart( ) in run.mjs): its frame is fetching these itself by then.
+  if (!frameIsolated) corpusLanded.then(() => headStartBegun() || warmUpAppFrame(uiTheme())).catch(() => {});
 
   // The piece of the page bundle that rides in the same stretch: the abap2UI5
   // linter, which the first analysis needs - split off assets/shell.mjs so
@@ -343,12 +345,32 @@ async function boot() {
     // if it is not, whenReady( ) is what finds out whether it ever will be.
     // Both are already running and both are heard( ), so whichever fails
     // while the other is being awaited still rejects to somebody.
-    await registryReady;
+    //
+    // Unless the build compiled what the editor holds ahead (the default
+    // sample, tools/first-run.mjs): then the runtime is all the first app
+    // needs, and it is started now - headStart( ) in run.mjs - while the
+    // registry goes on parsing. The first run( ) below takes it from there.
+    const startAhead = !aiPage && JSON.stringify(abaplintSettings()) === JSON.stringify(abaplintDefaults());
+    if (!startAhead) await registryReady;
     await runtime.whenReady();
     state.runtime = runtime;
     offerFrameBridge({ room: pilot ?? chat, chat, pilot });
     // The debugger's chunk, on the playground's own page (debug.mjs).
     setUpDebugger(showInsight, () => tabs.show("left"), () => runWhenFree());
+    // The AI Agent's hooks, before anything can start an app: the room
+    // watches each app's roundtrips from its first (sawRoundtrip( ) in
+    // pilot.mjs), and one made before the hooks were there was never seen -
+    // the bar named no app and every tool waited on a screen nobody had.
+    if (pilot) {
+      setUpPilotHooks(pilot, { openSamples: () => openExamples() });
+      // And the bar's end with them: the hooks put the AI Agent's bar on
+      // screen, and its Export was there a second before it had an entry.
+      setUpBarEnd();
+    }
+    if (startAhead) {
+      await headStart(getFiles(), abaplintSettings());
+      await registryReady;
+    }
     const version = `abap2UI5 ${state.runtime.abapVersion()}`;
     /** @type {HTMLElement} */ (document.getElementById("versions")).textContent = version;
     /** @type {HTMLElement} */ (document.getElementById("about-versions")).textContent = version;
@@ -395,7 +417,7 @@ async function boot() {
   showSourceLink();
   setUpOriginal();
   setUpUi5Floor();
-  setUpBarEnd();
+  if (!pilot) setUpBarEnd();
   // Ctrl+K and the bar's ⌕ (palette-commands.mjs): every action of the page by name.
   setUpPalette({
     tool: aiPage ? "ai" : pilotPage ? "pilot" : "playground",
@@ -404,7 +426,6 @@ async function boot() {
   });
 
   if (chat) setUpStudio(chat);
-  if (pilot) setUpPilotHooks(pilot, { openSamples: () => openExamples() });
 
   // A click on Run is a request to see the app, so on a narrow screen it brings
   // the app forward - the same move picking a sample makes, and at desk width

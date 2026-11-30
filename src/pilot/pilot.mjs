@@ -302,9 +302,10 @@ function renderTabs() {
   const add = document.createElement("button");
   add.type = "button";
   add.className = "pilot-tab-add";
-  add.title = "Open another app beside this one";
   add.textContent = "+ App";
   add.disabled = tabs.length >= MAX_APPS;
+  // Said why, when it cannot be pressed.
+  add.title = add.disabled ? `${MAX_APPS} apps are open - close one to open another` : "Open another app beside this one";
   add.addEventListener("click", () => {
     pickBeside = true;
     host.openSamples();

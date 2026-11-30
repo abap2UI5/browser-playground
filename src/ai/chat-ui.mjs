@@ -131,6 +131,10 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
   // The conversation is over: the turn still running (if any) is stopped, and
   // whatever it still says goes nowhere - see `generation`.
   function startOver() {
+    // The turn that is cut off never reaches its own last word on the status
+    // line (it is no longer live), so it is said here - the line read "the AI
+    // is working…" over an empty chat for as long as the page stayed open.
+    if (busy) setStatus("stopped");
     if (busy) stopTurn();
     agent = undefined;
     generation += 1;
@@ -455,6 +459,14 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
       addLine(said.stopped ? "notice" : "notice is-error", said.text);
       setStatus(said.stopped ? "stopped" : "the AI request failed", !said.stopped);
       room.failed?.({ stopped: Boolean(said.stopped) });
+      // A message the agent took back out of the conversation (`unsent`: a
+      // 429, a dropped connection - nothing was answered to it) is put back
+      // to send again, attachments and all: the chat said "send again" over
+      // an input it had emptied.
+      if (!said.key && !said.stopped && e?.unsent) {
+        if (el.input.value === "") el.input.value = typed;
+        if (files.length > 0) attaching.add(files);
+      }
       if (said.key) {
         // The message never reached a model, and a new key is a new
         // conversation: what was typed and attached is put back to send again.

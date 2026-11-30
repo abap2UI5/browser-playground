@@ -371,6 +371,8 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
         messages.pop();
         told.clear();
         for (const [id, version] of toldBefore) told.set(id, version);
+        // Said to the room (chat-ui.mjs), which puts what was typed back.
+        if (err && typeof err === "object") err.unsent = true;
       }
       throw err;
     }

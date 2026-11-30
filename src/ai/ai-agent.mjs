@@ -588,6 +588,8 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
         turns.pop();
         seen = seenBefore;
         seenFiles = seenFilesBefore;
+        // Said to the room (chat-ui.mjs), which puts what was typed back.
+        if (err && typeof err === "object") err.unsent = true;
       }
       throw err;
     }

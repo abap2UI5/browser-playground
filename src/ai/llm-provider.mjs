@@ -91,7 +91,27 @@ export function writeProviderSettings(settings) {
 /** The base URL without its trailing slash (and without /chat/completions,
  *  which somebody pasting from a curl example brings along). */
 export function normaliseBaseUrl(url) {
-  return String(url ?? "").trim().replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+  return withScheme(String(url ?? "").trim()).replace(/\/+$/, "").replace(/\/chat\/completions$/, "");
+}
+
+/** A server typed without its scheme - `api.groq.com/openai/v1`,
+ *  `localhost:1234/v1` - is that server, not no server: it used to count as
+ *  "not a URL", the default took its place, and the key typed for one host
+ *  went to OpenAI's with nothing on the form to say so. https, and http for
+ *  this machine, which is what a local server speaks. */
+function withScheme(url) {
+  if (url === "" || /^[a-z][a-z0-9+.-]*:\/\//i.test(url)) return url;
+  if (!/^(?:[\w-]+(?:\.[\w-]+)*|\[[0-9a-f:]+\])(?::\d+)?(?:\/|$)/i.test(url)) return url;
+  const local = /^(?:localhost|127(?:\.\d+){3}|\[::1\])(?::|\/|$)/i.test(url);
+  return `${local ? "http" : "https"}://${url}`;
+}
+
+/** Whether a base URL was typed that names no http(s) server - what
+ *  readProviderSettings( ) answers with the default for. The form says so
+ *  (llm-form.mjs) rather than let the default pass for what was typed. */
+export function refusedBaseUrl(url) {
+  const typed = String(url ?? "").trim();
+  return typed !== "" && httpUrl(normaliseBaseUrl(typed)) === "";
 }
 
 /** The URL when it is an http(s) one, "" otherwise - a `javascript:` or a

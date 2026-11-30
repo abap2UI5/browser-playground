@@ -397,6 +397,13 @@ talks to a model or needs a key.
   going (`#<room>-key-target`, "Your key will be sent to <host>", from
   `keyHost( )`) whenever the base URL is not `https://api.openai.com/v1`,
   flagging plain `http` to a host that is not local.
+  **A base URL typed without its scheme is that server** (`withScheme( )`
+  in `llm-provider.mjs`): `api.groq.com/openai/v1` used to be "not a URL",
+  the default took its place without a word, and the key typed for one host
+  went to OpenAI's (found on the published site 2026-11-30). It is `https`
+  now, `http` for this machine. What is no address at all still falls back
+  to the default, and the form says where the key would go then
+  (`refusedBaseUrl( )`).
   `tests/llm-provider.spec.js` and `tests/ai.spec.js` hold both.
   The help says what CORS asks: Anthropic answers a browser because of the
   `anthropic-dangerous-direct-browser-access` header the SDK sends, Ollama
@@ -456,6 +463,12 @@ model uses (`host.setFiles( )`, `host.run( )`), so the app on the right is a
 real one built here against the pin, not a picture. The data is a chunk
 reached only from `chat.mjs`, so it stays out of the precache with the rest
 of the AI pages.
+
+**New chat and a message of the reader's own end it** (`stopWatching( )`): the
+playing checks whether it is still the current one after every pause and
+before it puts its class into the editor. It used to play on to its end over
+whatever came next - its rows under the new welcome or between a real turn's,
+and its files over the conversation's.
 
 It is **written by hand, and says so** in its first line - not a recording of
 a model, which would need a key to make and would be one model's one run.

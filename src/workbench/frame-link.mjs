@@ -120,6 +120,11 @@ function createLink(frame) {
       reject(new Error("the app frame was reloaded"));
     }
     calls.clear();
+    // The roundtrip the old document was asked for is not the next one's to
+    // answer: a new document starts at `seen: 0`, and a call number kept from
+    // the old one left the frame "busy" for good - the AI Agent then waited
+    // out its thirty seconds on an app that had long started.
+    roundtripCall = 0;
   }
 
   function settings() {

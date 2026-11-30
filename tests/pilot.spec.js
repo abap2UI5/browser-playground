@@ -294,6 +294,29 @@ test("the Pilot opens another app, works through its popup and picks a row", asy
   expect(after.fields.find((f) => f.path === "/S_SCREEN/COLOR_02").value).toBe("BLACK");
 });
 
+// The frame is "busy" until it has reported after the last roundtrip it was
+// asked for (frame-link.mjs) - and that call's number outlived the document
+// it was asked of: once the agent had pressed anything, every app opened in
+// the same tab was a fresh document that could never catch up with it, and
+// open_app waited out its thirty seconds over an app long on screen.
+test("an app opened after the agent has pressed something starts at once, not after thirty seconds", async ({ page }) => {
+  const requests = await answerWith(page, [
+    { tools: [{ name: "act", input: { values: { "/NAME": "Carol" }, event: "GREET" } }] },
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009" } }] },
+    { text: "Opened." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  const started = Date.now();
+  await say(page, "Greet Carol, then open the value help sample");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Opened.", { timeout: 25000 });
+  expect(Date.now() - started).toBeLessThan(25000);
+  await expect(page.locator("#pilot-app-name")).toContainText("Z2UI5_CL_SMP_APP_009");
+  // What the model was told is the new app's screen, not a failed start.
+  const result = textOf(requests[2].body.messages.at(-1));
+  expect(result).not.toContain("did not start");
+});
+
 test("an app that dumps as it starts is said at once, with the dump", async ({ page }) => {
   // A catalogued class, answered here with one whose first roundtrip divides
   // by zero: the frame shows the dump and never a main view.

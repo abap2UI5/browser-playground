@@ -475,8 +475,8 @@ export function setUpPilot(pilotHost) {
           speed: () => el.speed.value,
         });
       },
-      working: "the Pilot is flying…",
-      done: "the Pilot is done",
+      working: "the agent is working…",
+      done: "the agent is done",
       ui: {
         // The answer so far, in the transcript - replaced on every delta.
         text(raw, line) {

@@ -84,5 +84,7 @@ test("resetDatabase makes an existing draft id unusable", async ({ page }) => {
   await page.evaluate(() => window.pg.resetDatabase());
 
   const res = await call(page, JSON.stringify({ value: { S_FRONT: { ID: id, EVENT: "BUTTON_POST" } } }));
-  expect(res.status, "the draft is gone, so the framework cannot continue that session").toBe(500);
+  // 410 Gone since abap2UI5 #3087 (an expired draft); 500 from the framework
+  // before it - both say the session cannot continue.
+  expect([410, 500], "the draft is gone, so the framework cannot continue that session").toContain(res.status);
 });

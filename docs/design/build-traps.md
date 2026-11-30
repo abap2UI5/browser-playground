@@ -90,6 +90,15 @@ plain structure (`body`, `status_code`, `status_reason`). The whole
 Rather than reimplementing it, `zcl_pg_bridge` calls the method directly — 40
 lines of ABAP instead of a fake ICF layer.
 
+Since abap2UI5 #3100 `_main( )` and `ty_s_http_res` are the handler's
+*protected* section (its public contract is `run( )`, `factory( )`,
+`factory_cloud( )`, `main( )` and `ty_s_http_req`), and every global class of
+the framework is open - not FINAL, nothing private - so that an installation
+can subclass it. The bridge therefore inherits from
+`z2ui5_cl_ui5_http_handler` and answers in a type of its own (`ty_s_answer`:
+`body`, `status_code`, `status_reason`); that compiles against the handler
+before #3100 too, where both were public.
+
 What falls away with it falls away rightly: compression, stateful sessions and
 the `sap-contextid` header dance have no meaning on a static page, and the CSRF
 check exists to reject cross-origin POSTs — here the request never leaves the

@@ -18,6 +18,25 @@ async function collectMessages(page) {
   });
 }
 
+// A page without an editor checks and compiles against the corpus without
+// its method bodies (tools/slim-corpus.mjs): the whole one is never asked for
+// there, and the page with the editor never asks for the slim one.
+test("?view=app fetches the corpus without method bodies, the playground the whole one", async ({ page }) => {
+  const asked = [];
+  page.on("request", (r) => {
+    const file = /\/editor\/(corpus[\w-]*\.json)$/.exec(new URL(r.url()).pathname);
+    if (file) asked.push(file[1]);
+  });
+  await page.goto("/?embed=1&view=app");
+  await expect(page.frameLocator("#app").getByRole("button", { name: "Greet" })).toBeVisible({ timeout: 90000 });
+  expect([...new Set(asked)]).toEqual(["corpus-slim.json"]);
+
+  asked.length = 0;
+  await page.goto("/");
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 90000 });
+  expect([...new Set(asked)]).toEqual(["corpus.json"]);
+});
+
 test("?view=app shows the app and nothing else - no editor and no bar", async ({ page }) => {
   await page.goto("/?embed=1&view=app");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });

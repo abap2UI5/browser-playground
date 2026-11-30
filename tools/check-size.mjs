@@ -101,6 +101,10 @@ const TRANSFERRED = [
    * The corpus ships whole on purpose (AGENTS.md, "Deliberate limits"), so
    * the budget moved rather than the class. */
   { file: "editor/corpus.json", limit: 0.65 * MB, note: "the ABAP sources the editor checks against" },
+  /* The corpus of the pages that show no editor (tools/slim-corpus.mjs):
+   * 0.21 MB when it was added. A budget so that a pattern that quietly stops
+   * matching - the bodies back in - fails here and not as a slower page. */
+  { file: "editor/corpus-slim.json", limit: 0.3 * MB, note: "the same without method bodies, for the pages without an editor" },
   { file: "runtime/sql-wasm.wasm", limit: 0.4 * MB, note: "SQLite" },
   /* The sample index is its own wait: nobody downloads it to write ABAP.
    * Budgeted because it is the one file here that grows with the corpus - a sample added in any of the three repositories adds a row - and

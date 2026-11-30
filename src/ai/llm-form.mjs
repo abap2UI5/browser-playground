@@ -6,7 +6,7 @@
 // module's: the rooms hold it in memory (see chat.mjs for why it is never
 // stored), and only the provider, the base URL and the model are kept
 // between visits (llm-provider.mjs).
-import { BASE_URL_EXAMPLES, PROVIDERS, keyHost, readProviderSettings, writeProviderSettings } from "./llm-provider.mjs";
+import { BASE_URL_EXAMPLES, PROVIDERS, keyHost, readProviderSettings, refusedBaseUrl, writeProviderSettings } from "./llm-provider.mjs";
 
 /** The server a key belongs to: Anthropic, or one base URL. A key held in
  *  memory is sent to that server and no other (chat.mjs, pilot.mjs). */
@@ -57,6 +57,16 @@ export function setUpProviderForm(prefix) {
   // said as it is typed - and over plain http to another machine, said too.
   function sayWhereTheKeyGoes() {
     if (!el.target) return;
+    // Something typed that is no http(s) address: the default server takes
+    // its place (readProviderSettings), and that is said, not left to be
+    // found out by where the key went.
+    if (el.provider.value === "openai" && refusedBaseUrl(el.baseUrl.value)) {
+      el.target.hidden = false;
+      const host = document.createElement("strong");
+      host.textContent = new URL(PROVIDERS.openai.baseUrl).host;
+      el.target.replaceChildren("That base URL is not an http(s) address - your key would be sent to ", host, " instead.");
+      return;
+    }
     const where = keyHost(read());
     el.target.hidden = !where;
     if (!where) return;

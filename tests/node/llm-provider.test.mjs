@@ -9,6 +9,7 @@ import {
   OpenAIError,
   parseArguments,
   readProviderSettings,
+  refusedBaseUrl,
   streamChatCompletion,
   toOpenAIMessages,
   toOpenAITools,
@@ -287,4 +288,23 @@ test("the Anthropic provider sends the request it always sent", () => {
   const local = createProvider({ provider: "openai", baseUrl: "http://localhost:11434/v1", model: "local-model" });
   expect(local.priced).toBe(false);
   expect(local.modelFor(speed)).toBe("local-model");
+});
+
+// A server typed without its scheme used to be "not a URL": the default took
+// its place and the key typed for one host went to OpenAI's. It is that
+// server - https, and http for this machine - and what is no address at all
+// is named as refused, so the form can say where the key would go instead.
+test("a base URL typed without its scheme is that server, not the default", () => {
+  const at = (baseUrl) => readProviderSettings({ provider: "openai", baseUrl }).baseUrl;
+  expect(at("api.groq.com/openai/v1")).toBe("https://api.groq.com/openai/v1");
+  expect(at("localhost:1234/v1/")).toBe("http://localhost:1234/v1");
+  expect(at("127.0.0.1:11434/v1")).toBe("http://127.0.0.1:11434/v1");
+  expect(at("https://example.com/v1/chat/completions")).toBe("https://example.com/v1");
+  expect(keyHost(readProviderSettings({ provider: "openai", baseUrl: "api.groq.com/openai/v1" })).host).toBe("api.groq.com");
+  expect(refusedBaseUrl("api.groq.com/openai/v1")).toBe(false);
+  expect(refusedBaseUrl("")).toBe(false);
+  for (const bad of ["javascript:alert(1)", "data:text/plain,x", "ftp://example.com/v1", "not a url"]) {
+    expect(refusedBaseUrl(bad)).toBe(true);
+    expect(at(bad)).toBe("https://api.openai.com/v1");
+  }
 });

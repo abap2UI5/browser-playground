@@ -21,6 +21,7 @@ import { ABAP2UI5 } from "../src/share/deep-link.mjs";
 import { exercisesFrom } from "../src/workbench/exercise-check.mjs";
 import { writeIndex } from "./site-documents.mjs";
 import { chunks, writeServiceWorker } from "./service-worker.mjs";
+import { slimCorpus } from "./slim-corpus.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = path.join(ROOT, "src", "shell");
@@ -196,6 +197,11 @@ function writeCorpus() {
   fs.writeFileSync(path.join(out, "corpus.json"), JSON.stringify(files));
   const mb = (fs.statSync(path.join(out, "corpus.json")).size / 1048576).toFixed(1);
   log(`corpus.json: ${Object.keys(files).length} ABAP sources (${mb} MB)`);
+  // The same objects without their method bodies, for the pages that show no
+  // editor (tools/slim-corpus.mjs, src/editor/registry-worker.mjs).
+  fs.writeFileSync(path.join(out, "corpus-slim.json"), JSON.stringify(slimCorpus(files)));
+  const slimMb = (fs.statSync(path.join(out, "corpus-slim.json")).size / 1048576).toFixed(1);
+  log(`corpus-slim.json: the same without method bodies (${slimMb} MB)`);
 }
 
 // The samples the page carries, materialised out of the pinned

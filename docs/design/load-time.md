@@ -123,6 +123,41 @@ code:
   frame loads UI5 from the network every time and is online-only, and the
   isolation stays on the two pages where a key is typed - the playground's
   frame stays same-origin for exactly this cache.
+- **The frame names its own first load** (`withFirstLoadPreloads( )` in
+  `tools/build-ui5.mjs`). UI5 finds its files one at a time - the core, its
+  preload, the component's, `sap.m`'s, the stylesheets, the texts, the
+  fonts - about a dozen hops, each asked for only once the one before has
+  been evaluated. Where the warm-up above has filled the cache that chain is
+  free; where nothing was warmed - the two AI pages, and any frame that
+  starts before the warm-up is through - it was 2.8 to 3.6 s of the frame's
+  boot on the published site (2026-11-30, Chromium, a proxy speaking
+  HTTP/1.1), against 1.2 to 1.45 s with the links. So `app/index.html`
+  carries a script, in front of the bridge's, that adds a `<link
+  rel="preload">` for each file of `appFirstLoad( )` - the warm-up's own
+  list, so the two cannot drift - with the theme read from the frame's URL.
+  Left out: the core and the bridge (the page's own script tags ask for
+  them on the next lines) and the two bundles UI5 reads with a synchronous
+  request, which never collects a preload and is warned about. A link is
+  collected by the request UI5 then makes for the same URL: nothing is
+  fetched twice, and the console stays free of "preloaded but not used"
+  (checked against a local build, 60 ms latency: frame boot 0.87-0.93 s).
+- **The pages without an editor take the corpus without its method bodies**
+  (`tools/slim-corpus.mjs`, `corpus-slim.json`). The registry needs every
+  object of abap2UI5 and open-abap to resolve types, and of those only the
+  definitions: the framework was compiled at build time, and
+  `transpile-core.mjs` compiles the reader's objects and nothing else. The
+  bodies are there for the editor. `?view=app` and `?view=full` - every Run
+  button in the documentation - and the AI Agent show none, and paid for
+  them all the same. The inline script in `index.html` names the registry
+  worker `"slim"` on those pages and `registry-worker.mjs` fetches the slim
+  file then, falling back to the whole one if it cannot be had. Measured
+  2026-11-30 with `buildRegistry( )` in Node 22: 1.21 s whole, 0.77 s slim;
+  2.5 MB / 0.52 MB gzip against 1.3 MB / 0.21 MB. The nine carried samples
+  compile to byte-identical JavaScript against either. The AI App Builder
+  keeps the whole corpus: its editor is one press away.
+  **And the corpus is asked for from the inline script as well**, into the
+  HTTP cache, the way SQLite's `.wasm` is: the worker asks only once its
+  own 0.7 MB script has downloaded and been evaluated.
 - **The service worker** (`src/shell/sw.js`, `tests/worker.spec.js`). Cache
   first, over an allow list, in a cache named after the build. Its own comment
   is the long form: what it caches (the core assets — the linter's bundle

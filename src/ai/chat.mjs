@@ -165,6 +165,7 @@ export function setUpChat(chatHost, { onToggle, startOpen = false } = {}) {
       document.body.classList.toggle("is-ai-working", busy && open);
     },
     onStartOver: () => {
+      stopWatching();
       // A key is held now: the welcome's way in without one is done.
       if (room?.hasKey()) el.log.querySelector(".chat-local")?.remove();
       // The key typed for a conversation taken up after a reload starts
@@ -189,6 +190,7 @@ export function setUpChat(chatHost, { onToggle, startOpen = false } = {}) {
     turn: {
       load: () => import("./ai-agent.mjs"),
       sent({ line, typed, files }) {
+        stopWatching();
         userLines.at(-1)?.div.querySelector(".chat-edit")?.remove();
         userLines.push({ div: line, text: typed, files });
         transcript.push({ role: "user", text: `${typed}${files.length ? `\n\n${files.map((f) => `📎 ${f.name}`).join("\n")}` : ""}` });
@@ -705,22 +707,35 @@ function showWelcome() {
 // holds it to the pin) and said to be an example, not a recording of a
 // model. Not kept as a conversation: there is no turn behind it to take up.
 let watching = false;
+// Which playing of the example this is: New chat and a message of the
+// reader's own end it (stopWatching( )). It used to play on to its end over
+// whatever came next - its rows under the new welcome or between a real
+// turn's, and its class put into the editor in the middle of a conversation.
+let watchRun = 0;
+function stopWatching() {
+  watchRun += 1;
+}
 async function watchExample() {
   if (watching) return;
   watching = true;
+  const run = ++watchRun;
+  const over = () => run !== watchRun;
   try {
     const { default: demo } = await import("./ai-demo.json");
+    if (over()) return;
     el.log.replaceChildren();
     room.addLine("notice", "A worked example of a build - written by hand, nothing was sent anywhere. Add a key (Key, above) to build your own.");
     room.addLine("user", demo.prompt);
     const pause = () => new Promise((resolve) => setTimeout(resolve, 450));
     for (const step of demo.steps) {
       await pause();
+      if (over()) return;
       if (step.role === "assistant") renderMarkdown(room.addLine("assistant", ""), step.text);
       else room.addLine("tool", step.text);
       if (step.role === "did" && /^Wrote /.test(step.text)) {
         host.setFiles(demo.files);
         await host.run();
+        if (over()) return;
         appUpdated();
       }
       room.scrollDown(true);
@@ -731,7 +746,7 @@ async function watchExample() {
     el.log.append(again);
     room.scrollDown(true);
   } catch (e) {
-    room.addLine("notice is-error", `The example could not be played: ${String(e?.message ?? e)}`);
+    if (!over()) room.addLine("notice is-error", `The example could not be played: ${String(e?.message ?? e)}`);
   } finally {
     watching = false;
   }

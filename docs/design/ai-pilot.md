@@ -23,7 +23,10 @@ class, a catalogued class by its raw URL, the samples browser, Run's frame). The
 studio's: the app has the stage, the chat stands to its right, **What Claude
 sees** (the snapshot, `describeMirror( )`) opens between them, and on a phone
 the app and the chat take turns (`body[data-view]`). The editor and its panel
-are hidden, never removed.
+are hidden, never removed - and the editor is not Monaco there but the file
+store `?view=app` keeps its files in (`src/editor/file-store.mjs`, `editor:
+false` in `boot( )`): the same files, checks and compile, nothing drawn, and
+0.97 MB of Monaco never fetched for a pane nobody sees.
 
 What the room shares with the studio's chat on screen - the log and its rows,
 the key form, Send and Stop, the speed, the files for the next message and one

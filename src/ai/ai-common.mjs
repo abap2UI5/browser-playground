@@ -79,6 +79,13 @@ export function explainError(err) {
       && /network|Failed to fetch|ended without|Unexpected event order|terminated|aborted/i.test(String(err.message))) {
     return { text: "The connection to api.anthropic.com dropped mid-answer - check the connection and send again." };
   }
+  // An answer that is not the API's: a proxy or a gateway in between that
+  // sent something else under the stream's content type. The parser's own
+  // words ("Expected property name or '}' in JSON at position 1") said
+  // nothing a reader could act on.
+  if (err instanceof SyntaxError || (err instanceof Anthropic.AnthropicError && !(err instanceof Anthropic.APIError) && /JSON|parse/i.test(String(err.message)))) {
+    return { text: "The answer could not be read - it was not what the API sends. A proxy or gateway in between may have replaced it; send again." };
+  }
   if (err instanceof Anthropic.AuthenticationError) {
     return { text: "The API key was not accepted. Enter a valid Anthropic API key.", key: true };
   }

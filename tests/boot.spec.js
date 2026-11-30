@@ -44,6 +44,13 @@ test("the app frame says what is happening while the runtime boots, and gets out
     await new Promise((r) => setTimeout(r, 4000));
     await route.continue();
   });
+  // Without the build's own compile of the default sample: with it the first
+  // app starts ahead of the corpus parse (headStart( ) in run.mjs) and takes
+  // the placeholder away as soon as it is on screen - on a fast runner before
+  // anybody could click in it (tests/app.spec.js holds that path). The
+  // placeholder stands through the parse on every page that opens on other
+  // code - a draft, a link - which is this one.
+  await page.route("**/editor/first-run.json", (route) => route.fulfill({ status: 404, body: "" }));
   await page.goto("/");
 
   const placeholder = page.locator("#app-placeholder");

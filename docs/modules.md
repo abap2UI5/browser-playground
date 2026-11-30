@@ -236,4 +236,5 @@ The build, the budgets, the dev server.
 | `serve.mjs` | Static file server for dist/ - used by the Playwright tests and for local development |
 | `service-worker.mjs` | The service worker, written - dist/sw.js out of src/shell/sw.js, with this build's id, its chunks and the hashes of everything it may keep substituted into it |
 | `site-documents.mjs` | The documents tools/build-site.mjs writes - the playground's index.html and its two AI doors, ai/ and pilot/, and the sample catalogue's index.html |
+| `slim-corpus.mjs` | The corpus without its method bodies |
 | `vendor-agent.mjs` | vendor-agent - copies the agent-snapshot code of abap2UI5/mcp-server into the playground, where the AI Pilot (src/pilot/pilot.mjs) runs it |

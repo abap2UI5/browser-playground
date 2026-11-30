@@ -104,7 +104,7 @@ Each group names the design doc that explains it. Keep them true.
 - Debugger commands bypass the worker queue; Stop terminates the worker (`DEBUG_STOPPED`). The chunk imports no shell module.
 
 **Load time** ([load-time.md](docs/design/load-time.md))
-- Both workers start from the inline script in `index.html`; preloads match what the page fetches.
+- Both workers start from the inline script in `index.html`; preloads match what the page fetches. The frame's first-load preloads in `app/index.html` are written by `build-ui5.mjs` from `appFirstLoad( )`, never by hand.
 - The service worker caches a core asset only if it hashes to the build and verifies a hit before serving it (`verifiedHit()`); a new document goes into `DOCUMENTS` in `sw.js` and `writeServiceWorker()`.
 - A chunk never imports a shell module - what it needs is handed to its setup function.
 - The size budget (`check-size.mjs`) holds; the shell entry stays free of Monaco; the corpus parses in 256 KB of stack.
@@ -143,7 +143,7 @@ Each group names the design doc that explains it. Keep them true.
 - **Only what the transpiler implements**, reported in the panel; no fallback.
 - **Only the UI5 libraries in `UI5_LIBRARIES`** (`src/shell/ui5-libraries.mjs`); SAPUI5-only libraries cannot join an OpenUI5 build.
 - **No IndexedDB persistence of the drafts database**: Run starts fresh, tables included.
-- **The corpus ships whole**, method bodies included - reading the framework is the playground (numbers in [load-time.md](docs/design/load-time.md)).
+- **The corpus ships whole**, method bodies included, wherever there is an editor - reading the framework is the playground (numbers in [load-time.md](docs/design/load-time.md)). The pages without one (`?view=app`, `?view=full`, the AI Agent) take `corpus-slim.json`, the same objects without the bodies.
 - **The generated frontend is a stub**, and the open-abap classes nobody reaches stay in the bundle (measured, not worth it).
 - **The debugger stops in the reader's classes only.**
 - **The `?src=` host allow list stays short.**

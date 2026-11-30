@@ -188,7 +188,10 @@ async function boot() {
   // awaits, on every page that will show the editor - and on no other. An
   // app-only page keeps the files in src/editor/file-store.mjs instead and
   // never fetches it.
-  if (!appOnly) heard(preloadEditor());
+  // Nor does the AI Agent's page: its editor is never on screen (pilot.mjs),
+  // and Monaco was 0.97 MB over the wire and a long task on the page's
+  // thread for a pane nobody sees there.
+  if (!appOnly && !pilotPage) heard(preloadEditor());
   // The registry's worker, which fetches the corpus itself and has usually
   // done so by now; picked up here the way the runtime's is.
   startRegistry();
@@ -281,7 +284,7 @@ async function boot() {
   const starting = await startingReady;
   const { files, from, openFile: shownBefore } = starting;
   setRunContext({ startedFrom: from });
-  await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly, glyphMargin: offersDebugger });
+  await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly && !pilotPage, glyphMargin: offersDebugger });
   // A restored draft opens on the file that was on screen (persistence.mjs).
   if (shownBefore) openFile(shownBefore);
   // What a link or the default sample put in is not the reader's work until

@@ -26,10 +26,20 @@ const post = (message) => self.postMessage(message);
 // Fetched the moment the worker starts - before the page has said anything,
 // because nothing about the corpus depends on the page. Relative to this
 // script, which is served from the same directory as the corpus.
-const corpusReady = fetch(new URL("./corpus.json", self.location.href)).then((response) => {
-  if (!response.ok) throw new Error(`corpus.json: ${response.status}`);
-  return response.json();
-});
+//
+// A page that shows no editor names its worker "slim" (the inline script in
+// src/shell/index.html): it is handed the corpus without method bodies
+// (tools/slim-corpus.mjs), which is all a check and a compile read and less
+// than half the parse. Where that file cannot be had - a deploy half way, a
+// cache of the build before it existed - the whole corpus answers, as it
+// always did.
+const slim = self.name === "slim";
+const fetchCorpus = (file) =>
+  fetch(new URL(`./${file}`, self.location.href)).then((response) => {
+    if (!response.ok) throw new Error(`${file}: ${response.status}`);
+    return response.json();
+  });
+const corpusReady = slim ? fetchCorpus("corpus-slim.json").catch(() => fetchCorpus("corpus.json")) : fetchCorpus("corpus.json");
 corpusReady.then(
   () => post({ type: "corpus" }),
   (e) => post({ type: "failed", error: describe(e) }),

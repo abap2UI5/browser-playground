@@ -110,8 +110,8 @@
      path in step with tools/build-framework.mjs, which writes the bundle. -->
 <script>
   (function () {
-    function start(script) {
-      var worker = new Worker(new URL(script, document.baseURI), { type: "module" });
+    function start(script, name) {
+      var worker = new Worker(new URL(script, document.baseURI), name ? { type: "module", name: name } : { type: "module" });
       worker.early = [];
       worker.addEventListener("message", function (event) {
         if (worker.early) worker.early.push({ data: event.data });
@@ -126,10 +126,27 @@
     // document's preload does not reach a worker's fetch. Both scripts are
     // named in tools/build-site.mjs and tools/build-framework.mjs.
     window.__abap2ui5Runtime = start("runtime/framework.mjs");
-    window.__abap2ui5Registry = start("editor/registry.mjs");
+    //
+    // A page that shows no editor - ?view=app and ?view=full, the AI Agent -
+    // names its registry worker "slim": the worker then fetches the corpus
+    // without method bodies (src/editor/registry-worker.mjs), less than half
+    // the download and the parse. The corpus is asked for from here as well,
+    // into the HTTP cache the worker's own request is answered from, the way
+    // SQLite's .wasm is below: the worker asks only once its 0.7 MB script
+    // has downloaded and been evaluated, and the two can travel together.
+    var noEditor = /[?&]view=(app|full)(&|$)/.test(location.search) || document.documentElement.getAttribute("data-page") === "pilot";
+    window.__abap2ui5Registry = start("editor/registry.mjs", noEditor ? "slim" : "");
+    try {
+      fetch(new URL(noEditor ? "editor/corpus-slim.json" : "editor/corpus.json", document.baseURI))
+        .then(function (r) { return r.arrayBuffer(); })
+        .catch(function () {});
+    } catch (e) {
+      // No fetch: the worker asks by itself, as before.
+    }
 
     // Monaco, which is a chunk of the page bundle that assets/shell.mjs
-    // imports dynamically - and only on a page that will show the editor.
+    // imports dynamically - and only on a page that will show the editor
+    // (`noEditor` above: ?view=app, ?view=full and the AI Agent do not).
     // ?view=app and ?view=full hide the editor pane, and until Monaco left
     // the bundle every embedded demo downloaded, evaluated and instantiated
     // 0.85 MB of editor into it. On every other page it is wanted as early
@@ -148,7 +165,7 @@
     // added by script does not hold the first paint the way one in the
     // markup would, and src/editor/monaco-editor.mjs waits on it (by this
     // id) before it creates the editor.
-    if (!/[?&]view=(app|full)(&|$)/.test(location.search)) {
+    if (!noEditor) {
       var editorChunks = __EDITOR_PRELOADS__;
       for (var i = 0; i < editorChunks.length; i++) {
         var link = document.createElement("link");

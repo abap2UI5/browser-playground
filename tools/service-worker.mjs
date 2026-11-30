@@ -54,6 +54,8 @@ export function writeServiceWorker({ metafile, monacoCss }) {
     // its name like the worker, so hashed here like the worker.
     "editor/lint.mjs",
     "editor/corpus.json",
+    // What the pages without an editor fetch in its place.
+    "editor/corpus-slim.json",
     "runtime/framework.mjs",
     "runtime/sql-wasm.wasm",
     // The type. Not hashed in its name and not under assets/, so it is listed

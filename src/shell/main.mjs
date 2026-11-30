@@ -37,7 +37,7 @@ import {
   whenAnalysed,
   analysisPending,
 } from "../editor/editor.mjs";
-import { buildRegistry, corpusLanded, startRegistry } from "../editor/registry.mjs";
+import { abaplintDefaults, abaplintSettings, buildRegistry, corpusLanded, startRegistry } from "../editor/registry.mjs";
 import { loadLinter } from "../editor/abap2ui5-lint.mjs";
 import { loadSampleFiles } from "../editor/samples.mjs";
 import { humanUrl, originOf } from "../share/deep-link.mjs";
@@ -60,7 +60,7 @@ import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
 import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
-import { applyFrameTheme, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { applyFrameTheme, headStart, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
 import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
@@ -343,12 +343,22 @@ async function boot() {
     // if it is not, whenReady( ) is what finds out whether it ever will be.
     // Both are already running and both are heard( ), so whichever fails
     // while the other is being awaited still rejects to somebody.
-    await registryReady;
+    //
+    // Unless the build compiled what the editor holds ahead (the default
+    // sample, tools/first-run.mjs): then the runtime is all the first app
+    // needs, and it is started now - headStart( ) in run.mjs - while the
+    // registry goes on parsing. The first run( ) below takes it from there.
+    const startAhead = !aiPage && JSON.stringify(abaplintSettings()) === JSON.stringify(abaplintDefaults());
+    if (!startAhead) await registryReady;
     await runtime.whenReady();
     state.runtime = runtime;
     offerFrameBridge({ room: pilot ?? chat, chat, pilot });
     // The debugger's chunk, on the playground's own page (debug.mjs).
     setUpDebugger(showInsight, () => tabs.show("left"), () => runWhenFree());
+    if (startAhead) {
+      await headStart(getFiles(), abaplintSettings());
+      await registryReady;
+    }
     const version = `abap2UI5 ${state.runtime.abapVersion()}`;
     /** @type {HTMLElement} */ (document.getElementById("versions")).textContent = version;
     /** @type {HTMLElement} */ (document.getElementById("about-versions")).textContent = version;

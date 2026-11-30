@@ -301,6 +301,100 @@ function stopped(why) {
 //
 // Answers true when an app started - on a narrow screen the caller brings the
 // app forward then, and only then.
+// ---------------------------------------------------------------- head start
+//
+// The first app, started before the corpus has been parsed.
+//
+// A run checks the code and compiles it, and both are answered by the
+// registry - which is parsing nine hundred objects when the page opens, the
+// largest single wait between opening the page and an app on screen
+// (docs/design/load-time.md). For the class every first visit opens on, the
+// build has the answer already (tools/first-run.mjs, editor/first-run.json):
+// the default sample, compiled the way this page compiles it. So where the
+// editor holds exactly those files, under the settings the build compiled
+// with, boot( ) starts the app from that as soon as the runtime is up, and
+// the registry goes on parsing behind an app that is already there and
+// already answers.
+//
+// It is the front half of boot's first run( ), not a run of its own: the run
+// that follows finds it (takeHeadStart( )), checks the code as it always
+// does, and takes the compile, the classes, the database and the frame as
+// done - so nothing starts twice. A reader who typed in the meantime holds
+// other text than was started: the run is then an ordinary one and replaces
+// the app.
+//
+// The file is asked for the moment this module loads; a page that cannot use
+// it (other files, other settings, no file) has lost nothing.
+const firstRun = canHeadStart()
+  ? fetch(new URL("editor/first-run.json", document.baseURI))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null)
+  : Promise.resolve(null);
+
+// Where the page opens on the default sample: the playground and the AI
+// Agent. Not an embed or ?view=app, which show what their page asked for,
+// and not the AI App Builder, which starts on an empty class.
+function canHeadStart() {
+  return (keepsDrafts || pilotPage) && !appOnly;
+}
+
+/** @type {{ text: string, compiled: any, loaded: Promise<void> } | undefined} */
+let head;
+
+/** Starts the app from the build's own compile of these files, if it has
+ *  one; answers whether it did. Never throws - a start that fails here is
+ *  the run's to make, and to report. */
+export async function headStart(files, settings) {
+  if (running || head) return false;
+  try {
+    const built = await firstRun;
+    if (!built || JSON.stringify(built.files) !== JSON.stringify(files)) return false;
+    if (JSON.stringify(built.settings) !== JSON.stringify(settings)) return false;
+    const compiled = compileOptions().debug ? built.debug : built.plain;
+    if (!compiled?.chunks || compiled.tests?.length > 0) return false;
+    // The debugger's hooks, before a debug build runs (debug.mjs).
+    await debuggerReady();
+    state.runCounter += 1;
+    await state.runtime.defineClasses(compiled.chunks.map(({ name, js, lines }) => ({ name, js, lines })));
+    await state.runtime.resetDatabase();
+    clearRoundtrips();
+    const src = frameAddress(files);
+    const loaded = loadFrame(src);
+    // Heard: the run that follows awaits it and reports it.
+    loaded.catch(() => {});
+    head = { text: JSON.stringify(files), compiled, loaded };
+    // The placeholder over the frame goes when there is an app under it.
+    loaded
+      .then(() => linkOf(frame).up(5000))
+      .then((up) => up && document.getElementById("app-placeholder")?.setAttribute("hidden", ""))
+      .catch(() => {});
+    return true;
+  } catch {
+    head = undefined;
+    return false;
+  }
+}
+
+// The head start, for the run that follows it - once, and only for the text
+// it started.
+function takeHeadStart(text) {
+  const taken = head;
+  head = undefined;
+  return taken && taken.text === text ? taken : undefined;
+}
+
+// The address a Run loads into the frame.
+function frameAddress(files) {
+  const src = new URL("app/index.html", document.baseURI);
+  src.searchParams.set("app_start", /** @type {string} */ (entryClass(files)));
+  src.searchParams.set("run", String(state.runCounter));
+  // UI5 reads sap-ui-* from the query and it wins over the bootstrap tag, so
+  // the app follows the same light or dark the rest of the page does. Both
+  // themes are built into dist/app; a third would have to be added there.
+  src.searchParams.set("sap-ui-theme", uiTheme());
+  return src;
+}
+
 export async function run({ quiet = false } = {}) {
   // Ctrl+Enter and the sample menu call this too, so the guard cannot be the
   // Run button being disabled: two runs would race on the frame's src and on
@@ -327,6 +421,8 @@ export async function run({ quiet = false } = {}) {
   try {
     const files = getFiles();
     lastRunText = JSON.stringify(files);
+    // What boot( ) started ahead of the registry, when this is that text.
+    const ahead = takeHeadStart(lastRunText);
 
     const structural = structuralProblem(files);
     if (structural) {
@@ -360,8 +456,8 @@ export async function run({ quiet = false } = {}) {
       return;
     }
 
-    setStatus("compiling…");
-    const compiled = await compile(files, compileOptions());
+    if (!ahead) setStatus("compiling…");
+    const compiled = ahead ? ahead.compiled : await compile(files, compileOptions());
     const { chunks, tests } = compiled;
     await debuggerReady();
     debugCompiled(compiled);
@@ -377,14 +473,14 @@ export async function run({ quiet = false } = {}) {
     // app's timer run the NEW classes through the whole test phase - a dump
     // that was not the new app's, left on screen after it started. Counted
     // after compile, so code that does not compile leaves the old app working.
-    state.runCounter += 1;
+    if (!ahead) state.runCounter += 1;
     quietRun = quiet ? state.runCounter : undefined;
     // The page started on code a link brought, and this is where it starts
     // to run: from here on the page is not a safe place for a secret
     // (src/workbench/linked-code.mjs). For the visit - a script it started
     // outlives the files being replaced.
     if (fromALink(context.startedFrom)) markLinkedCodeRan();
-    await state.runtime.defineClasses(chunks.map(({ name, js, lines }) => ({ name, js, lines })));
+    if (!ahead) await state.runtime.defineClasses(chunks.map(({ name, js, lines }) => ({ name, js, lines })));
 
     // The unit tests in the test includes, before the app: a run is compile,
     // test, start - the order a developer works in - and a failing test is
@@ -429,24 +525,24 @@ export async function run({ quiet = false } = {}) {
     }
 
     setStatus("starting the app…");
-    // (The Run was counted before the classes were defined - see above - so
-    // the old app cannot reach the database while it is being reset either.)
-    await state.runtime.resetDatabase();
-    // A run is a fresh app; what the last one said to its frontend is over.
-    clearRoundtrips();
+    if (ahead) {
+      // Started by headStart( ): the database is this app's, and so are the
+      // roundtrips it has made since; what is left is its frame arriving.
+      await ahead.loaded;
+    } else {
+      // (The Run was counted before the classes were defined - see above - so
+      // the old app cannot reach the database while it is being reset either.)
+      await state.runtime.resetDatabase();
+      // A run is a fresh app; what the last one said to its frontend is over.
+      clearRoundtrips();
 
-    const src = new URL("app/index.html", document.baseURI);
-    src.searchParams.set("app_start", /** @type {string} */ (entryClass(files)));
-    src.searchParams.set("run", String(state.runCounter));
-    // UI5 reads sap-ui-* from the query and it wins over the bootstrap tag, so
-    // the app follows the same light or dark the rest of the page does. Both
-    // themes are built into dist/app; a third would have to be added there.
-    src.searchParams.set("sap-ui-theme", uiTheme());
+      const src = frameAddress(files);
 
-    // In place where the frame can: same document, same origin, UI5 up, the
-    // bridge offering it. The address of the Run is recorded the same way,
-    // and `src` is the reload's fallback when the restart is refused.
-    if (!(await restartInPlace(frame, src))) await loadFrame(src);
+      // In place where the frame can: same document, same origin, UI5 up, the
+      // bridge offering it. The address of the Run is recorded the same way,
+      // and `src` is the reload's fallback when the restart is refused.
+      if (!(await restartInPlace(frame, src))) await loadFrame(src);
+    }
     // A load is not an app. Offline on a first visit (no worker yet) the
     // frame's document arrived from the HTTP cache but sap-ui-core.js did
     // not, or Chrome's own error page loaded - both fire `load`, and the

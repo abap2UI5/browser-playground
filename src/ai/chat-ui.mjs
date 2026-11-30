@@ -16,7 +16,7 @@
 // are stored, under one key each for both chats.
 import { listSentFiles, setUpAttaching } from "./attach-ui.mjs";
 import { keyTarget, setUpProviderForm } from "./llm-form.mjs";
-import { readProviderSettings } from "./llm-provider.mjs";
+import { isLocalServer, readProviderSettings } from "./llm-provider.mjs";
 import { DEFAULT_SPEED, SPEEDS } from "./ai-speeds.mjs";
 import { streamMarkdown } from "./markdown.mjs";
 import { readStored, removeStored, writeStored } from "../shell/storage.mjs";
@@ -229,6 +229,7 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
   reflectProvider(readProviderSettings());
   el.keyForm.addEventListener("submit", (e) => {
     e.preventDefault();
+    if (providerForm.modelMissing()) return;
     const key = el.keyInput.value.trim();
     // A key goes only to the server it was typed for: another provider or
     // base URL asks for its own (an Anthropic key sent as the bearer of
@@ -262,6 +263,10 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
     // A new key is a new client; the conversation so far went with the old one,
     // and so does a turn still running on the old key.
     if (changed) startOver();
+    // The welcome names who answers ("Claude writes it…") and offers the
+    // ways to a model: drawn again when that changed under it. Only the
+    // welcome - a conversation on screen is left as it is.
+    if (changed && el.log.querySelector(`.${prefix}-welcome`)) showWelcome();
     showKeyForm(false);
     el.input.focus();
   });
@@ -400,6 +405,12 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
     if (busy || (typed === "" && attaching.count === 0)) return;
     // Files alone are a message too: the model is told they are what it is about.
     const text = typed || "Here are the files.";
+    // A server on this machine takes no key: the one remembered from the
+    // last visit answers without the form being opened and saved again.
+    if (sessionKey === null && isLocalServer(readProviderSettings())) {
+      sessionKey = /** @type {any} */ ("");
+      keyFor = keyTarget(readProviderSettings());
+    }
     if (sessionKey === null) {
       showKeyForm(true);
       el.keyInput.focus();

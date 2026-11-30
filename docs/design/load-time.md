@@ -158,6 +158,31 @@ code:
   **And the corpus is asked for from the inline script as well**, into the
   HTTP cache, the way SQLite's `.wasm` is: the worker asks only once its
   own 0.7 MB script has downloaded and been evaluated.
+- **The first app starts ahead of the registry** (`tools/first-run.mjs`,
+  `headStart( )` in `src/workbench/run.mjs`). A run checks the code and
+  compiles it, and the registry answers both - once it has parsed the
+  corpus. For the class every first visit opens on, the build knows both
+  answers: it compiles the default sample with the page's own
+  `registry-core.mjs` and `transpile-core.mjs`, plain and debug, into
+  `editor/first-run.json` (28 KB), with the files and the abaplint settings
+  it compiled them under. `boot( )` awaits the runtime first; where the
+  editor holds exactly those files under exactly those settings - the
+  playground without a draft, the AI Agent - it defines the classes, resets
+  the database and loads the frame at once, and only then awaits the
+  registry. The first `run( )` finds that start (`takeHeadStart( )`), checks
+  the code as always and takes the compile, the classes, the database and
+  the frame as done, so nothing starts twice and what the reader did in the
+  app meanwhile stays. Text typed in the meantime is other text: the run is
+  an ordinary one and replaces the app. Not on an embed or `?view=app` (they
+  show what their page asked for), not in the AI App Builder (an empty
+  class), not with stored abaplint settings (a rule of the reader's could
+  refuse what the build accepted), and not for a sample with unit tests
+  (a run tests before it starts; the build then writes no file). Measured
+  2026-11-30, local build, Chromium, three runs: the app on screen at
+  1.6-1.8 s where "running" comes at 2.5-2.6 s; on the AI Agent 1.1-1.5 s.
+  The status line goes on saying what the page is doing ("checking the
+  sources… 40%") over an app that already answers, and says "running" when
+  the editor is ready too.
 - **The service worker** (`src/shell/sw.js`, `tests/worker.spec.js`). Cache
   first, over an allow list, in a cache named after the build. Its own comment
   is the long form: what it caches (the core assets — the linter's bundle

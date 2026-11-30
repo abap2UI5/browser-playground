@@ -1868,14 +1868,17 @@ body.is-studio[data-stage="chat"] .chat { grid-column: 1 / -1; }
   /* The release select shares the stages' row; the browser's full screen
      is a desk's wish (a phone's browser hides its own bar on scroll), as on
      the Pilot's phone bar. */
-  .studio-release { order: 3; flex: 0 1 auto; max-width: 8.5rem; }
+  .studio-release { order: 3; flex: 0 1 auto; max-width: 11rem; }
   #studio-fullscreen { display: none; }
   button.studio-stage { flex: 1; }
   /* The status on a row of its own, while it says something: hidden
      outright, "edit the message and send it again", the release check's
      progress and "the zip could not be written" were never seen on a phone. */
-  .studio-status { order: 4; flex: 1 1 100%; text-align: left; font-size: 11px; }
-  .studio-status:empty { display: none; }
+  /* (Named through the bar: the status's own rule comes after this one in
+     the file, and its `flex: 1` won - the status stayed on the stages' row,
+     two letters wide, "r." for "ready - describe the app you want".) */
+  .studio-bar .studio-status { order: 4; flex: 1 1 100%; text-align: left; font-size: 11px; }
+  .studio-bar .studio-status:empty { display: none; }
 }
 
 /* The bar. */

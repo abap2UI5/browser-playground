@@ -131,6 +131,11 @@ test("the page warms the app frame's first load while the corpus parses", async 
     asked.push({ byPage: r.frame() === page.mainFrame(), path: url.pathname + url.search });
   });
 
+  // Without the build's own compile of the default sample: with it the
+  // first app starts ahead of the registry (the test below), its frame asks
+  // for these files itself, and there is nothing left to warm. Every page
+  // that opens on other code - a draft, a link - is this one.
+  await page.route("**/editor/first-run.json", (route) => route.fulfill({ status: 404, body: "" }));
   await page.goto("/");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
 
@@ -147,6 +152,56 @@ test("the page warms the app frame's first load while the corpus parses", async 
   // that 404s would be a request for nothing on every visit.
   const answers = await Promise.all(warmed.map((p) => page.request.get(p).then((r) => `${r.status()} ${p}`)));
   expect(answers.filter((a) => !a.startsWith("200 "))).toEqual([]);
+});
+
+// The default sample is compiled when the site is built (tools/first-run.mjs),
+// so the first app does not wait for the corpus to be parsed: it is on screen
+// and answers while the page is still checking the sources, and the run that
+// follows takes it over - it does not start it again.
+test("the first app starts ahead of the corpus parse, answers, and is not started twice", async ({ page }) => {
+  // The corpus held back, so the stretch is wide enough to act in.
+  await page.route("**/editor/corpus.json", async (route) => {
+    await new Promise((r) => setTimeout(r, 8000));
+    await route.continue();
+  });
+  await page.goto("/");
+  const app = page.frameLocator("#app");
+  await expect(app.getByRole("button", { name: "Greet" })).toBeVisible({ timeout: 60000 });
+  await expect(page.locator("#status")).not.toHaveText(/^running/);
+  await expect(page.locator("#app-placeholder")).toBeHidden();
+
+  // It is a real app: the roundtrip goes to the runtime and comes back.
+  await app.getByRole("textbox").first().fill("Early");
+  await app.getByRole("button", { name: "Greet" }).click();
+  await expect(app.getByText("Roundtrip done: the backend read NAME = 'Early'")).toBeVisible();
+  const address = await page.locator("#app").getAttribute("data-src");
+
+  // The page finishes starting around it: same Run, same frame, and what
+  // the reader did in the app is still there.
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+  expect(await page.locator("#app").getAttribute("data-src")).toBe(address);
+  expect(new URL(address).searchParams.get("run")).toBe("1");
+  await expect(app.getByText("Roundtrip done: the backend read NAME = 'Early'")).toBeVisible();
+  await expect(page.locator("#roundtrip-count")).toHaveText("2");
+});
+
+// Typed in the meantime, the editor holds other text than was started: the
+// run that follows is an ordinary one, and the app is the code on screen.
+test("code changed before the page has started replaces the app that was started ahead", async ({ page }) => {
+  await page.route("**/editor/corpus.json", async (route) => {
+    await new Promise((r) => setTimeout(r, 6000));
+    await route.continue();
+  });
+  await page.goto("/");
+  const app = page.frameLocator("#app");
+  await expect(app.getByRole("button", { name: "Greet" })).toBeVisible({ timeout: 60000 });
+  await page.evaluate(() => {
+    const model = window.monaco.editor.getModels()[0];
+    model.setValue(model.getValue().replace("`World`", "`Changed`"));
+  });
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+  await expect(app.getByRole("textbox").first()).toHaveValue("Changed");
+  expect(new URL(await page.locator("#app").getAttribute("data-src")).searchParams.get("run")).toBe("2");
 });
 
 test("the frontend says something useful when opened without the playground", async ({ page }) => {

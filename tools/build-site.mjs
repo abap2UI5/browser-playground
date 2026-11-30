@@ -22,6 +22,7 @@ import { exercisesFrom } from "../src/workbench/exercise-check.mjs";
 import { writeIndex } from "./site-documents.mjs";
 import { chunks, writeServiceWorker } from "./service-worker.mjs";
 import { slimCorpus } from "./slim-corpus.mjs";
+import { writeFirstRun } from "./first-run.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL = path.join(ROOT, "src", "shell");
@@ -399,6 +400,9 @@ function readExercises(repo) {
 }
 
 writeSamples();
+// The default sample compiled ahead, so the first app does not wait for the
+// corpus parse (tools/first-run.mjs).
+await writeFirstRun({ dist: DIST, samplesDir: BUILD_SAMPLES, log });
 
 // The page bundle, in pieces: assets/shell.mjs is what every page starts
 // with - the shell - and what only some pages need, or need later, comes as

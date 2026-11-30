@@ -149,4 +149,13 @@ export function setUpFullScreen(button) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     else document.documentElement.requestFullscreen?.().catch(() => {});
   });
+  // The button says what a press does now: it read "Full screen" in full
+  // screen, where a press leaves it.
+  const enter = { title: button.title, label: button.getAttribute("aria-label") };
+  document.addEventListener("fullscreenchange", () => {
+    const full = Boolean(document.fullscreenElement);
+    button.title = full ? "Leave full screen" : enter.title;
+    if (enter.label !== null) button.setAttribute("aria-label", full ? "Leave full screen" : enter.label);
+    button.setAttribute("aria-pressed", String(full));
+  });
 }

@@ -63,6 +63,9 @@ const filesReady = new Promise((resolve) => {
 
 const progress = (done, total) => post({ type: "progress", done, total });
 
+/** @type {{ key: string, result: any } | undefined} */
+let lastCompile;
+
 const OPS = {
   async build({ settings }) {
     if (settings) core.useAbaplintSettings(settings);
@@ -127,13 +130,25 @@ const OPS = {
     }
     return core.languageServer(method, params);
   },
-  compile(files, options) {
-    return compile(files, options);
+  // The same files under the same options compile to the same JavaScript:
+  // Run pressed again, Restart on the AI Agent, a run_app after a turn that
+  // changed nothing - each paid the whole compile (300 ms for four classes)
+  // for the answer it had just been given. One answer is kept, for the
+  // whole set: a class's output depends on the classes beside it, so a memo
+  // per file would be a guess. A refused compile is not kept.
+  async compile(files, options) {
+    const key = JSON.stringify([files, options ?? null]);
+    if (lastCompile?.key === key) return lastCompile.result;
+    lastCompile = undefined;
+    const result = await compile(files, options);
+    lastCompile = { key, result };
+    return result;
   },
   validateSettings(next) {
     core.validateSettings(next);
   },
   async applySettings(next) {
+    lastCompile = undefined;
     await core.applyAbaplintSettings(next, progress);
   },
 };

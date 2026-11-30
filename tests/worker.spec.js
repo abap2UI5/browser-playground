@@ -131,6 +131,7 @@ test("the documents are answered from the network first, and the cache is only t
         entry === "/assets/shell.css" ||
         entry === "/editor/corpus.json" ||
         entry === "/editor/corpus-slim.json" ||
+        entry === "/editor/first-run.json" ||
         entry === "/editor/registry.mjs" ||
         entry === "/runtime/framework.mjs" ||
         entry === "/runtime/sql-wasm.wasm" ||

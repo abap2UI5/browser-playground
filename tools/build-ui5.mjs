@@ -24,6 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UI5_LIBRARIES, UI5_VERSION } from "../src/shell/ui5-libraries.mjs";
+import { appFirstLoad } from "../src/workbench/warm-up.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEPS = path.join(ROOT, "deps");
@@ -272,6 +273,51 @@ function withComponentData(html) {
   return html.replace(found[0], found[1] + JSON.stringify(settings) + found[3]);
 }
 
+// The frame's first load, named to the browser before UI5 asks for it.
+//
+// UI5 finds its files one at a time: the core, then the core's preload, then
+// the component's, then sap.m's, then the stylesheets, the texts, the fonts -
+// about a dozen hops, each asked for only once the one before has been
+// evaluated. Where the page's warm-up (src/workbench/warm-up.mjs) has filled
+// the HTTP cache that chain costs nothing; where nothing was warmed - the two
+// AI pages, whose frame the warm-up is not run for, and any frame that starts
+// before the warm-up is through - it was 2.8 to 3.6 seconds of the frame's
+// boot, measured on the published site 2026-11-30, against 1.2 to 1.45 with
+// the links below. A preload link is collected by the request UI5 then makes
+// for the same URL, so nothing is fetched twice.
+//
+// The list is the warm-up's own (appFirstLoad( )), so the two cannot drift,
+// less what a link cannot serve: the core and the bridge, which the page's
+// own script tags ask for right here, and the texts UI5 reads with a
+// SYNCHRONOUS request, which never collects a preload (the browser warns
+// about each one left over). The theme is in the frame's URL, so the links
+// are written by a script at the head of the page and not into the markup.
+const SYNC_ONLY = ["resources/sap/ui/layout/messagebundle_en.properties", "resources/sap/m/messagebundle.properties"];
+const PRELOADS_MARK = "/* first-load preloads */";
+
+function firstLoadPreloads() {
+  const kind = (rel) =>
+    /\.js$/.test(rel) ? "script" : /\.css(\?|$)/.test(rel) ? "style" : /\.woff2$/.test(rel) ? "font" : "fetch";
+  return appFirstLoad("%THEME%")
+    .map((rel) => rel.replace(/^app\//, ""))
+    .filter((rel) => rel !== "resources/sap-ui-core.js" && rel !== "frontend-bridge.js" && !SYNC_ONLY.includes(rel))
+    .map((rel) => [rel, kind(rel)]);
+}
+
+function withFirstLoadPreloads(html, indent) {
+  const script =
+    `<script>${PRELOADS_MARK}(function(){var t=/[?&]sap-ui-theme=(\\w+)/.exec(location.search);t=t?t[1]:"sap_horizon";` +
+    `${JSON.stringify(firstLoadPreloads())}.forEach(function(p){var l=document.createElement("link");l.rel="preload";l.as=p[1];` +
+    `if(p[1]==="font"){l.type="font/woff2";}if(p[1]!=="script"&&p[1]!=="style"){l.crossOrigin="anonymous";}` +
+    `l.href=p[0].replace("%THEME%",t);document.head.appendChild(l);});})();</script>`;
+  // Re-applied on every run, like the bridge's tag: the old one goes first.
+  const old = new RegExp(`^[ \\t]*<script>${PRELOADS_MARK.replace(/[/*]/g, "\\$&")}.*</script>\\n`, "m");
+  html = html.replace(old, "");
+  const at = /^([ \t]*)<script src="frontend-bridge\.js"><\/script>/m.exec(html);
+  if (!at) throw new Error("build-ui5: the bridge's script tag is not in the frontend index.html - the preloads go in front of it");
+  return html.slice(0, at.index) + indent + script + "\n" + html.slice(at.index);
+}
+
 // The three changes the playground makes to the frontend it built: a script
 // tag ahead of the UI5 bootstrap, so the roundtrip is already redirected by
 // the time the component starts (see src/shell/frontend-bridge.js), the
@@ -293,6 +339,7 @@ function patchFrontend() {
   if (!html.includes(bridge)) {
     html = html.slice(0, anchor.index) + anchor[1] + bridge + "\n" + html.slice(anchor.index);
   }
+  html = withFirstLoadPreloads(html, anchor[1]);
   if (!html.includes(FRAME_OPTIONS[1]) && !html.includes(FRAME_OPTIONS[0])) {
     throw new Error("build-ui5: the frontend index.html no longer sets frameOptions - check what it does now");
   }

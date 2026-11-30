@@ -588,8 +588,11 @@ export function createAgent({ apiKey, workspace, provider: settings, host, ui, s
         turns.pop();
         seen = seenBefore;
         seenFiles = seenFilesBefore;
-        // Said to the room (chat-ui.mjs), which puts what was typed back.
-        if (err && typeof err === "object") err.unsent = true;
+        // Said to the room (chat-ui.mjs), which puts what was typed back -
+        // for a failure that sending again can get past (no answer at all,
+        // a 429, a 5xx), not for a message refused as it stands.
+        const status = /** @type {any} */ (err)?.status;
+        if (err && typeof err === "object" && (status === undefined || status === 429 || status >= 500)) /** @type {any} */ (err).unsent = true;
       }
       throw err;
     }

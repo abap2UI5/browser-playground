@@ -950,6 +950,10 @@ test("a message whose first request failed is out of the conversation, and its â
   await page.locator("#chat-input").press("Enter");
   await expect(page.locator(".chat-notice.is-error")).toContainText("overloaded", { timeout: 90000 });
   await expect(page.locator("#chat-send")).toHaveText("Send");
+  // "Send again", the chat says - and what was typed is back in the input to
+  // do it with; it used to be gone.
+  await expect(page.locator("#chat-input")).toHaveValue("second");
+  await page.locator("#chat-input").fill("");
 
   // âœŽ is on the first message - the one still in the history - not on the
   // refused one; it used to be on the refused one and took the FIRST

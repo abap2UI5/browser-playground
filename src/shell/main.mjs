@@ -60,7 +60,7 @@ import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
 import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
-import { applyFrameTheme, headStart, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
 import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
@@ -203,7 +203,9 @@ async function boot() {
   // start without, and these can wait for the stretch where it is not.
   // Not where the frame is isolated (page.mjs): a frame on an opaque origin
   // reads nothing from the HTTP cache these fetches fill.
-  if (!frameIsolated) corpusLanded.then(() => warmUpAppFrame(uiTheme())).catch(() => {});
+  // Nor once the first app has been started ahead of the registry
+  // (headStart( ) in run.mjs): its frame is fetching these itself by then.
+  if (!frameIsolated) corpusLanded.then(() => headStartBegun() || warmUpAppFrame(uiTheme())).catch(() => {});
 
   // The piece of the page bundle that rides in the same stretch: the abap2UI5
   // linter, which the first analysis needs - split off assets/shell.mjs so
@@ -355,6 +357,11 @@ async function boot() {
     offerFrameBridge({ room: pilot ?? chat, chat, pilot });
     // The debugger's chunk, on the playground's own page (debug.mjs).
     setUpDebugger(showInsight, () => tabs.show("left"), () => runWhenFree());
+    // The AI Agent's hooks, before anything can start an app: the room
+    // watches each app's roundtrips from its first (sawRoundtrip( ) in
+    // pilot.mjs), and one made before the hooks were there was never seen -
+    // the bar named no app and every tool waited on a screen nobody had.
+    if (pilot) setUpPilotHooks(pilot, { openSamples: () => openExamples() });
     if (startAhead) {
       await headStart(getFiles(), abaplintSettings());
       await registryReady;
@@ -414,7 +421,6 @@ async function boot() {
   });
 
   if (chat) setUpStudio(chat);
-  if (pilot) setUpPilotHooks(pilot, { openSamples: () => openExamples() });
 
   // A click on Run is a request to see the app, so on a narrow screen it brings
   // the app forward - the same move picking a sample makes, and at desk width

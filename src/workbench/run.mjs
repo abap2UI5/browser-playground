@@ -340,6 +340,11 @@ function canHeadStart() {
 
 /** @type {{ text: string, compiled: any, loaded: Promise<void> } | undefined} */
 let head;
+// Whether a head start has begun: the frame is then asking for its first
+// load itself, and the page's warm-up of the same files (warm-up.mjs) would
+// only ask beside it.
+let aheadBegun = false;
+export const headStartBegun = () => aheadBegun;
 
 /** Starts the app from the build's own compile of these files, if it has
  *  one; answers whether it did. Never throws - a start that fails here is
@@ -354,6 +359,7 @@ export async function headStart(files, settings) {
     if (!compiled?.chunks || compiled.tests?.length > 0) return false;
     // The debugger's hooks, before a debug build runs (debug.mjs).
     await debuggerReady();
+    aheadBegun = true;
     state.runCounter += 1;
     await state.runtime.defineClasses(compiled.chunks.map(({ name, js, lines }) => ({ name, js, lines })));
     await state.runtime.resetDatabase();

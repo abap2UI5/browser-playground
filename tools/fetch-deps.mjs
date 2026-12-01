@@ -65,8 +65,11 @@ export const PINS = [
     name: "open-abap-core",
     url: "https://github.com/open-abap/open-abap-core",
     // The commit abap2UI5 itself pins, so the playground transpiles the
-    // framework against the same standard library its CI tests against.
-    sha: "370c4b50506c74adec4e3755e498b8730d6a6a8c",
+    // framework against the same standard library its CI tests against -
+    // ahead of it here: abaplint 2.120.123 drops `FIELD-SYMBOLS <any> TYPE
+    // REF TO any` of 370c4b5 from the scope and the transpiler stops on it,
+    // fixed in open-abap-core #1365. Back to abap2UI5's pin once it moves.
+    sha: "ff6effab8a1d793184e0c5580a5d53bb0d96708c",
     note: "ABAP standard library for abaplint and the transpiler",
   },
 ];

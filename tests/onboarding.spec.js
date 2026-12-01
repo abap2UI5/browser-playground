@@ -270,18 +270,8 @@ const SOLUTIONS = {
   ],
 };
 
-// Basics VI cannot be solved in this page yet, and not for the exercise's
-// sake: the sample's own test_negative_half_away already fails here, because
-// @abaplint/runtime rounds a value assigned to a packed field with Math.round
-// - -10.5 to -10, where ABAP rounds half away from zero to -11
-// (`numberToScaled( )` in its types/packed.js). Written up for upstream in
-// abap2UI5's backlog (runtime-packed-round-half-away). Marked as failing so
-// the day a runtime bump fixes it, this turns red and the mark comes off.
-const BLOCKED = { z2ui5_cl_smp_app_503: "the runtime rounds -10.5 to -10 - the sample's own test fails here" };
-
 for (const [cls, edits] of Object.entries(SOLUTIONS)) {
   test(`the exercise of ${cls} can be solved`, async ({ page }) => {
-    test.fail(cls in BLOCKED, BLOCKED[cls]);
     const at = LESSONS.findIndex((l) => l.class === cls);
     test.skip(at < 1 || !LESSONS[at].exercise, "the pinned samples carry no exercise for it");
     await serveSamplesRepo(page);

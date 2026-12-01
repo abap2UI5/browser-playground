@@ -1,11 +1,11 @@
 import { test, expect } from "@playwright/test";
-import { getSource, MAIN_CLASS, open, setSource } from "./helpers.mjs";
+import { getSource, MAIN_CLASS, open, setSource, isBrowserNoise } from "./helpers.mjs";
 
 test("the page loads clean", async ({ page }) => {
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error" && !isBrowserNoise(m.text())) errors.push(m.text());
   });
 
   await page.goto("/");

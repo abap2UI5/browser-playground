@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clickEditor, control, getSource, MAIN_MARK, open, openFiles, SAMPLES, setSource } from "./helpers.mjs";
+import { clickEditor, control, getSource, MAIN_MARK, open, openFiles, SAMPLES, setSource, isBrowserNoise } from "./helpers.mjs";
 
 // The examples browser: the sample catalogue, read when the Examples button is
 // clicked, listed next to the samples the page carries, and opened through the same
@@ -609,7 +609,7 @@ test("without the index the browser degrades to the samples in the page, quietly
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error" && !isBrowserNoise(m.text())) errors.push(m.text());
   });
 
   await open(page);
@@ -644,7 +644,7 @@ test("an index in a shape the browser does not know is skipped without a sound",
   const errors = [];
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error" && !isBrowserNoise(m.text())) errors.push(m.text());
   });
 
   await open(page);

@@ -52,7 +52,9 @@ function samplesIndexed() {
 // the budget is over their sum: a chunk is still a download, and a module
 // that moved from the entry into a chunk has not gotten any smaller.
 const TRANSFERRED = [
-  { file: "assets/*.mjs", limit: 1.15 * MB, note: "Monaco" },
+  /* 1.15 -> 1.20 MB with monaco-editor 0.58.0 (dependabot group bump,
+   * 2026-12-01): 1.16 MB compressed, 4.31 MB uncompressed. */
+  { file: "assets/*.mjs", limit: 1.20 * MB, note: "Monaco" },
   /* The shell on its own - what every page evaluates before anything is on
    * screen. The AI rooms, the samples browser, the Share dialog and every
    * sample but the default one are chunks (src/shell/main.mjs says which and
@@ -93,8 +95,12 @@ const TRANSFERRED = [
    * removed-api with its vendored deprecations table and the rules that
    * read a client-> call on frozen-builder classes), registry.mjs 682,129
    * (640,451 before the transpiler and abaplint moved). 1.1 KB over the old
-   * line; the new one leaves room for a patch release, not for a minor. */
-  { file: "editor/*.mjs", limit: 0.88 * MB, note: "abaplint, the transpiler and the abap2UI5 linter, in the registry worker" },
+   * line; the new one leaves room for a patch release, not for a minor.
+   *
+   * 0.88 -> 0.92 MB with abaplint 2.120.123 and transpiler 2.14.41
+   * (dependabot group bump, 2026-12-01): the build sat at the 0.88 line,
+   * 4.12 MB uncompressed. */
+  { file: "editor/*.mjs", limit: 0.92 * MB, note: "abaplint, the transpiler and the abap2UI5 linter, in the registry worker" },
   { file: "runtime/framework.mjs", limit: 0.8 * MB, note: "abap2UI5 and open-abap, transpiled" },
   /* 0.60 until the pin bump to abap2UI5@4e0f3a01: the framework grew by
    * z2ui5_cl_ui5_llm_guide (a thousand lines) and the corpus to 0.61 MB.

@@ -239,3 +239,13 @@ export async function openShare(page) {
   await page.locator("#export > summary").click();
   await page.locator("#export-share-embed").click();
 }
+
+/** A console error the browser raises about a page, not one the page raised.
+ *  Chromium refuses `unload` listeners by default now (Playwright 1.65's
+ *  build reports each refusal as "Permissions policy violation: unload is not
+ *  allowed in this document.") - and the UI5 runtime of an app frame still
+ *  registers some (sap-ui-core, ResizeHandler, Component, jQuery). Nothing of
+ *  this site adds one; tests/bfcache.spec.js holds that line. */
+export function isBrowserNoise(text) {
+  return /^Permissions policy violation: unload is not allowed\b/.test(text);
+}

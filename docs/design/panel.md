@@ -418,10 +418,9 @@ storage is handed in, never imported). Neither appears on an embed, on
   `testsOf( )`), and the bar opens both (`loadLinked( )` takes a list).
   **Every exercise is solved in `tests/onboarding.spec.js`**, opened the way a
   reader opens it, so a samples bump that renames what an exercise names is a
-  red bump PR. Basics VI is marked `test.fail`: its own
-  `test_negative_half_away` fails here because `@abaplint/runtime` rounds
-  -10.5 to -10 (abap2UI5's backlog, `runtime-packed-round-half-away`); the
-  mark comes off when a runtime bump fixes it.
+  red bump PR. Basics VI was marked `test.fail` until the runtime rounded
+  -10.5 half away from zero like ABAP (`@abaplint/runtime` 2.14.41, the
+  group bump #208); the mark came off then.
 
 `tests/onboarding.spec.js` holds both; every other spec starts with the strip
 closed ([testing.md](testing.md)).

@@ -28,6 +28,10 @@ async function build(name) {
     unknownTypes: "runtimeError",
     keywords: ["return", "in", "class", "for", "delete", "var", "with"],
   }).run(reg);
+  // From @abaplint/transpiler 2.15 the registry comes back unparsed (the
+  // transpiler restores the configuration it replaced, which marks every
+  // object dirty) - parsed again, as transpile-core.mjs does after a compile.
+  reg.parse();
   const starts = new Map();
   for (const obj of reg.getObjects()) for (const f of obj.getABAPFiles()) starts.set(f.getFilename().replace(/^.*\//, ""), statementStarts(f));
   const o = out.objects.find((x) => x.chunk);
@@ -101,7 +105,9 @@ test("a comment is no statement, and a call over several generated lines stops o
 test("a call statement stops before the call, whatever its first mapping points at", async () => {
   const { result } = await build("zcl_dbg_calls.clas.abap");
   assert.deepEqual(linesOf(result, "GO"), [11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23]);
-  assert.match(result.js, /if \(\$dbg\.hit\(14\)\) await \$dbg\.stop\(14\); await this\.mo_other\.get\(\)\.take/);
+  // From @abaplint/transpiler 2.15 a call through a reference checks it is
+  // bound first (`?? abap.throwRefIsInitial()`); the stop still goes before it.
+  assert.match(result.js, /if \(\$dbg\.hit\(14\)\) await \$dbg\.stop\(14\); await \(this\.mo_other\.get\(\) \?\? abap\.throwRefIsInitial\(\)\)\.take/);
 });
 
 test("the instrumented class runs as before, its hooks called in the order the ABAP runs", async () => {

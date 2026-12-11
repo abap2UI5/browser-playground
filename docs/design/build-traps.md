@@ -226,9 +226,14 @@ proxy as their receiver. That way `setConfig` (which marks objects dirty) and
 and every compile marks the whole corpus dirty and forces a 3.5 s reparse. With
 the right receiver: **10–50 ms**.
 
-The transpiler **does not restore the config** it sets (a different release,
-`errorNamespace: VOID_EVERYTHING`). The playground restores it afterwards
-itself — through the proxy as well, or the restore costs another full reparse.
+The transpiler **did not restore the config** it sets (a different release,
+`errorNamespace: VOID_EVERYTHING`) until 2.15; the playground restored it
+afterwards itself, through the proxy as well, or the restore cost another full
+reparse. From @abaplint/transpiler 2.15 on `run( )` puts the previous config
+back itself, on the registry it was handed - the proxy - and leaves the objects
+unparsed; `compile( )` only parses again. A caller that hands the transpiler a
+plain registry (`tools/check-instrument.mjs`, `tests/node/instrument.test.mjs`)
+has to parse it again before it reads a file's statements.
 
 **`Transpiler.run` is async and cannot be unwrapped synchronously.** A first
 attempt to read the promise synchronously worked nowhere — `compile( )` is now

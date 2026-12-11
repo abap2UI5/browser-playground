@@ -35,13 +35,16 @@ export const PINS = [
      * the bundle - which a static site cannot answer. Taken from the clone
      * the framework is transpiled from, frontend and backend cannot drift.
      *
-     * 354abebe is the tag 1.151.0. It moved here from 9962d8a9, abap2UI5
-     * main carrying the release before the tag was cut; between the two only
-     * backlog notes, CI scripts and abap2UI5's own dev dependencies changed -
-     * nothing under src/, bundle/ or app_source/, nor the open-abap-core pin. */
+     * 97b209bf is the tag 1.152.0. It moved here from 354abebe (the tag
+     * 1.151.0) with abaplint 2.120.142: from 2.120.128 on, parser_error
+     * refuses a statement with more than 700 operators ("Statement too long,
+     * refactor statement"), and the generated frontend classes of 1.151.0
+     * (z2ui5_cl_ui5f_bundle, _cc, _devtools) held a single `result = ... &&`
+     * of about 800 - the downport stopped there. 1.152.0 writes them in
+     * smaller parts. */
     name: "abap2ui5",
     url: "https://github.com/abap2UI5/abap2UI5",
-    sha: "354abebecc38d4b8e28fda2d67ddadf76d91d432",
+    sha: "a27e695d1b28fd8b67be4cd7e43a2080a4c1fca9",
     note: "the framework itself - src/ is downported and transpiled; bundle/webapp and app_source/webapp are the frontend",
   },
   {
@@ -58,7 +61,7 @@ export const PINS = [
      * at, not the deploy that happens to run next. */
     name: "abap2ui5-samples",
     url: "https://github.com/abap2UI5/samples",
-    sha: "5ff077198215c49f98a47d3946fe7ef205fa77bf",
+    sha: "68d50026543dedbc5b14b58bf9553456091f7c62",
     note: "the samples the page opens on and lists as built in",
   },
   {
@@ -66,10 +69,13 @@ export const PINS = [
     url: "https://github.com/open-abap/open-abap-core",
     // The commit abap2UI5 itself pins, so the playground transpiles the
     // framework against the same standard library its CI tests against -
-    // ahead of it here: abaplint 2.120.123 drops `FIELD-SYMBOLS <any> TYPE
+    // ahead of it here: abaplint 2.120.123 on drops `FIELD-SYMBOLS <any> TYPE
     // REF TO any` of 370c4b5 from the scope and the transpiler stops on it,
-    // fixed in open-abap-core #1365. Back to abap2UI5's pin once it moves.
-    sha: "ff6effab8a1d793184e0c5580a5d53bb0d96708c",
+    // fixed in open-abap-core #1365. 73e02890 (main, with transpiler 2.15.1)
+    // is the commit abap2UI5 measured its unit tests green on with that
+    // transpiler; at ef65026 (#1365) its CALL TRANSFORMATION still failed
+    // with ASSERTION_FAILED. Back to abap2UI5's pin once it moves.
+    sha: "73e0289030c33db171ef4f5b038d8251eb26d5ed",
     note: "ABAP standard library for abaplint and the transpiler",
   },
 ];

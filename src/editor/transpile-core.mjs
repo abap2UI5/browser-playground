@@ -59,12 +59,12 @@ export async function compile(files, { debug = false } = {}) {
     );
   }
 
-  // The transpiler restores nothing it changes: it replaces the registry's
-  // configuration with its own (a different ABAP release, and unknown types
-  // voided) and leaves it there. The editor needs its own configuration back,
-  // or every check after the first compile would be answered under the
-  // transpiler's rules. Setting it through the proxy is what keeps the restore
-  // from dirtying the entire corpus.
+  // The transpiler replaces the registry's configuration with its own (a
+  // different ABAP release, and unknown types voided) and, from
+  // @abaplint/transpiler 2.15 on, puts the previous one back when it is done -
+  // through the proxy it was handed, so only the user's objects turn dirty,
+  // not the entire corpus. They are parsed again below under the editor's
+  // configuration; until 2.15 the playground restored it itself.
   // A table's files are checked by the analysis too, and an error there stops
   // Run before it gets here - but the AI Pilot defines a set without that
   // gate, and a definition abaplint was never handed would otherwise be a
@@ -72,7 +72,6 @@ export async function compile(files, { debug = false } = {}) {
   const seeds = tableSeeds(files);
 
   const view = onlyTheUsersObjects(reg);
-  const editorConfig = reg.getConfig();
 
   let output;
   try {
@@ -100,7 +99,6 @@ export async function compile(files, { debug = false } = {}) {
     error.problems = transpilerProblems(e);
     throw error;
   } finally {
-    view.setConfig(editorConfig);
     reg.parse();
   }
 

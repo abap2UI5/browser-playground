@@ -59,6 +59,11 @@ const output = await new Transpiler({
   unknownTypes: UnknownTypesEnum.runtimeError,
   keywords: ["return", "in", "class", "for", "delete", "var", "with"],
 }).run(reg);
+// From @abaplint/transpiler 2.15 the registry comes back unparsed (the
+// transpiler restores the configuration it replaced, which marks every object
+// dirty): without this parse every object has no ABAP files, nothing is
+// instrumented and the check passes over nothing.
+reg.parse();
 
 const starts = new Map();
 for (const obj of reg.getObjects()) {

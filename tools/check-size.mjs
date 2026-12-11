@@ -99,8 +99,12 @@ const TRANSFERRED = [
    *
    * 0.88 -> 0.92 MB with abaplint 2.120.123 and transpiler 2.14.41
    * (dependabot group bump, 2026-12-01): the build sat at the 0.88 line,
-   * 4.12 MB uncompressed. */
-  { file: "editor/*.mjs", limit: 0.92 * MB, note: "abaplint, the transpiler and the abap2UI5 linter, in the registry worker" },
+   * 4.12 MB uncompressed.
+   *
+   * 0.92 -> 0.96 MB with abaplint 2.120.142 and transpiler 2.15.1: 968,800
+   * bytes (0.924 MB) - registry.mjs 758,456 (682,129 before), lint.mjs
+   * unchanged at 210,344; 4.29 MB uncompressed. */
+  { file: "editor/*.mjs", limit: 0.96 * MB, note: "abaplint, the transpiler and the abap2UI5 linter, in the registry worker" },
   { file: "runtime/framework.mjs", limit: 0.8 * MB, note: "abap2UI5 and open-abap, transpiled" },
   /* 0.60 until the pin bump to abap2UI5@4e0f3a01: the framework grew by
    * z2ui5_cl_ui5_llm_guide (a thousand lines) and the corpus to 0.61 MB.

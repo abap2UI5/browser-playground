@@ -1,6 +1,6 @@
 /*
  * VENDORED - do not edit. abap2UI5/mcp-server lib/snapshot.mjs
- * at commit 7906a2faeb1369caf3ff31fd3e70c96f79f0ba20, copied unchanged by tools/vendor-agent.mjs.
+ * at commit b24adbb59b29ea0c8b6d9b7c306c6b878949cc95, copied unchanged by tools/vendor-agent.mjs.
  * Change it upstream, then vendor it again.
  */
 /*
@@ -47,6 +47,12 @@ const MAX_TEXTS = 30;
 const MAX_UNSUPPORTED = 30;
 const MAX_VALUES = 100;
 const MAX_ITEM_MESSAGES = 50;
+/* The deepest element of a view the walker descends to (aggregations count
+ * as levels). The walk is recursive - a few frames per level - and a view
+ * nested 2000 levels deep overflowed the stack AFTER the client had adopted
+ * the response, which left the session unreadable for good. Real views stay
+ * well under 100; what lies deeper is cut and named in `unsupported`. */
+export const MAX_VIEW_DEPTH = 256;
 const TEXT_MAX_LEN = 200;
 
 /* The two frontend-only wires the client performs itself: closing the popup
@@ -55,14 +61,15 @@ const TEXT_MAX_LEN = 200;
  * keeps them apart from every backend event name. */
 export const FRONTEND_EVENTS = { POPUP: '@CLOSE_POPUP', POPOVER: '@CLOSE_POPOVER' };
 
-/* A BINDING_CALL sort or filter wire on a windowed list: the client sends
- * the window request the UI5 frontend's list binding would send. */
-export const BINDING_CALL_EVENT = '@BINDING_CALL';
-
 // ------------------------------------------------------------ the state ----
 
+/** An ABAP boolean as the frontend casts one: `X` (or true) is true. */
+function isAbapTrue(v) {
+  return v === true || v === 'X' || v === 'true';
+}
+
 export function emptyState() {
-  return { app: '', id: '', slots: {}, models: {}, custom: [] };
+  return { app: '', id: '', slots: {}, models: {}, custom: [], timer: null };
 }
 
 const MODEL_OWNING = ['MAIN', 'POPUP', 'POPOVER'];
@@ -181,8 +188,11 @@ export function followUpActions(response) {
  */
 export function applyResponse(state, response) {
   const prev = state || emptyState();
-  const next = { app: prev.app, id: prev.id, slots: { ...prev.slots }, models: { ...prev.models }, custom: [] };
+  const next = { app: prev.app, id: prev.id, slots: { ...prev.slots }, models: { ...prev.models }, custom: [], timer: prev.timer || null };
   const front = (response && response.S_FRONT) || {};
+  // a repeating START_TIMER belongs to the app that armed it: the frontend
+  // drops it when a response names another app (View1, state.timerRepeat)
+  if (front.APP && prev.app && front.APP !== prev.app) next.timer = null;
   if (protocolOf(response) < 3 && front.APP && prev.app && front.APP !== prev.app) {
     destroySlot(next, 'POPUP');
     destroySlot(next, 'POPOVER');
@@ -214,6 +224,18 @@ export function applyResponse(state, response) {
     const b = a[0] === 'CONTROL_GLOBAL' ? a.slice(1) : a;
     if (b[0] === 'VIEW_SLOTS' && b[1] === 'destroy') {
       destroySlot(next, b[2]);
+      continue;
+    }
+    // the one timer slot of the frontend (actions/ViewOps evStartTimer): every
+    // START_TIMER decides anew whether it repeats - b[4], an ABAP boolean -
+    // and STOP_TIMER ends it. A repeating one is armed again after every
+    // response, so it stays an action of every later snapshot.
+    if (b[0] === 'START_TIMER') {
+      next.timer = isAbapTrue(b[4]) && typeof b[1] === 'string' && b[1]
+        ? { event: b[1], delay: Number(b[2]) || 0 }
+        : null;
+    } else if (b[0] === 'STOP_TIMER') {
+      next.timer = null;
       continue;
     }
     next.custom.push(a);
@@ -287,47 +309,6 @@ export function nameOfPath(p) {
   return segs.join('-');
 }
 
-// ------------------------------------------------------- windowed tables ----
-
-/* The model key of the window states (z2ui5_if_ui5_types=>cv_window_model_key)
- * and the reserved event of a window request (cs_event_window) - protocol
- * spec/windowed-tables.md, abap2UI5 1.149.0 on. */
-export const WINDOW_KEY = '__WINDOW';
-export const WINDOW_EVENT = '___ZZZ_WIN';
-
-/** The window state of the table at the absolute model path `p` -
- *  `/__WINDOW/<path>` - as { total, count, size, event }, or null when the table is
- *  no window (the frontend's rule, core/WindowModel.js bindList: a list is
- *  windowed when the model carries a state for its path). */
-export function windowStateOf(data, p) {
-  const segs = segments(p);
-  if (!segs.length || !String(p).startsWith('/')) return null;
-  const st = getAt(data, `/${WINDOW_KEY}/${segs.join('/')}`);
-  if (!st || typeof st !== 'object' || Array.isArray(st)) return null;
-  /* an initial value is left out of the JSON (the reference answers a
-   * filter that lets nothing through with { SIZE } alone): absent is 0 */
-  const total = st.TOTAL === undefined || st.TOTAL === null ? 0 : Number(st.TOTAL);
-  if (!Number.isFinite(total) || total < 0) return null;
-  const count = st.COUNT === undefined || st.COUNT === null ? 0 : Number(st.COUNT);
-  const size = Number(st.SIZE);
-  return {
-    total: Math.floor(total),
-    count: Number.isFinite(count) && count >= 0 ? Math.floor(count) : null,
-    size: Number.isFinite(size) && size >= 1 ? Math.floor(size) : 1,
-    /* the app's event a window request of this table names - the
-     * app-driven window of protocol 3 (window_bind_tab( event )); '' on
-     * 1.149.0 and 1.150.0, whose backend cut the window itself */
-    event: typeof st.EVENT === 'string' ? st.EVENT : '',
-  };
-}
-
-/** The `count` of the next window, as the UI5 frontend asks for it
- *  (WindowModel _z2ui5Ensure): the rows held plus one, rounded up to whole
- *  windows, at most `total`. */
-export function nextWindowCount(held, { size, total }) {
-  return Math.min(total, Math.ceil((held + 1) / size) * size);
-}
-
 // --------------------------------------------------------- control maps ----
 
 /* The editable value of each input-like control: which property carries it,
@@ -357,7 +338,15 @@ const FIELD_SPECS = {
   'sap.m.MultiComboBox': { props: ['selectedKeys'], kind: 'multichoice', items: 'key' },
   'sap.m.SegmentedButton': { props: ['selectedKey'], kind: 'choice', items: 'key' },
   'sap.m.RadioButtonGroup': { props: ['selectedIndex'], kind: 'choice', items: 'index' },
+  // controls of abap2UI5-addons/custom-controls that are input fields:
+  // ScanInput extends sap.m.Input (app/webapp/cc/ScanInput.js), the value is
+  // its `value`, written by z2ui5_cl_cci_scan_input
+  'z2ui5_cci.cc.ScanInput': { props: ['value'], kind: 'text' },
 };
+
+/* The custom controls of addons the snapshot describes like the UI5 control
+ * they extend - every other custom control stays "not described". */
+const ADDON_FIELDS = new Set(['z2ui5_cci.cc.ScanInput']);
 
 function inputKind(type) {
   switch (String(type || '')) {
@@ -499,8 +488,10 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
     const key = modelKeyOf(slot);
     const model = st.models[key] || { data: {} };
     const root = parseViewXml(st.slots[slot].xml);
+    const cut = cutDeeperThan(root, MAX_VIEW_DEPTH);
+    if (cut) note(`${slot} view nested deeper than ${MAX_VIEW_DEPTH} levels (${layer}) - ${cut} subtree(s) below that depth not described`);
     const labelFor = collectLabelFor(root, model.data);
-    const ctx = { layer, slot, modelKey: key, data: model.data || {}, row: null, label: null, where: [], labelFor, byId: collectIds(root) };
+    const ctx = { layer, slot, modelKey: key, data: model.data || {}, row: null, label: null, where: [], labelFor };
     walkChildren(root.children, ctx);
   }
 
@@ -534,10 +525,17 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
           { wire: { args: [{ static: false, kind: 'action', describe: '$action' }] }, choices });
       }
     } else if (target === 'START_TIMER' && typeof method === 'string' && method) {
-      pushAction({ event: method, args: [], label: `timer (${Number(text) || 0} ms)`, control: 'timer', trigger: 'timer', enabled: true, scope: 'screen', layer: topmost }, { wire: { args: [] } });
+      if (!(st.timer && st.timer.event === method)) {
+        pushAction({ event: method, args: [], label: `timer (${Number(text) || 0} ms)`, control: 'timer', trigger: 'timer', enabled: true, scope: 'screen', layer: topmost }, { wire: { args: [] } });
+      }
     } else if (!BENIGN_CUSTOM.has(target)) {
       note(`frontend action ${clip(a.map((x) => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(' '), 120)} (runs in the browser only, not performed)`);
     }
+  }
+
+  // a repeating timer an earlier response armed ticks on in the browser
+  if (st.timer) {
+    pushAction({ event: st.timer.event, args: [], label: `timer (${st.timer.delay} ms, repeating)`, control: 'timer', trigger: 'timer', enabled: true, scope: 'screen', layer: topmost }, { wire: { args: [] } });
   }
 
   const title = out.titles[topmost] || out.titles.main || '';
@@ -666,10 +664,12 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
         messageManager(node, c);
         return;
       }
-      note(`custom control ${name} (${ctx.layer}: ${where.slice(-3).join(' > ')}) - not described`);
-      wires(node, c, name);
-      walkChildren(node.children, c);
-      return;
+      if (!ADDON_FIELDS.has(name)) {
+        note(`custom control ${name} (${ctx.layer}: ${where.slice(-3).join(' > ')}) - not described`);
+        wires(node, c, name);
+        walkChildren(node.children, c);
+        return;
+      }
     }
     if (name === 'sap.ui.core.HTML') {
       note(`raw HTML (sap.ui.core.HTML, ${ctx.layer}: ${where.slice(-3).join(' > ')}) - not described`);
@@ -850,20 +850,9 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
       const scope = ctx.row ? 'row' : 'screen';
       if (wire.fn === 'eF') {
         const st = wire.args.map((x) => (x.static ? String(x.value) : null));
-        const windowed = wire.action === 'BINDING_CALL' ? bindingCallWindow(st, ctx) : null;
         if (wire.action === 'CONTROL_GLOBAL' && st[0] === 'VIEW_SLOTS' && st[1] === 'destroy' && FRONTEND_EVENTS[st[2]]) {
           pushAction({ event: FRONTEND_EVENTS[st[2]], args: [], label, control: name, trigger: attr, enabled, scope, table: ctx.row && ctx.row.tableId, layer: ctx.layer },
             { wire, node, modelKey: ctx.modelKey, frontend: st[2], tableId: ctx.row && ctx.row.tableId });
-        } else if (windowed && !ctx.row) {
-          /* a sort or filter of a WINDOWED list's binding: the UI5 frontend
-           * turns it into a window request (core/WindowModel.js sort/filter),
-           * and so does the client - so it is an action, not a browser-only
-           * wire. On a list that is no window it sorts in the browser only. */
-          pushAction({
-            event: BINDING_CALL_EVENT,
-            args: wire.args.map((x) => (x.static ? x.value : x.describe)),
-            label, control: name, trigger: attr, enabled, scope, layer: ctx.layer,
-          }, { wire, node, modelKey: ctx.modelKey, bindingCall: windowed });
         } else {
           note(`frontend action ${wire.action}(${wire.args.map((x) => (x.static ? JSON.stringify(x.value) : x.describe)).join(', ')}) on ${node.local} "${clip(label, 60)}" (${ctx.layer}) - runs in the browser only`);
         }
@@ -881,21 +870,6 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
         layer: ctx.layer,
       }, { wire, node, modelKey: ctx.modelKey, tableId: ctx.row && ctx.row.tableId, rowTemplate: (ctx.row && ctx.row.rowTemplate) || null, ...(extra || {}) });
     }
-  }
-
-  /* A BINDING_CALL wire `[id, aggregation, sort|filter, ...]` whose control
-   * (by id, in the same view) binds that aggregation to an absolute path the
-   * model carries a window state for: { path, method }; else null. */
-  function bindingCallWindow(st, ctx) {
-    const [id, agg, method] = st;
-    if (!id || !agg || !['sort', 'filter'].includes(method)) return null;
-    const target = ctx.byId && ctx.byId.get(id);
-    if (!target || target.attrs[agg] === undefined) return null;
-    const b = parseBinding(target.attrs[agg]);
-    const bp = b.kind === 'path' ? b : (b.parts || []).find((p) => p.path !== undefined);
-    if (!bp || !bp.path || bp.model || bp.relative) return null;
-    if (!windowStateOf(ctx.data, bp.path)) return null;
-    return { path: bp.path, method };
   }
 
   function actionLabel(node, ctx, name, attr, fieldRec) {
@@ -1107,12 +1081,6 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
       if (selectionField && !(selectionField in r)) r[selectionField] = row ? (row[selectionField] ?? null) : null;
       return r;
     });
-    /* A windowed table (window_bind_tab, protocol spec/windowed-tables.md):
-     * the model carries the first rows of it and the state under
-     * /__WINDOW/<path>. rowCount stays the rows held - the rows `row` and a
-     * cell path can address - `total` is TOTAL, and the table is truncated
-     * while fewer rows are held than the filter lets through. */
-    const win = windowStateOf(ctx.data, bpath.path);
     const rec = {
       id: tableId,
       path: bpath.path,
@@ -1121,22 +1089,13 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
       control: name,
       columns,
       rowCount: rows.length,
-      ...(win ? { total: Math.max(win.total, rows.length) } : {}),
       rows: shown,
-      truncated: rows.length > shown.length || Boolean(win && rows.length < win.total),
+      truncated: rows.length > shown.length,
       selectionMode,
       editableCells,
       layer: ctx.layer,
     };
     if (selectionField) rec.selectionField = selectionField;
-    if (win) {
-      rec.window = { size: win.size };
-      if (rows.length < win.total) {
-        const next = nextWindowCount(rows.length, win);
-        rec.window.more = `${rows.length} of ${win.total} rows held - app_act { session, window: { table: "${tableId}" } } loads rows `
-          + `${rows.length + 1}-${next}; window.count, window.sort and window.filter ask the backend for any first rows of all ${win.total}`;
-      }
-    }
     out.tables.push(rec);
     // what lib/appclient.mjs needs to fill a row event's $parameters: the
     // item template and its cells (getCells()[n] counts every cell of a
@@ -1146,7 +1105,7 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
       : cells.filter((cl) => cl.visible).map((cl) => cl.node);
     index.tables.set(tableId, {
       table: rec, path: bpath.path, modelKey: ctx.modelKey, cellSpecs, selectionField, ctx,
-      node, kind: spec.kind, dialog: Boolean(spec.dialog), template, cellNodes: itemCells, window: win,
+      node, kind: spec.kind, dialog: Boolean(spec.dialog), template, cellNodes: itemCells,
     });
 
     // the table's own events: a row event on the table is row scope, and so
@@ -1250,17 +1209,23 @@ export function analyzeScreen({ state, response, app, session, maxRows = DEFAULT
   }
 }
 
-/* The controls of a view by their id - what a BINDING_CALL wire names. */
-function collectIds(root) {
-  const map = new Map();
-  const visit = (n) => {
-    for (const ch of n.children) {
-      if (!isAggregation(ch) && ch.attrs && typeof ch.attrs.id === 'string' && !map.has(ch.attrs.id)) map.set(ch.attrs.id, ch);
-      visit(ch);
+/* Cuts the children of every element `max` levels below the root, without
+ * recursing (the tree is as deep as the backend wrote it); answers how many
+ * subtrees were cut. Every recursive walk of the tree runs after this. */
+function cutDeeperThan(root, max) {
+  let cut = 0;
+  const stack = [[root, 0]];
+  while (stack.length) {
+    const [node, depth] = stack.pop();
+    if (!node.children || !node.children.length) continue;
+    if (depth >= max) {
+      cut += 1;
+      node.children = [];
+      continue;
     }
-  };
-  visit(root);
-  return map;
+    for (const ch of node.children) stack.push([ch, depth + 1]);
+  }
+  return cut;
 }
 
 /* A Label with labelFor names the control of that id, wherever it is. */

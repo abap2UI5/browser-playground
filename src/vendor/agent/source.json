@@ -1,19 +1,19 @@
 {
   "note": "What tools/vendor-agent.mjs copied from abap2UI5/mcp-server, at which commit, and the sha256 of every file it wrote. Generated - do not edit.",
   "repository": "abap2UI5/mcp-server",
-  "commit": "7906a2faeb1369caf3ff31fd3e70c96f79f0ba20",
+  "commit": "b24adbb59b29ea0c8b6d9b7c306c6b878949cc95",
   "files": {
     "src/vendor/agent/viewxml.mjs": {
       "from": "lib/viewxml.mjs",
-      "sha256": "9f9942306f45dddecc502839783ddfd56af09bbc71a06bb0b1aede7a4c02ea66"
+      "sha256": "c7661e4febf1004589c34c6abd2f6f10a7c11df624895b4f9522deaa66f6aeb8"
     },
     "src/vendor/agent/snapshot.mjs": {
       "from": "lib/snapshot.mjs",
-      "sha256": "ba58c1970228beb5b6942a7e39dc8a71167a920905e6bb6ec16fc1e3d44a648e"
+      "sha256": "6d9951d1092d38bb326f3467236df0be8a851dc025228f39adfe21b21372b8b7"
     },
     "src/vendor/agent/appclient.mjs": {
       "from": "lib/appclient.mjs",
-      "sha256": "3f544497d325b25dc1765d9fa900539051b58891890a6efc7adcd1dbfcf26369"
+      "sha256": "e179a738ffac509b83708ceae18b7b3bf1f0469c67c1f3fd44cfdbeb9927ed73"
     }
   }
 }

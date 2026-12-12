@@ -1,6 +1,6 @@
 /*
  * VENDORED - do not edit. abap2UI5/mcp-server lib/viewxml.mjs
- * at commit 7906a2faeb1369caf3ff31fd3e70c96f79f0ba20, copied unchanged by tools/vendor-agent.mjs.
+ * at commit b24adbb59b29ea0c8b6d9b7c306c6b878949cc95, copied unchanged by tools/vendor-agent.mjs.
  * Change it upstream, then vendor it again.
  */
 /*

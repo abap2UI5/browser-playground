@@ -70,9 +70,9 @@ runs:
         # cache, so either the WebKit shard downloaded WebKit on every run or
         # the Chromium shards restored a hundred megabytes they never use.
         #
-        # And the Ubuntu release: bump-linter.yaml runs WebKit on
-        # ubuntu-latest (26.04), the WebKit shard of check.yml on 24.04. With
-        # the same lockfile both wanted the same key, and on 2026-12-15 #213's
+        # And the Ubuntu release: while bump-linter.yaml ran WebKit on
+        # ubuntu-latest (26.04) and the WebKit shard of check.yml on 24.04,
+        # the same lockfile gave both the same key, and on 2026-12-15 #213's
         # WebKit shard restored the 26.04 build bump-linter had saved - the
         # install below saw the revision there and kept it, and every WebKit
         # test failed at launch on "libicudata.so.78: cannot open shared

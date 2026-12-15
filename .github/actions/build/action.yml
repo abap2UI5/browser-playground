@@ -52,6 +52,13 @@ runs:
     - run: node tools/check-instrument.mjs
       shell: bash
 
+    # The Ubuntu release the browsers below are downloaded for, for their
+    # cache key: Playwright ships a WebKit per release, linked against that
+    # release's ICU.
+    - id: os
+      run: echo "release=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
+      shell: bash
+
     # The browser binary, keyed by the Playwright version that has to match it -
     # which is pinned in package-lock.json, so that file is the key. A hit turns
     # the download below into a no-op; a Playwright bump misses the key and
@@ -62,7 +69,15 @@ runs:
         # And whether WebKit is in it: the first shard to finish saved the
         # cache, so either the WebKit shard downloaded WebKit on every run or
         # the Chromium shards restored a hundred megabytes they never use.
-        key: playwright-${{ env.PW_WEBKIT == '1' && 'webkit-' || '' }}${{ hashFiles('package-lock.json') }}
+        #
+        # And the Ubuntu release: bump-linter.yaml runs WebKit on
+        # ubuntu-latest (26.04), the WebKit shard of check.yml on 24.04. With
+        # the same lockfile both wanted the same key, and on 2026-12-15 #213's
+        # WebKit shard restored the 26.04 build bump-linter had saved - the
+        # install below saw the revision there and kept it, and every WebKit
+        # test failed at launch on "libicudata.so.78: cannot open shared
+        # object file".
+        key: playwright-${{ steps.os.outputs.release }}-${{ env.PW_WEBKIT == '1' && 'webkit-' || '' }}${{ hashFiles('package-lock.json') }}
 
     # Only the browser, not --with-deps. The runner image already carries the
     # shared libraries Chromium needs, and the apt-get run that --with-deps adds

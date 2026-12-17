@@ -216,6 +216,7 @@ The build, the budgets, the dev server.
 | --- | --- |
 | `abap-highlight.mjs` | Colour for the ABAP the sample pages print, decided at BUILD time |
 | `ai-eval-summary.mjs` | The AI Studio's measurement as a markdown table - what ai-eval.yml writes into the job summary from the lines tests/ai-eval.spec.js appended, one per task |
+| `build-artifact.mjs` | build-artifact - the playground as a Claude artifact |
 | `build-catalogue.mjs` | The sample catalogue's index |
 | `build-framework.mjs` | Turns the abap2UI5 sources into JavaScript the browser can run |
 | `build-site.mjs` | Assembles dist/ - the static site GitHub Pages serves |

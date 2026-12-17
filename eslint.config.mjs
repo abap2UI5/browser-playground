@@ -21,6 +21,7 @@ export default [
       "deps/**",
       "build/**",
       "dist/**",
+      "dist-artifact/**",
       "node_modules/**",
       "test-results/**",
       "playwright-report/**",

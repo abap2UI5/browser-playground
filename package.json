@@ -14,6 +14,7 @@
     "build:ui5": "node tools/build-ui5.mjs",
     "build:site": "node tools/build-site.mjs",
     "build": "node tools/build.mjs",
+    "build:artifact": "node tools/build-artifact.mjs",
     "check:size": "node tools/check-size.mjs",
     "check:instrument": "node tools/check-instrument.mjs",
     "check": "npm run build && npm run check:size && npm run check:instrument && npm test",

@@ -39,7 +39,7 @@ comments. [README.md](README.md) is for users.
 npm ci
 npm run build      # first run takes minutes
 npm run serve      # dist/ on http://localhost:8080, also under a subpath
-npm run build:artifact  # dist-artifact/ from dist/: the workbench as a Claude artifact (about 140 files)
+npm run build:artifact  # dist-artifact/ from dist/: the workbench as a Claude artifact (about 140 files; not publishable as it stands - docs/design/build-pipeline.md)
 npm run check      # build -> check:size -> check:instrument -> test (what check.yml runs)
 npm test           # Playwright against whatever dist/ holds (fails as a webServer timeout on a fresh clone)
 npm run lint       # ESLint

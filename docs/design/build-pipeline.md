@@ -267,7 +267,15 @@ answers each:
 
 Checked in the emulator: the first screen, an edit plus Run that changes the
 running app, and the editable-table sample from the Samples dialog. The build
-does not publish - an artifact is published by whoever owns it, from the folder.
+does not publish, and nobody can publish it as it stands: an artifact is
+published only through Claude's artifact tool, which reads every file before it
+publishes one, and the folder is 32 MB of minified UI5, transpiled framework and
+editor bundles. Loading those from a CDN instead does not help either - the
+viewer takes stylesheets from Google Fonts only, so UI5's themes cannot come
+from elsewhere, and `runtime/framework.mjs` stays a 4.5 MB generated file. Until
+a publish path takes a built folder as it is, the way to put an editable app in
+front of a person is the site itself: a playground link (the MCP server's
+`playground_link`) runs the class in their browser.
 
 ## Debug builds
 

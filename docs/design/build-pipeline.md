@@ -237,6 +237,38 @@ that turned a protocol-3 answer back into protocol 2 for both
 (`src/shell/wire.mjs`) is gone; it also kept the client's sessions on
 protocol 2 against a protocol-3 backend.
 
+## The artifact build
+
+`npm run build:artifact` (`tools/build-artifact.mjs`) writes `dist-artifact/`
+from a built `dist/`: the workbench as a Claude artifact, so a person can edit
+and Run an app beside a conversation. Measured on 2026-12-16 with the artifact
+emulator, the viewer differs from GitHub Pages in four ways, and the build
+answers each:
+
+- **At most 511 files** per artifact version (255 per publish). `dist/` is some
+  7,900, 6,900 of them UI5's resources; a session of every carried sample asks
+  for 64 files in all, because UI5 arrives as one preload bundle per library.
+  So `app/resources/` is cut to the bootstrap and, per library of
+  `UI5_LIBRARIES`, its `library-preload.js` (and `-lazy`), its texts in English
+  and the base bundle, and its `sap_horizon` / `sap_horizon_dark` theme; the
+  core's fonts and the `en` CLDR. About 140 files and 32 MB in all. A module
+  outside a preload is a 404 there - the price of the cut, and why this is not
+  the site.
+- **`.properties` is answered with 415.** The texts are copied as
+  `.properties.txt`; `app/index.html` gets a first inline script that points an
+  XMLHttpRequest or fetch of a `.properties` at the copy, and its first-load
+  preloads name the copies.
+- **The service worker is answered 403**; its registration fails silently, so
+  `sw.js` and `app-hashes.json` stay out.
+- **Other hosts are blocked**: nothing a session of the carried samples needs
+  comes from one. The online catalogue (Browse 800+ samples) reads
+  `raw.githubusercontent.com` and does not work there; `samples/`, `ai/`,
+  `pilot/` and the embed kit are left out.
+
+Checked in the emulator: the first screen, an edit plus Run that changes the
+running app, and the editable-table sample from the Samples dialog. The build
+does not publish - an artifact is published by whoever owns it, from the folder.
+
 ## Debug builds
 
 `PG_DEBUG=1` builds the page and framework bundles unminified with source maps;

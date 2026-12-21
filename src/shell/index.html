@@ -216,6 +216,10 @@
 </head>
 <body>
 
+<template id="project-menu">
+  <nav class="tool-menu" aria-label="abap2UI5 projects">__PROJECT_LINKS__</nav>
+</template>
+
 <!-- The workbench, on a row it does not share: on the left what makes
      something run - undo and redo, Format, the samples browser, Run and the
      Auto switch that presses it, and the status line that answers them; on
@@ -239,9 +243,6 @@
        follows on the same row. The project's bar that stood above it - the
        search box, the two marks and the menu - is gone: the tools are reached
        from the tool's name, the rest of abap2UI5 from the brand. -->
-  <template id="project-menu">
-    <nav class="tool-menu" aria-label="abap2UI5 projects">__PROJECT_LINKS__</nav>
-  </template>
   <span class="toolbar-brand">
     <a class="brand" href="https://abap2ui5.github.io/" target="_self" title="To abap2UI5's home page">
       <img src="favicon.png" alt="" width="20" height="20">

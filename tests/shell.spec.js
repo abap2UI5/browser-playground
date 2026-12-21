@@ -448,7 +448,7 @@ test("on a phone Run brings the app forward - unless there is no app to bring", 
   await expect(page.locator(".insight-row.is-error").first()).toBeVisible();
 });
 
-test("one row: the brand, the tool's name as the menu of the four tools, the workbench", async ({ page }) => {
+test("one row: the brand, the tool's name as the project menu, the workbench", async ({ page }) => {
   await open(page);
 
   // The mark and the name go home; there is no project bar above the
@@ -462,14 +462,15 @@ test("one row: the brand, the tool's name as the menu of the four tools, the wor
   await expect(page.locator(".social")).toHaveCount(0);
   await expect(page.locator("#ai-studio")).toHaveCount(0);
 
-  // The tool's name is the menu of the four tools, this one marked; closed
+  // The tool's name is the project menu, this one marked; closed
   // until pressed, closed again on Escape and on a click anywhere else.
   const name = page.locator('.toolbar .tool-switch[data-tool="playground"] summary');
   await expect(name).toHaveText("Playground");
   const menu = page.locator(".toolbar .tool-menu");
   await expect(menu).toBeHidden();
   await name.click();
-  await expect(menu.locator("a")).toHaveText([/Playground/, /Layout Editor/, /AI App Builder/, /AI Agent/]);
+  await expect(menu.locator("a")).toHaveText([/Home/, /For developers/, /For managers/, /For architects/, /Samples/, /Addons & Tools/, /Playground/, /Layout Editor/, /AI App Builder/, /AI Agent/]);
+  await expect(menu.locator('a[target="_self"]')).toHaveCount(10);
   await expect(menu.locator('a[aria-current="page"]')).toContainText("Playground");
   await expect(menu.locator('a[data-tool="layout"]')).toHaveAttribute("href", "https://abap2ui5.github.io/browser-layout-editor/");
   await expect(menu.locator('a[data-tool="ai"]')).toHaveAttribute("href", "ai/");

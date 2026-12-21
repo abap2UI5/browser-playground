@@ -709,8 +709,7 @@ test("the playground links to the studio's page and never opens it over its own 
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   await expect(page.locator("#studio-bar")).toBeHidden();
   await expect(page.locator("#chat")).toBeHidden();
-  // The tool's name is the menu of the four tools; the studio is a page of
-  // its own in it.
+  // Project navigation opens the studio in the same tab.
   await page.locator(".toolbar .tool-switch summary").click();
   await expect(page.locator('.toolbar .tool-menu a[data-tool="ai"]')).toHaveAttribute("href", "ai/");
   await page.locator('.toolbar .tool-menu a[data-tool="ai"]').click();

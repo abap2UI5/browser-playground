@@ -216,6 +216,10 @@
 </head>
 <body>
 
+<template id="project-menu">
+  <nav class="tool-menu" aria-label="abap2UI5 projects">__PROJECT_LINKS__</nav>
+</template>
+
 <!-- The workbench, on a row it does not share: on the left what makes
      something run - undo and redo, Format, the samples browser, Run and the
      Auto switch that presses it, and the status line that answers them; on
@@ -235,7 +239,7 @@
 <div class="toolbar" role="region" aria-label="Workbench">
   <!-- ONE ROW, as the AI App Builder's and the AI Agent's bars: the mark and
        "abap2UI5" go home, the tool's name in the accent is the menu of the
-       four abap2UI5 tools (src/family/tool-switch.mjs), and the workbench
+       abap2UI5 projects (src/family/tool-switch.mjs), and the workbench
        follows on the same row. The project's bar that stood above it - the
        search box, the two marks and the menu - is gone: the tools are reached
        from the tool's name, the rest of abap2UI5 from the brand. -->
@@ -245,7 +249,7 @@
       <span class="brand-name">abap2UI5</span>
     </a>
     <details class="tool-switch" data-tool="playground">
-      <summary class="tool-switch-name" title="The abap2UI5 tools - switch to another one">Playground</summary>
+      <summary class="tool-switch-name" title="Switch abap2UI5 project">Playground</summary>
     </details>
   </span>
   <!-- Icons only, the three of them: the arrows are undo and redo anywhere,
@@ -437,7 +441,7 @@
        it over its own work. -->
   <header class="studio-bar" id="studio-bar" hidden>
     <span class="studio-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="studio-brand-name">abap2UI5</span></a>
-      <details class="tool-switch" data-tool="ai"><summary class="tool-switch-name" title="The abap2UI5 tools - switch to another one">AI App Builder</summary></details></span>
+      <details class="tool-switch" data-tool="ai"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI App Builder</summary></details></span>
     <div class="studio-stages pill-tabs" role="tablist" aria-label="What the stage shows">
       <button type="button" role="tab" data-stage="chat" class="studio-stage pill-tab only-narrow" aria-selected="false">Chat</button>
       <!-- App, Split, Code: the words and the order of every abap2UI5 tool
@@ -466,7 +470,7 @@
        Hidden everywhere else. -->
   <header class="pilot-bar" id="pilot-bar" hidden>
     <span class="pilot-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="pilot-brand-name">abap2UI5</span></a>
-      <details class="tool-switch" data-tool="pilot"><summary class="tool-switch-name" title="The abap2UI5 tools - switch to another one">AI Agent</summary></details></span>
+      <details class="tool-switch" data-tool="pilot"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI Agent</summary></details></span>
     <span class="pilot-app" title="The app on screen - Claude operates this one">
       <i class="pilot-live" aria-hidden="true"></i><span id="pilot-app-name">starting…</span>
     </span>

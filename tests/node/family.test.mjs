@@ -11,6 +11,7 @@ import {
   EXPORT_ENTRIES,
   nextAppearance,
   PLAYGROUND_ROOT,
+  PROJECTS,
   RELEASES,
   THEME_KEY,
   THEME_KEYS_BEFORE,
@@ -19,6 +20,13 @@ import {
 } from "../../src/family/family.mjs";
 import { TARGETS } from "../../src/ai/target-system.mjs";
 import { sectionOfType } from "../../src/workbench/view-sheet.mjs";
+
+test("project navigation keeps information pages separate from the four export targets", () => {
+  assert.deepEqual(PROJECTS.filter((p) => !p.id).map((p) => p.name),
+    ["Home", "For developers", "For managers", "For architects", "Samples", "Addons & Tools"]);
+  assert.deepEqual(PROJECTS.slice(6).map((p) => p.href), TOOLS.map((t) => t.href));
+  assert.ok(PROJECTS.every((p) => p.icon));
+});
 
 test("the four tools, in the menu's order, each with an address", () => {
   assert.deepEqual(TOOLS.map((t) => t.id), ["playground", "layout", "ai", "pilot"]);

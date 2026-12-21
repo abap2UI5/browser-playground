@@ -7,8 +7,8 @@ repository's CI.
 
 | Module | What it holds |
 | --- | --- |
-| `family` | Data only: `TOOLS`, the appearance key and states, the ABAP release key and `RELEASES`, `WORDS`, `EXPORT_ENTRIES`, `VSCODE_URI`, `KEYS` |
-| `tool-switch` | The tool's name in every bar as the menu of all four |
+| `family` | Data only: `PROJECTS`, `TOOLS`, the appearance key and states, the ABAP release key and `RELEASES`, `WORDS`, `EXPORT_ENTRIES`, `VSCODE_URI`, `KEYS` |
+| `tool-switch` | Project navigation from the current tool’s name |
 | `theme-boot` | The inline theme scripts every document carries before first paint |
 | `help-keys` | The help dialog's key table |
 | `palette` | The command palette (Ctrl+K) |

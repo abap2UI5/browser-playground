@@ -66,11 +66,12 @@ const TRANSFERRED = [
    * key - has to be in the entry. The palette itself, its commands and the
    * key table are chunks (palette.mjs, help-keys.mjs). */
   { file: "assets/shell.mjs", limit: 0.0415 * MB, note: "the shell itself, on every page" },
-  /* The two stylesheets, apart on purpose: shell.css is on every page and
+  /* The stylesheets, apart on purpose: shell.css is on every page and
    * Monaco's only where an editor is drawn (index.html's inline script links
    * it; monacoCssPlugin in tools/esbuild-plugins.mjs keeps it out of
    * shell.css, where esbuild would fold it). A budget on each rather than on
    * the sum, because the sum is what hid Monaco's 150 KB in shell.css. */
+  { file: "assets/pilot.css", limit: 0.007 * MB, note: "AI Agent only" },
   { file: "assets/shell.css", limit: 0.015 * MB, note: "the shell's own stylesheet, on every page" },
   { file: "assets/monaco-editor-*.css", limit: 0.03 * MB, note: "Monaco's stylesheet, where the editor is shown" },
   /* The worker's bundle and the linter's beside it: the abap2UI5 linter

@@ -464,7 +464,7 @@
     <button type="button" id="studio-fullscreen" class="studio-icon" title="Full screen" aria-label="Full screen">⛶</button>
     <button type="button" id="studio-theme" class="studio-icon theme-switch" aria-label="Appearance" title="Appearance: as the system - click for light" data-theme-switch>◐</button>
   </header>
-  <!-- The AI Pilot's own bar (src/pilot/pilot.mjs, "AI Pilot" in shell.css):
+  <!-- The AI Pilot's own bar (src/pilot/pilot.mjs, src/pilot/pilot.css):
        the page pilot/index.html, written by the build from this one, where
        Claude operates the running app and the reader steers in the chat.
        Hidden everywhere else. -->
@@ -487,6 +487,7 @@
       <summary class="export-button" title="Take the app out of the AI Agent - abapGit, a link, another tool">Export <span aria-hidden="true">▾</span></summary>
       <div class="export-list" role="menu" aria-label="Export"></div>
     </details>
+    <button type="button" class="phone-more" aria-label="More actions" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.1M12 12h.1M19 12h.1"/></svg></button>
     <button type="button" id="pilot-fullscreen" class="pilot-icon" title="Full screen" aria-label="Full screen">⛶</button>
     <button type="button" id="pilot-theme" class="pilot-icon theme-switch" aria-label="Appearance" title="Appearance: as the system - click for light" data-theme-switch>◐</button>
   </header>
@@ -692,6 +693,25 @@
     </div>
   </section>
 
+  <dialog class="phone-sheet" aria-labelledby="sheet-title">
+  <div class="sheet-inner">
+    <div class="sheet-heading">
+      <h2 id="sheet-title">AI Agent</h2>
+      <button type="button" aria-label="Close" data-action="close"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" data-action="pilot-change"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h17l-4-4M21 17H4l4 4"/></svg>Change app<small id="sheet-app"></small></button>
+      <button type="button" data-action="pilot-restart"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 9M3 4v6h6"/></svg>Restart app</button>
+      <button type="button" data-action="pilot-sees"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span id="sheet-sees">What Claude sees</span></button>
+      <hr>
+      <button type="button" data-action="pilot-new"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></svg>New chat</button>
+      <button type="button" data-action="pilot-key-button"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 11a5 5 0 1 1 1 1L6 20H3v-4z"/></svg>API key</button>
+      <button type="button" data-action="theme"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12Z"/></svg>Appearance<small class="sheet-theme"></small></button>
+    </div>
+    <div class="sheet-content"></div>
+  </div>
+</dialog>
+
   <!-- The AI Pilot's screen panel: the agent snapshot of the app on screen,
        which is all Claude knows of it (src/pilot/pilot.mjs). -->
   <section class="pilot-sees" id="pilot-sees-panel" aria-label="What Claude sees" hidden>
@@ -706,6 +726,7 @@
   <aside class="pilot" id="pilot" aria-label="AI Agent chat" hidden>
     <div class="pilot-head">
       <h2 class="pilot-title">Co-pilot</h2>
+      <span class="phone-app"><i class="pilot-live" aria-hidden="true"></i><span id="phone-app-name">Starting…</span></span>
       <span class="pilot-usage" id="pilot-usage"></span>
       <span class="spacer"></span>
       <select id="pilot-speed" class="pilot-speed" aria-label="Model and how long it thinks"

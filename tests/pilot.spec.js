@@ -644,7 +644,7 @@ test("What Claude sees shows the agent snapshot of the screen", async ({ page })
   await expect(page.locator("#pilot-sees-panel")).toBeHidden();
 });
 
-test("on a phone the app and the chat take turns, the chat first, under a bar of one row", async ({ page }) => {
+test("on a phone the app and the chat take turns, the chat first, under the view switcher", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await openPilot(page);
   // The chat first, as in the studio: the welcome and its way to a model.
@@ -659,12 +659,28 @@ test("on a phone the app and the chat take turns, the chat first, under a bar of
   await expect(page.locator("#app")).toBeHidden();
   const width = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(width).toBeLessThanOrEqual(390);
-  // The controls on one row: the tool's name, Change app, Restart and the
-  // theme switch share their top (the views and the status have rows of
-  // their own by design).
   const tops = await page.evaluate(() =>
-    ["#pilot-bar .tool-switch", "#pilot-change", "#pilot-restart", "#pilot-theme"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
+    ["#pilot-bar .tool-switch", "#pilot-export", ".phone-more"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
+});
+
+test("mobile toolbar shares the menus and restores desktop controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await openPilot(page);
+  const sheet = page.locator(".phone-sheet");
+  for (const [trigger, panel] of [["#pilot-export summary", ".export-list"], ["#pilot-bar .tool-switch summary", ".tool-menu"]]) {
+    await page.locator(trigger).click();
+    await expect(sheet.locator(panel)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+  }
+  await page.locator(".phone-more").click();
+  await sheet.locator('[data-action="pilot-sees"]').click();
+  await expect(sheet.locator("#pilot-sees-panel")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 820 });
+  await expect(sheet).toBeHidden();
+  await expect(page.locator("#pilot-change")).toBeVisible();
+  await expect(page.locator("#pilot-sees-panel")).toBeHidden();
 });
 
 test("the vendored agent client is mcp-server's, unchanged", () => {

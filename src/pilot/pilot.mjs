@@ -32,6 +32,7 @@
 // The key is the reader's, held in memory for the visit - the same rule, and
 // the same reason, as the AI Studio's (src/ai/chat.mjs).
 import { listenForFileDrops } from "../ai/attach-ui.mjs";
+import { setUpPhoneBar } from "./phone.mjs";
 import { createChatRoom, narrow } from "../ai/chat-ui.mjs";
 import { createDriver } from "./frame-drive.mjs";
 import { frameApi as apiOf, isolate, linkOf, navigate, unlink } from "../workbench/frame-link.mjs";
@@ -510,6 +511,7 @@ export function setUpPilot(pilotHost) {
   listenForFileDrops({ highlight: el.chat, onFiles: (files) => pilotDropped(files) });
 
   window.matchMedia("(max-width: 820px)").addEventListener("change", () => setView(document.body.dataset.view));
+  setUpPhoneBar(el, setView, setSees);
   setSees(readStored(SEES_STORAGE) === "open" && !narrow());
   sayWho();
   const restored = restoreConversation();
@@ -614,6 +616,11 @@ function screenChanged(tab) {
   if (app) tab.known = app;
   renderTabs();
   if (tab.id !== visible) return;
+  const phoneName = document.getElementById("phone-app-name");
+  if (phoneName) {
+    phoneName.title = app || "No app running";
+    phoneName.textContent = phoneName.title.replace(/^Z2UI5_CL_SMP_APP_(\d+)$/i, "Sample $1");
+  }
   el.appName.textContent = app ? `${app} · running in your browser` : "no app running";
   if (!el.seesPanel.hidden) renderSees();
 }

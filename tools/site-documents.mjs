@@ -128,6 +128,7 @@ function writePilotPage(html, metafile) {
   const page = html
     .replace(/<html([^>]*)>/, '<html$1 data-page="pilot">')
     .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/pilot/pilot.mjs")}`)
+    .replace("</head>", '<link rel="stylesheet" href="assets/pilot.css">\n</head>')
     .replace(/<title>[^<]*<\/title>/, "<title>AI Agent · abap2UI5</title>")
     .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/pilot/">');
   for (const mark of ['data-page="pilot"', '<base href="../">', "<title>AI Agent", 'canonical" href="https://abap2ui5.github.io/browser-playground/pilot/"']) {

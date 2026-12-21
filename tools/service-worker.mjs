@@ -49,6 +49,7 @@ export function writeServiceWorker({ metafile, monacoCss }) {
   const unhashed = [
     "assets/shell.mjs",
     "assets/shell.css",
+    "assets/pilot.css",
     "editor/registry.mjs",
     // The abap2UI5 linter, which the worker loads at run time: unhashed in
     // its name like the worker, so hashed here like the worker.

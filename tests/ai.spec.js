@@ -709,15 +709,12 @@ test("the playground links to the studio's page and never opens it over its own 
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   await expect(page.locator("#studio-bar")).toBeHidden();
   await expect(page.locator("#chat")).toBeHidden();
-  // Project navigation opens the studio alongside the existing workspace.
+  // Project navigation opens the studio in the same tab.
   await page.locator(".toolbar .tool-switch summary").click();
   await expect(page.locator('.toolbar .tool-menu a[data-tool="ai"]')).toHaveAttribute("href", "ai/");
-  const newTab = page.waitForEvent("popup");
   await page.locator('.toolbar .tool-menu a[data-tool="ai"]').click();
-  const studio = await newTab;
-  await expect(studio).toHaveURL(/\/ai\/$/);
-  await expect(studio.locator("body")).toHaveClass(/is-studio/, { timeout: 120000 });
-  await studio.close();
+  await expect(page).toHaveURL(/\/ai\/$/);
+  await expect(page.locator("body")).toHaveClass(/is-studio/, { timeout: 120000 });
 
   await page.goto("/?embed=1");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });

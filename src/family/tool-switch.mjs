@@ -27,14 +27,7 @@ export function setUpToolSwitch() {
       const a = document.createElement("a");
       a.href = tool.href;
       a.target = "_self";
-      if (tool.id) {
-        a.dataset.tool = tool.id;
-        if (tool.id !== here) {
-          a.target = "_blank";
-          a.rel = "noopener";
-          a.addEventListener("click", () => { sw.open = false; });
-        }
-      }
+      if (tool.id) a.dataset.tool = tool.id;
       const name = document.createElement("b");
       name.textContent = tool.name;
       a.append(projectIcon(tool.icon), name);

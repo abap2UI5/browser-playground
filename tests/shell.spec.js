@@ -470,7 +470,7 @@ test("one row: the brand, the tool's name as the project menu, the workbench", a
   await expect(menu).toBeHidden();
   await name.click();
   await expect(menu.locator("a")).toHaveText([/Home/, /For developers/, /For managers/, /For architects/, /Samples/, /Addons & Tools/, /Playground/, /Layout Editor/, /AI App Builder/, /AI Agent/]);
-  await expect(menu.locator('a[target="_blank"][rel="noopener"]')).toHaveCount(3);
+  await expect(menu.locator('a[target="_self"]')).toHaveCount(10);
   await expect(menu.locator('a[aria-current="page"]')).toContainText("Playground");
   await expect(menu.locator('a[data-tool="layout"]')).toHaveAttribute("href", "https://abap2ui5.github.io/browser-layout-editor/");
   await expect(menu.locator('a[data-tool="ai"]')).toHaveAttribute("href", "ai/");
@@ -490,13 +490,8 @@ test("one row: the brand, the tool's name as the project menu, the workbench", a
 
   // And the AI App Builder is one press away, on its own page.
   await name.click();
-  const popup = page.waitForEvent("popup");
   await menu.locator('a[data-tool="ai"]').click();
-  const studio = await popup;
-  await expect(studio).toHaveURL(/\/ai\/$/);
-  await expect(menu).toBeHidden();
-  await expect(page.locator("#status")).toHaveText("running");
-  await studio.close();
+  await expect(page).toHaveURL(/\/ai\/$/);
 });
 
 test("the toolbar's controls sit inside a landmark", async ({ page }) => {

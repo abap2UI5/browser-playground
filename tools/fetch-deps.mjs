@@ -44,7 +44,7 @@ export const PINS = [
      * smaller parts. */
     name: "abap2ui5",
     url: "https://github.com/abap2UI5/abap2UI5",
-    sha: "a27e695d1b28fd8b67be4cd7e43a2080a4c1fca9",
+    sha: "b69a8b1b9f6ce207a62e47b0c9b27f42e312319a",
     note: "the framework itself - src/ is downported and transpiled; bundle/webapp and app_source/webapp are the frontend",
   },
   {
@@ -61,7 +61,7 @@ export const PINS = [
      * at, not the deploy that happens to run next. */
     name: "abap2ui5-samples",
     url: "https://github.com/abap2UI5/samples",
-    sha: "68d50026543dedbc5b14b58bf9553456091f7c62",
+    sha: "aac4de1323c7c49942bc031b3d78eeef22e7d521",
     note: "the samples the page opens on and lists as built in",
   },
   {

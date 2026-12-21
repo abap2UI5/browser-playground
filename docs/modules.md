@@ -174,6 +174,7 @@ The AI Agent (/pilot/): the model operating a running app.
 | --- | --- |
 | `ai-operator.mjs` | Claude's eyes and hands on an app running in a frame - what the AI Pilot (src/pilot/pilot-agent.mjs) and the AI Studio (src/ai/ai-agent.mjs) share |
 | `frame-drive.mjs` | One app frame as a transport for the AI |
+| `phone.mjs` | The AI Agent's compact toolbar and its mobile action sheets |
 | `pilot-agent.mjs` | The AI half of the AI Pilot (src/pilot/pilot.mjs is the half on screen) |
 | `pilot.mjs` | The AI Pilot |
 

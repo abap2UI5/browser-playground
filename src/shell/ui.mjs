@@ -22,6 +22,7 @@ export function setStatus(text, isError = false) {
     const bar = document.getElementById(id);
     if (!bar) continue;
     bar.textContent = text;
+    bar.classList.toggle("running", text === "running" && !isError);
     bar.classList.toggle("error", isError);
   }
   const mirror = document.getElementById("app-placeholder-status");

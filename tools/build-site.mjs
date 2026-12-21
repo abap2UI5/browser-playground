@@ -422,7 +422,10 @@ await writeFirstRun({ dist: DIST, samplesDir: BUILD_SAMPLES, log });
 // one of the four that answers with it.
 async function buildPage() {
   return esbuild.build({
-    entryPoints: [{ in: path.join(SHELL, "main.mjs"), out: "shell" }],
+    entryPoints: [
+      { in: path.join(SHELL, "main.mjs"), out: "shell" },
+      { in: path.join(ROOT, "src", "pilot", "pilot.css"), out: "pilot" },
+    ],
     outdir: ASSETS,
     outExtension: { ".js": ".mjs" },
     splitting: true,

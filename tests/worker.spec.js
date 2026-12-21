@@ -129,6 +129,7 @@ test("the documents are answered from the network first, and the cache is only t
     expect(
       entry === "/assets/shell.mjs" ||
         entry === "/assets/shell.css" ||
+        entry === "/assets/pilot.css" ||
         entry === "/editor/corpus.json" ||
         entry === "/editor/corpus-slim.json" ||
         entry === "/editor/first-run.json" ||

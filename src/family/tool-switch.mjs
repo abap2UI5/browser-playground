@@ -6,7 +6,7 @@
 // and pilot/index.html carry `<base href="../">`, so "ai/" resolves to the
 // same address from all three documents.
 
-import { PROJECTS, TOOLS } from "./family.mjs";
+import { TOOLS } from "./family.mjs";
 
 // The list is family.mjs's, the one file the layout editor carries a byte-equal
 // copy of; re-exported for the modules that have always imported it from here.
@@ -18,31 +18,16 @@ export { TOOLS };
 export function setUpToolSwitch() {
   const switches = /** @type {HTMLDetailsElement[]} */ ([...document.querySelectorAll("details.tool-switch")]);
   if (!switches.length) return;
+  const template = /** @type {HTMLTemplateElement} */ (document.getElementById("project-menu"));
   for (const sw of switches) {
-    const here = sw.dataset.tool;
-    const menu = document.createElement("nav");
-    menu.className = "tool-menu";
-    menu.setAttribute("aria-label", "abap2UI5 projects");
-    for (const tool of PROJECTS) {
-      const a = document.createElement("a");
-      a.href = tool.href;
-      a.target = "_self";
-      if (tool.id) a.dataset.tool = tool.id;
-      const name = document.createElement("b");
-      name.textContent = tool.name;
-      a.append(projectIcon(tool.icon), name);
-      if (tool.id === here) {
-        a.setAttribute("aria-current", "page");
-        // The tool on screen: going to it again would only reload the page
-        // and throw away what is on it.
-        a.addEventListener("click", (e) => {
-          e.preventDefault();
-          sw.open = false;
-        });
-      }
-      menu.append(a);
-    }
-    sw.append(menu);
+    sw.append(template.content.cloneNode(true));
+    const current = sw.querySelector(`a[data-tool="${sw.dataset.tool}"]`);
+    current?.setAttribute("aria-current", "page");
+    // Selecting this workspace should leave its contents intact.
+    current?.addEventListener("click", (e) => {
+      e.preventDefault();
+      sw.open = false;
+    });
   }
   const closeAll = (/** @type {EventTarget | null} */ target) => {
     for (const sw of switches) if (sw.open && !(target instanceof Node && sw.contains(target))) sw.open = false;
@@ -58,16 +43,4 @@ export function setUpToolSwitch() {
     open.open = false;
     open.querySelector("summary")?.focus();
   });
-}
-
-/** @param {string} d */
-function projectIcon(d) {
-  const ns = "http://www.w3.org/2000/svg";
-  const svg = document.createElementNS(ns, "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(ns, "path");
-  path.setAttribute("d", d);
-  svg.append(path);
-  return svg;
 }

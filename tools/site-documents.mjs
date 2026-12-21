@@ -8,6 +8,7 @@
 // module rather than the end of build-site.mjs, which is the esbuild half of
 // the step: these read what those builds wrote - the page build's metafile,
 // handed in, and the index under dist/samples/ - and only write documents.
+import { PROJECTS } from "../src/family/family.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,6 +25,15 @@ const log = (m) => console.log(`build-site: ${m}`);
 /* Where a source asks for the theme scripts. Comments, so a source opened
  * as it is - never served, but read - is still a document, and replaced
  * before the comments are stripped. */
+// Build the shared menu once. Each workspace clones it and marks its own link.
+const projectMenu = () => {
+  const escape = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+  return PROJECTS.map(({ id, name, href, icon }) =>
+    `<a href="${escape(href)}" target="_self"${id ? ` data-tool="${escape(id)}"` : ""}>` +
+    `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${escape(icon)}"/></svg><b>${escape(name)}</b></a>`
+  ).join("");
+};
+
 const THEME_BOOT_MARKER = "<!-- __THEME_BOOT__ -->";
 
 // index.html, with a modulepreload for every chunk assets/shell.mjs imports
@@ -60,7 +70,7 @@ export function writeIndex({ metafile, monacoCss }) {
   ];
   const source = fs.readFileSync(path.join(SHELL, "index.html"), "utf8");
   const marker = "<!-- __MODULEPRELOADS__ -->";
-  for (const needed of [marker, THEME_BOOT_MARKER, "__EDITOR_PRELOADS__", "__EDITOR_CSS__"]) {
+  for (const needed of [marker, "__PROJECT_LINKS__", THEME_BOOT_MARKER, "__EDITOR_PRELOADS__", "__EDITOR_CSS__"]) {
     if (!source.includes(needed)) {
       console.error(`build-site: ERROR src/shell/index.html no longer has a ${needed} to substitute`);
       process.exit(1);
@@ -70,6 +80,7 @@ export function writeIndex({ metafile, monacoCss }) {
      a third of its compressed weight (tools/html.mjs). */
   const html = stripHtmlComments(
     source
+      .replace("__PROJECT_LINKS__", projectMenu)
       .replace(THEME_BOOT_MARKER, () => inlineScript(THEME_BOOT))
       .replace(marker, tags.join("\n"))
       .replace("__EDITOR_PRELOADS__", JSON.stringify(editorPreloads))

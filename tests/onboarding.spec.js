@@ -189,6 +189,20 @@ test("the lesson bar steps through Start here and follows the app", async ({ pag
 // exercises existed.
 const WITH_EXERCISE = LESSONS.filter((l) => l.exercise).length;
 
+test("Samples in the project menu stays reachable over an open lesson task", async ({ page }) => {
+  test.skip(!LESSONS[1]?.exercise, "the pinned samples carry no exercises");
+  await page.setViewportSize({ width: 375, height: 760 });
+  await boot(page);
+  await page.locator(".lesson-task").click();
+  await expect(page.locator("#lesson-card")).toBeVisible();
+  await page.locator(".toolbar .tool-switch summary").click();
+  const menu = page.locator(".toolbar .tool-menu");
+  const samples = "https://abap2ui5.github.io/samples-site/";
+  await page.route(samples, (route) => route.fulfill({ contentType: "text/html", body: "<h1>Samples</h1>" }));
+  await menu.getByRole("link", { name: "Samples", exact: true }).click({ timeout: 5000 });
+  await expect(page).toHaveURL(samples);
+});
+
 test("a lesson's task is checked, solved, marked and remembered", async ({ page }) => {
   test.skip(!LESSONS[1]?.exercise, "the pinned samples carry no exercises");
   await boot(page);

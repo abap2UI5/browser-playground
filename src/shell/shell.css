@@ -186,9 +186,10 @@ body {
   background: var(--bg);
   flex: none;
   flex-wrap: wrap;
-  /* Over the panes, for the phone's menu that hangs from it (below). */
+  /* Toolbar menus must sit above the editor's lesson bar and task card
+     (.lesson-anchor, z-index 6), including when the card is open. */
   position: relative;
-  z-index: 4;
+  z-index: 7;
 }
 
 /* The phone's menu (setUpToolbarMenu( ) in layout.mjs): what the one row has

@@ -2990,7 +2990,7 @@ body.is-pilot button.pilot-attach:hover { border-color: var(--pl-signal); }
 /* THE FOUR TOOLS, ONE BAR. The Playground, the AI App Builder, the AI Agent
    and the Layout Editor (abap2UI5/browser-layout-editor, styles.css, the same rules)
    each lead their bar with the mark, "abap2UI5" and the tool's own name in
-   the accent - and that name is the menu of all four (tool-switch.mjs), so
+   the accent - and that name is the project menu (tool-switch.mjs), so
    each of them says it is one of a family and leads to the others. */
 .tool-switch { position: relative; display: inline-flex; }
 .tool-switch-name {
@@ -3020,39 +3020,46 @@ body.is-pilot button.pilot-attach:hover { border-color: var(--pl-signal); }
   z-index: 50;
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  width: min(22rem, calc(100vw - 24px));
-  padding: 6px;
+  width: min(244px, calc(100vw - 24px));
+  max-height: calc(100dvh - 76px);
+  overflow: auto;
+  padding: 7px;
+  color: var(--fg);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--bg);
   box-shadow: 0 16px 48px rgba(20, 10, 60, .18);
   letter-spacing: normal;
 }
-.tool-menu-head {
-  padding: 4px 10px 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-  color: var(--fg-dim);
-}
+.tool-switch::before { content: "/" / ""; color: #aab4c3; margin-right: 8px; align-self: center; }
+.tool-switch-name { position: relative; }
+.tool-switch-name::before { content: ""; position: absolute; inset: auto 6px -4px; height: 3px; border-radius: 3px; background: var(--accent-text); }
 .tool-menu a {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 8px 10px;
-  border-radius: 10px;
-  color: var(--fg);
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font: 550 14px/1.5 Inter, system-ui, sans-serif;
   text-decoration: none;
-  white-space: normal;
-  font: 13px/1.4 var(--font-ui);
+  color: inherit;
+  white-space: nowrap;
 }
-.tool-menu a b { font-size: 14px; font-weight: 650; }
-.tool-menu a span { color: var(--fg-dim); }
-.tool-menu a:hover { background: var(--bg-sunken); }
-.tool-menu a[aria-current="page"] { background: color-mix(in srgb, var(--accent) 8%, transparent); }
-.tool-menu a[aria-current="page"] b { color: var(--accent); }
+.tool-menu a b { font-weight: inherit; }
+.tool-menu svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.tool-menu a:is(:first-child, :nth-child(4), :nth-child(6)) { margin-bottom: 10px; position: relative; }
+.tool-menu a:is(:first-child, :nth-child(4), :nth-child(6))::after { content: ""; position: absolute; inset: auto 7px -6px; border-bottom: 1px solid var(--line); }
+.tool-menu a[target="_blank"]::after { content: "↗"; margin-left: auto; }
+.tool-menu a[aria-current]::after { content: "✓" / ""; margin-left: auto; }
+.tool-menu a[aria-current] { font-weight: 650; }
+.tool-menu a:hover, .tool-menu a:focus-visible, .tool-menu a[aria-current] {
+  color: var(--accent-text);
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+@media (max-width: 540px) {
+  .tool-switch::before { display: none; }
+  .tool-switch .tool-menu { position: fixed; top: 56px; left: 12px; }
+}
 
 /* The playground's workbench in the studio's controls: pills on the sunken
    page, Run in the accent with its glow - the same buttons the AI App

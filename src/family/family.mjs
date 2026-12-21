@@ -30,6 +30,22 @@ export const TOOLS = [
   { id: "pilot", name: "AI Agent", href: "pilot/", blurb: "Let the AI operate a running app. Describe the task and watch it work." },
 ];
 
+/** Project navigation in display order. Only tools participate in Export. */
+export const PROJECTS = [
+  { name: "Home", href: "https://abap2ui5.github.io/", icon: "M3 10l9-8 9 8v11h-7v-7h-4v7H3z", id: null },
+  { name: "For developers", href: "https://abap2ui5.github.io/docs/", icon: "M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18", id: null },
+  { name: "For managers", href: "https://abap2ui5.github.io/docs-manager/", icon: "M3 21V4h12v17M15 10h6v11M1 21h22M7 8h4M7 12h4M7 16h4", id: null },
+  { name: "For architects", href: "https://abap2ui5.github.io/docs-insights/", icon: "M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5", id: null },
+  { name: "Samples", href: "https://abap2ui5.github.io/samples-site/", icon: "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z", id: null },
+  { name: "Addons & Tools", href: "https://abap2ui5-addons.github.io/", icon: "M3 4h6a3 3 0 1 1 6 0h5v6a3 3 0 1 0 0 6v5H3z", id: null },
+  ...TOOLS.map((tool) => ({ ...tool, icon: {
+    playground: "M6 4l13 8-13 8z",
+    layout: "M3 4h18v16H3zM3 9h18M10 9v11",
+    ai: "M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 2v6m-3-3h6",
+    pilot: "M4 7h16v13H4zM12 3v4M9 12v2m6-2v2M1 12v3m22-3v3",
+  }[tool.id] })),
+];
+
 /** The tool's address, absolute.
  *  @param {string} id  one of TOOLS' ids
  *  @param {string} [base]  the document's base; PLAYGROUND_ROOT when left out */

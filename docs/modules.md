@@ -190,7 +190,7 @@ The AI Agent (/pilot/): the model operating a running app.
 | `search-engine.mjs` | The matcher behind the search boxes of the family — framework-free on purpose |
 | `search-terms.mjs` | The one way a free-text search matches a row, for the two lists that offer one |
 | `theme-boot.mjs` | Light or dark, before anything else has run - the one copy of the scripts every document on this site carries INLINE for the theme |
-| `tool-switch.mjs` | The four abap2UI5 tools - the Playground, the Layout Editor, the AI App Builder and the AI Agent - and the switch between them |
+| `tool-switch.mjs` | The project menu in each workspace |
 
 ## `src/catalogue/`
 

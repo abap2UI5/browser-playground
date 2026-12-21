@@ -1,18 +1,12 @@
 // @ts-check
-// The four abap2UI5 tools - the Playground, the Layout Editor, the AI App
-// Builder and the AI Agent - and the switch between them. Every one of them
-// wears the same bar: the mark, "abap2UI5", and the tool's name in the accent.
-// That name is a menu (a <details>, so it opens and closes on its own) that
-// lists all four, the one on screen marked, so a reader in any of them sees
-// that they are one family and can get to the others from where they are.
-// The list is TOOLS in family.mjs, which abap2UI5/browser-layout-editor carries
-// byte for byte as src/family.js (its npm test compares the two).
+// The project menu in each workspace. The Layout Editor shares the data
+// via its copy of family.mjs. Export uses only the four tools.
 //
 // The links are relative where the tool is on this deployment: ai/index.html
 // and pilot/index.html carry `<base href="../">`, so "ai/" resolves to the
 // same address from all three documents.
 
-import { TOOLS } from "./family.mjs";
+import { PROJECTS, TOOLS } from "./family.mjs";
 
 // The list is family.mjs's, the one file the layout editor carries a byte-equal
 // copy of; re-exported for the modules that have always imported it from here.
@@ -28,21 +22,22 @@ export function setUpToolSwitch() {
     const here = sw.dataset.tool;
     const menu = document.createElement("nav");
     menu.className = "tool-menu";
-    menu.setAttribute("aria-label", "abap2UI5 tools");
-    const head = document.createElement("span");
-    head.className = "tool-menu-head";
-    head.textContent = "abap2UI5 tools";
-    menu.append(head);
-    for (const tool of TOOLS) {
+    menu.setAttribute("aria-label", "abap2UI5 projects");
+    for (const tool of PROJECTS) {
       const a = document.createElement("a");
       a.href = tool.href;
       a.target = "_self";
-      a.dataset.tool = tool.id;
+      if (tool.id) {
+        a.dataset.tool = tool.id;
+        if (tool.id !== here) {
+          a.target = "_blank";
+          a.rel = "noopener";
+          a.addEventListener("click", () => { sw.open = false; });
+        }
+      }
       const name = document.createElement("b");
       name.textContent = tool.name;
-      const blurb = document.createElement("span");
-      blurb.textContent = tool.blurb;
-      a.append(name, blurb);
+      a.append(projectIcon(tool.icon), name);
       if (tool.id === here) {
         a.setAttribute("aria-current", "page");
         // The tool on screen: going to it again would only reload the page
@@ -70,4 +65,16 @@ export function setUpToolSwitch() {
     open.open = false;
     open.querySelector("summary")?.focus();
   });
+}
+
+/** @param {string} d */
+function projectIcon(d) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", d);
+  svg.append(path);
+  return svg;
 }

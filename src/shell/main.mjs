@@ -218,7 +218,7 @@ async function boot() {
   // embedded playground follows its reader's system rather than a choice
   // made in some other tab (see theme.mjs).
   setUpTheme({ restore: !embedded });
-  // The tool's name in every bar is the menu of the four abap2UI5 tools
+  // The tool's name in every bar is the project menu
   // (tool-switch.mjs).
   setUpToolSwitch();
   // The toolbar's own overflow menu, which only a phone shows (layout.mjs).

@@ -114,7 +114,7 @@ function classSource({ className, table, title, fields, hasClient }) {
 
   const keyCheck = keyNames.map((k) => `ms_row-${k} IS INITIAL`).join(" OR ");
   // DELETE by the key in a WHERE, not FROM a work area: the playground's
-  // transpiler drops the work area, and DELETE dbtab FROM wa deletes every row.
+  // transpiler drops the work area, and DELETE dbtab FROM @wa deletes every row.
   const whereKey = keyNames.map((k, i) => `${i ? "\n            AND " : ""}${k} = @row-${k}`).join("");
 
   return `"! ${title} - an app for the table ${table.toUpperCase()}, written by the

@@ -823,12 +823,13 @@ Five things nothing documents, each found the hard way (`src/editor/tables.mjs`,
    put-back maps side by side). A table name may not reuse a framework or
    open-abap DDIC name at all.
 
-5. **`DELETE dbtab FROM wa` deletes every row.** @abaplint/transpiler 2.14.3
+5. **`DELETE dbtab FROM @wa` deletes every row.** @abaplint/transpiler 2.15.6
    passes the runtime the table and a `WHERE`, never the work area, so the
    statement reaches SQLite as a bare `DELETE FROM dbtab` - `sy-subrc = 0`,
-   `sy-dbcnt` the size of the table. `DELETE FROM dbtab WHERE key = ...`
-   deletes the one row; `UPDATE dbtab FROM wa` is not affected. So **→ App**
-   writes the WHERE form (`app-from-table.mjs`).
+   `sy-dbcnt` the size of the table. Only the escaped work area is affected:
+   `FROM wa` without the `@` and `FROM TABLE @tab` are transpiled right, and
+   so are `DELETE FROM dbtab WHERE key = ...` and `UPDATE dbtab FROM @wa`. So
+   **→ App** writes the WHERE form (`app-from-table.mjs`).
 
 A data element (`ROLLNAME`) a field names must exist in the corpus, or the
 transpiler types the field as `VoidType` and the table cannot be created.

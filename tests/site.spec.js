@@ -42,6 +42,10 @@ test("the page is installable: a manifest with icons, relative to wherever the s
   expect(manifest.scope).toBe("./");
   expect(manifest.icons.map((i) => i.sizes).sort()).toEqual(["192x192", "512x512"]);
   for (const icon of manifest.icons) expect(icon.src).not.toMatch(/^\//);
+  // The installed app's menu reaches the two AI pages: relative as well, and
+  // each a page of this site.
+  expect(manifest.shortcuts.map((s) => s.url)).toEqual(["ai/", "pilot/"]);
+  for (const shortcut of manifest.shortcuts) expect((await request.get(`/${shortcut.url}`)).status()).toBe(200);
 });
 
 // ai/ and pilot/ are the playground's document under a title of their own,
@@ -56,6 +60,7 @@ test("each of the three pages describes itself, not the playground", async ({ re
     const meta = (attr, name) => new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`).exec(html)?.[1];
     return {
       title: /<title>([^<]*)<\/title>/.exec(html)?.[1],
+      h1: /<h1[^>]*>([^<]*)<\/h1>/.exec(html)?.[1],
       description: meta("name", "description"),
       canonical: /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1],
       ogTitle: meta("property", "og:title"),
@@ -82,6 +87,8 @@ test("each of the three pages describes itself, not the playground", async ({ re
   expect(pages["pilot/"].title).toBe("AI Agent · abap2UI5");
   expect(pages["ai/"].ld.name).toBe("abap2UI5 AI App Builder");
   expect(pages["pilot/"].ld.name).toBe("abap2UI5 AI Agent");
+  // ...and the page's one heading, which a screen reader reads first.
+  for (const [dir, p] of Object.entries(pages)) expect(p.h1, dir).toBe(p.ld.name);
   // Three descriptions, not one said three times.
   expect(new Set(Object.values(pages).map((p) => p.description)).size).toBe(3);
   expect(new Set(Object.values(pages).map((p) => p.ld.featureList.join())).size).toBe(3);
@@ -220,6 +227,99 @@ test("a runtime that will not start is reported, not waited for", async ({ page 
   // Whatever the browser could say about a worker that never started, rather
   // than an empty line: a worker fails with an ErrorEvent, not an exception.
   await expect(page.locator(".log-body")).not.toBeEmpty();
+});
+
+// The runtime fails in a fifth of a second and the registry parses for
+// seconds more, knowing nothing of it: its progress was written over the
+// failure - "the playground could not start" stood for a moment, then
+// "checking the sources… 40%", and the line ended on "loading the ABAP
+// runtime…" for good. The test above saw the moment and passed. Here the
+// corpus is held back until the failure is on screen, so the registry's
+// whole parse comes after it, and the line is read once that is over.
+for (const [name, path] of [["the playground", "/"], ["the AI Agent", "/pilot/"]]) {
+  test(`a start that failed still says so when the sources have been checked - ${name}`, async ({ page }) => {
+    await page.route("**/runtime/framework.mjs", (route) => route.fulfill({ status: 503, body: "" }));
+    let release;
+    const failed = new Promise((ok) => { release = ok; });
+    let corpusServed = 0;
+    await page.route("**/editor/corpus*.json", async (route) => {
+      await failed;
+      await route.continue();
+      corpusServed += 1;
+    });
+    const statuses = [];
+    await page.exposeFunction("__status", (text) => statuses.push(text));
+    await page.addInitScript(() => {
+      document.addEventListener("DOMContentLoaded", () => {
+        const el = document.getElementById("status");
+        new MutationObserver(() => window.__status(el.textContent)).observe(el, { childList: true, characterData: true, subtree: true });
+      });
+    });
+
+    await page.goto(path);
+    await expect(page.locator("#status")).toHaveText("the playground could not start", { timeout: 120000 });
+    const before = statuses.length;
+    release();
+    await expect.poll(() => corpusServed, { timeout: 30000 }).toBeGreaterThan(0);
+    // The parse of what has just arrived: two seconds here, a few on a
+    // runner. Nothing on the page says when it is over - that is the point.
+    await page.waitForTimeout(8000);
+    expect(statuses.slice(before)).toEqual([]);
+    await expect(page.locator("#status")).toHaveText("the playground could not start");
+    await expect(page.locator("#status")).toHaveClass(/error/);
+    await expect(page.locator(".log-body")).toContainText("could not be started");
+  });
+}
+
+// ai/ and pilot/ are the playground's document one directory down, and until
+// their room had opened they showed the playground: "Playground" in the bar,
+// Samples and Run beside it, an empty editor. While it arrives an AI page
+// shows the mark and the status line and nothing of the workbench (shell.css,
+// "Arriving on an AI page") - held here by keeping the page's bundle back.
+for (const [name, path, room] of [["the AI App Builder", "/ai/", "is-studio"], ["the AI Agent", "/pilot/", "is-pilot"]]) {
+  test(`${name} shows nothing of the playground while it arrives`, async ({ page }) => {
+    let release;
+    const held = new Promise((ok) => { release = ok; });
+    await page.route("**/assets/shell.mjs", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(path, { waitUntil: "commit" });
+    await expect(page.locator(".toolbar .brand")).toBeVisible();
+    await expect(page.locator("#status")).toBeVisible();
+    await expect(page.locator("#status")).toHaveText("starting…");
+    for (const gone of ['.tool-switch[data-tool="playground"]', "#examples", "#run", "#autorun", "#export", "#files", "#app-placeholder"]) {
+      await expect(page.locator(gone), gone).toBeHidden();
+    }
+    release();
+    await expect(page.locator("body")).toHaveClass(new RegExp(room), { timeout: 120000 });
+    await expect(page.locator(".toolbar")).toBeHidden();
+  });
+
+  // ...and a start that fails has no room coming: the workbench is what says
+  // why, as on the playground's own page.
+  test(`${name} shows the workbench's panel when it cannot start`, async ({ page }) => {
+    await page.route("**/runtime/framework.mjs", (route) => route.fulfill({ status: 503, body: "" }));
+    await page.goto(path);
+    await expect(page.locator("#status")).toHaveText("the playground could not start", { timeout: 120000 });
+    await expect(page.locator("#status")).toBeVisible();
+    await expect(page.locator(".log-body")).toBeVisible();
+    await expect(page.locator(".log-body")).toContainText("could not be started");
+  });
+}
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  // The markup alone is a bar whose buttons do nothing and a status that
+  // says "starting…" for ever; it says what is missing instead.
+  for (const path of ["/", "/ai/", "/pilot/"]) {
+    test(`${path} says that it needs JavaScript`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator(".noscript")).toBeVisible();
+      await expect(page.locator(".noscript")).toContainText("needs JavaScript");
+    });
+  }
 });
 
 test("a startup failure says what went wrong, not only where", async ({ page }) => {

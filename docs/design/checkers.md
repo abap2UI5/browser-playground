@@ -59,6 +59,12 @@ Reset; and an embedded playground never restores either — a demo in somebody's
 documentation has to read the same to every reader, the same reason it never
 restores a draft.
 
+Under a contrast theme of the system's (`forced-colors: active`) the editor
+takes Monaco's own `hc-black` or `hc-light` (`themeFor( )` in
+`monaco-editor.mjs`), by the system's scheme rather than the page's switch,
+and the page's theme again when the system lets go: it paints itself, such a
+theme leaves it alone, and it had stayed grey in a page made black and white.
+
 The **theme** follows the middle rule too (`src/shell/theme.mjs`): the button
 at the bar's right-hand end — the sample catalogue's button, in the catalogue's
 own end group (the nav, the button, a hairline, LinkedIn and GitHub) — stores a

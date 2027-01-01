@@ -178,6 +178,20 @@ test.describe("in forced colours", () => {
     expect(file).not.toBe(strip);
   });
 
+  // The editor paints itself and such a theme leaves it alone, so it stayed
+  // in the page's light or dark inside a page made black and white. It takes
+  // Monaco's own contrast themes (monaco-editor.mjs) - which of the two by
+  // the system's scheme - and the page's theme again when the system lets go.
+  test("the editor takes a contrast theme, and gives it back", async ({ page }) => {
+    await open(page);
+    const editor = page.locator("#editor .monaco-editor").first();
+    await expect(editor).toHaveClass(/\bhc-light\b/);
+    await page.emulateMedia({ forcedColors: "active", colorScheme: "dark" });
+    await expect(editor).toHaveClass(/\bhc-black\b/);
+    await page.emulateMedia({ forcedColors: "none", colorScheme: "dark" });
+    await expect(editor).toHaveClass(/\bvs-dark\b/);
+  });
+
   test("the stage on screen stands out in the AI App Builder", async ({ page }) => {
     await page.goto("/ai/");
     await OTHER_PAGES[0].ready(page);

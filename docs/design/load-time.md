@@ -446,3 +446,31 @@ storage blocked — again, the embedded playground's normal case — the *access
 itself* throws. `setUpSplitter()` reads the stored split in `boot()` before the
 try/catch that reports a startup failure, so that throw left the page on
 "starting…" with every control disabled and nothing said.
+
+**A start that failed stays said** (`startFailedWith( )` and `progress( )` in
+`main.mjs`). The runtime and the registry start side by side, and with
+`startAhead` the first app does not wait for the registry - so a runtime that
+would not start was reported while the registry was still parsing, and the
+registry went on writing its progress over the line: "the playground could
+not start" for a second, then "checking the sources… 40%", and at the end
+"loading the ABAP runtime…", for good. The reason was in the panel; the
+status line above it said to wait. The test that held the message
+(`tests/site.spec.js`) saw the second it stood and passed; the
+one beside it now holds the corpus back until the failure is on screen and
+reads the line after the parse. The start's own progress is said through
+`progress( )`, which says nothing once the start has failed.
+
+**An AI page arrives as itself** ("Arriving on an AI page" in `shell.css`).
+`ai/` and `pilot/` are the playground's document, and until their room had
+opened they showed it: "Playground" in the bar with Samples, Run and Auto,
+an empty editor, "The ABAP on the left is compiled in this browser" - for
+half a second to a second and a half on a desk, as long as the line takes
+anywhere else - and then every box moved. Measured with a
+`layout-shift` observer, 2027-01: the AI Agent 0.166 (0.159 on a phone),
+over the 0.1 a page should stay under; the AI App Builder escaped the number
+only because its panes fade in. Now the mark, "abap2UI5" and the status line
+are all an AI page shows until `is-studio` or `is-pilot` is on the body (or
+`is-embedded` / `is-app-only`, where no room opens, or `has-trouble`, where
+the workbench's panel is what says why): 0.003 and 0.026, and 0 on the AI
+App Builder. Without scripts at all, every page says so (`<noscript>`)
+instead of reading "starting…" for ever.

@@ -26,7 +26,10 @@ door's; a link to the AI App Builder pasted into a chat was drawn as the
 playground, and filed under the playground's address. Each sentence is
 replaced by its exact text and counted, so rewording one in
 `src/shell/index.html` stops the build rather than leaving a door with the
-old one; `tests/site.spec.js` holds the three pages apart.
+old one; `tests/site.spec.js` holds the three pages apart. The page's one
+heading is the door's as well, and until the room has opened the page shows
+nothing of the playground's bar or panes (load-time.md, "An AI page arrives
+as itself").
 The way in is the tool menu behind the tool's name in every bar
 (`tool-switch.mjs`; the 404's bar lists both AI pages under Tools,
 `tools/sample-frame.mjs`). The toolbar's own link beside Samples went with

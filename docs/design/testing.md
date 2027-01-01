@@ -91,7 +91,8 @@ config rather than `tests/helpers.mjs`, because most specs open the page with
   axe cannot see: **forced colours** (`forcedColors: "active"`, Windows'
   contrast themes), where a state shown by a background is not shown - the
   spec holds that the open panel tab, the open file, the studio's stage and
-  the Agent's app on screen still differ from their neighbour.
+  the Agent's app on screen still differ from their neighbour, and that the
+  editor takes Monaco's contrast theme and gives it back.
 - `node/doc-paths.test.mjs` - a file the guidance names is a file that is
   there: every repository path in backticks in `AGENTS.md`, `README.md`,
   `CONTRIBUTING.md` and `SECURITY.md`, and every test a design doc names

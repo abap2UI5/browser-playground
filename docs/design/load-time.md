@@ -18,6 +18,27 @@ may want, which is the third trap below. The budget for `samples/apps.json` name
 how many samples it indexes, read from the built file itself rather than
 hard-coded.
 
+**What the registry's megabyte is made of, and why its budget keeps moving.**
+The line for `editor/*.mjs` went 0.85 → 0.88 → 0.92 → 0.96 → 1.04 MB between
+2026-12-01 and 2027-01-01, every step an abaplint bump. Measured over
+`registry.mjs` at abaplint 2.120.156 (esbuild's metafile, 3.95 MB minified):
+abaplint's ABAP parser 36.8%, its **rules 30.6%** (some 290 modules, 1.21 MB), the
+transpiler 15.9%, its object types 5.1%, the CDS, BDEF and DDL parsers
+together 2.2%. So the growth is the rules: a release adds a handful, and all
+of them ship, because Config → abaplint offers every rule by name
+(`allRuleNames()`). Two ways to take some out were measured and not taken.
+The rules' documentation - `extendedInformation`, `badExample`,
+`goodExample`, `shortDescription`, which nothing here shows - is 163 KB of
+source and 49 KB compressed, under 5% of the budget and about one bump's
+growth; taking it out means rewriting abaplint's modules by pattern in an
+esbuild plugin, a load-bearing text edit of somebody else's code for one
+month's headroom. The rules that can never fire on what the playground holds
+(CDS, RAP, selection screens, dynpros, SICF, message classes: 22 files) are
+about 86 KB of the rules' minified source, some 6% of them. What would change the
+curve is abaplint loading its rules on demand, which is a change over there.
+Until then a bump that crosses the line moves it, in the same commit, with
+the number.
+
 Measured on a built `dist/`, localhost, Chromium, from opening the page to
 "running": 3.8 s before the round of changes that produced the shape below,
 3.4 s after; with a 4x CPU throttle, 17.5 s → 14.6 s. What is left is the

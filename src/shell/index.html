@@ -440,7 +440,7 @@
        (the tool menu behind the tool's name) rather than opening
        it over its own work. -->
   <header class="studio-bar" id="studio-bar" hidden>
-    <span class="studio-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="studio-brand-name">abap2UI5</span></a>
+    <span class="studio-brand"><a href="https://abap2ui5.github.io/" target="_self" title="To abap2UI5's home page"><img src="favicon.png" alt="" width="20" height="20"><span class="studio-brand-name">abap2UI5</span></a>
       <details class="tool-switch" data-tool="ai"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI App Builder</summary></details></span>
     <div class="studio-stages pill-tabs" role="tablist" aria-label="What the stage shows">
       <button type="button" role="tab" data-stage="chat" class="studio-stage pill-tab only-narrow" aria-selected="false">Chat</button>
@@ -469,7 +469,7 @@
        Claude operates the running app and the reader steers in the chat.
        Hidden everywhere else. -->
   <header class="pilot-bar" id="pilot-bar" hidden>
-    <span class="pilot-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="pilot-brand-name">abap2UI5</span></a>
+    <span class="pilot-brand"><a href="https://abap2ui5.github.io/" target="_self" title="To abap2UI5's home page"><img src="favicon.png" alt="" width="20" height="20"><span class="pilot-brand-name">abap2UI5</span></a>
       <details class="tool-switch" data-tool="pilot"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI Agent</summary></details></span>
     <span class="pilot-app" title="The app on screen - Claude operates this one">
       <i class="pilot-live" aria-hidden="true"></i><span id="pilot-app-name">starting…</span>
@@ -663,7 +663,7 @@
     </div>
     <!-- The AI Pilot's apps, one tab each (src/pilot/pilot.mjs); hidden
          everywhere else. -->
-    <div class="pilot-tabs" id="pilot-tabs" role="tablist" aria-label="Open apps" hidden></div>
+    <div class="pilot-tabs" id="pilot-tabs" role="group" aria-label="Open apps" hidden></div>
     <div class="app-frame">
       <!-- What the right half says while the runtime boots. It used to say
            nothing: for the 3.4 seconds a desk waits and the 14 a throttled

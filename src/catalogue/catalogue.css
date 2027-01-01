@@ -612,6 +612,9 @@ html { scroll-padding-top: 62px; }
   color: var(--fg-dim);
 }
 .foot p { max-width: var(--width); margin: 0 auto; }
+/* The footer is 12px text on the sunken grey: the accent reads 4.35:1 there
+   (axe's color-contrast on the 404 page), which is what --accent-text is for. */
+.foot a { color: var(--accent-text); }
 .built { display: block; margin-top: 3px; }
 
 @media (max-width: 620px) {

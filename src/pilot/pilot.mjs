@@ -281,10 +281,12 @@ function renderTabs() {
   for (const tab of tabs) {
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("role", "tab");
+    // A pressed button in a group, not a tab in a tablist: the strip also
+    // holds each app's close button and "+ App", and a tablist may own
+    // nothing but tabs (axe's aria-required-children, critical).
     button.className = "pilot-tab";
     button.dataset.tab = tab.id;
-    button.setAttribute("aria-selected", String(tab.id === visible));
+    button.setAttribute("aria-pressed", String(tab.id === visible));
     const app = tab.mirror?.state.app || tab.cls?.toUpperCase() || "starting…";
     button.textContent = `${tab.id} · ${app}`;
     button.addEventListener("click", () => showTab(tab.id));

@@ -12,6 +12,10 @@
     --dim: color-mix(in srgb, canvastext 60%, canvas);
   }
   body {
+    /* Said rather than left to the browser's default: the same two colours,
+       but a contrast check (axe) reads a page with no background as white,
+       and in the dark scheme that is not what is on screen. */
+    background: canvas; color: canvastext;
     font: 16px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     max-width: 56rem; margin: 0 auto; padding: 2rem 1.25rem 6rem;
   }
@@ -76,7 +80,7 @@
 <div class="abap2ui5-demo" data-src="../examples/zcl_linked_example.clas.abap"
      data-height="520" data-label="Run this example"></div>
 
-<pre>&lt;div class="abap2ui5-demo"
+<pre tabindex="0">&lt;div class="abap2ui5-demo"
      data-src="https://raw.githubusercontent.com/abap2UI5/samples/main/src/z2ui5_cl_smp_app_493.clas.abap"
      data-height="520"&gt;&lt;/div&gt;
 &lt;script src="https://abap2ui5.github.io/browser-playground/embed/abap2ui5-embed.js"&gt;&lt;/script&gt;</pre>
@@ -92,7 +96,7 @@
 <div class="abap2ui5-demo" data-view="app" data-src="../examples/zcl_linked_example.clas.abap"
      data-label="Show the app"></div>
 
-<pre>&lt;div class="abap2ui5-demo" data-view="app" data-src="…"&gt;&lt;/div&gt;</pre>
+<pre tabindex="0">&lt;div class="abap2ui5-demo" data-view="app" data-src="…"&gt;&lt;/div&gt;</pre>
 
 <h2><span class="num">3</span> Code that lives only in your page</h2>
 <p class="when">
@@ -126,7 +130,7 @@ CLASS z2ui5_cl_demo_inline IMPLEMENTATION.
   ENDMETHOD.
 ENDCLASS."></div>
 
-<pre>&lt;div class="abap2ui5-demo" data-code="CLASS z2ui5_cl_demo_inline DEFINITION PUBLIC…"&gt;&lt;/div&gt;</pre>
+<pre tabindex="0">&lt;div class="abap2ui5-demo" data-code="CLASS z2ui5_cl_demo_inline DEFINITION PUBLIC…"&gt;&lt;/div&gt;</pre>
 
 <h2><span class="num">4</span> Printed code beside the running app</h2>
 <p class="when">
@@ -137,7 +141,7 @@ ENDCLASS."></div>
 </p>
 
 <div class="side-by-side">
-<pre>METHOD z2ui5_if_app~main.
+<pre tabindex="0">METHOD z2ui5_if_app~main.
   DATA(view) = z2ui5_cl_ui5_view_builder=&gt;factory( ).
   view-&gt;ele( `Page`
       )-&gt;a( n = `title` v = `Side by side`
@@ -176,7 +180,7 @@ ENDCLASS."></div>
   of these on a page and you will feel it; see the last section.
 </p>
 
-<pre>&lt;div class="abap2ui5-demo" data-auto="1" data-src="…"&gt;&lt;/div&gt;</pre>
+<pre tabindex="0">&lt;div class="abap2ui5-demo" data-auto="1" data-src="…"&gt;&lt;/div&gt;</pre>
 
 <h2><span class="num">6</span> Read-only, with the lines that matter marked</h2>
 <p class="when">
@@ -190,7 +194,7 @@ ENDCLASS."></div>
 <div class="abap2ui5-demo" data-src="../examples/zcl_linked_example.clas.abap"
      data-readonly data-lines="37-43" data-label="Read the example"></div>
 
-<pre>&lt;div class="abap2ui5-demo" data-src="…" data-readonly data-lines="37-43"&gt;&lt;/div&gt;</pre>
+<pre tabindex="0">&lt;div class="abap2ui5-demo" data-src="…" data-readonly data-lines="37-43"&gt;&lt;/div&gt;</pre>
 
 <h2><span class="num">7</span> Inviting a change, with a way back</h2>
 <p class="when">
@@ -205,7 +209,7 @@ ENDCLASS."></div>
 <div class="abap2ui5-demo" data-src="../examples/zcl_linked_example.clas.abap"
      data-reset data-label="Try changing the example"></div>
 
-<pre>&lt;div class="abap2ui5-demo" data-src="…" data-reset&gt;&lt;/div&gt;
+<pre tabindex="0">&lt;div class="abap2ui5-demo" data-src="…" data-reset&gt;&lt;/div&gt;
 &lt;script&gt;
   document.addEventListener("abap2ui5-edited", (e) =&gt; {
     e.target.classList.toggle("is-changed", e.detail.edited);
@@ -219,7 +223,7 @@ ENDCLASS."></div>
   what you give up is click-to-load and the automatic height.
 </p>
 
-<pre>&lt;iframe
+<pre tabindex="0">&lt;iframe
   src="https://abap2ui5.github.io/browser-playground/?embed=1&amp;src=https://raw.githubusercontent.com/abap2UI5/samples/main/src/z2ui5_cl_smp_app_493.clas.abap"
   style="width:100%;height:520px;border:1px solid #ddd;border-radius:8px"
   loading="lazy" title="abap2UI5 example"&gt;&lt;/iframe&gt;</pre>

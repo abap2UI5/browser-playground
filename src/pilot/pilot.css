@@ -229,7 +229,7 @@ body.is-pilot button.pilot-tab-add {
   font: 11.5px var(--font-mono);
   white-space: nowrap;
 }
-body.is-pilot button.pilot-tab[aria-selected="true"] {
+body.is-pilot button.pilot-tab[aria-pressed="true"] {
   background: var(--pl-panel);
   color: var(--pl-ink);
   border-color: var(--pl-line);

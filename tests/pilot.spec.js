@@ -432,7 +432,7 @@ test("several apps side by side: the Pilot opens one beside, works in both, and 
   const second = page.frameLocator("iframe.pilot-frame");
   await expect(second.getByRole("textbox", { name: "Input with value" })).toHaveValue("BLUE");
   // ...and the first, brought back on screen by the act on it, its greeting.
-  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.frameLocator("#app").getByText("Hello Blue!")).toBeVisible();
   // Every answer said which app it was about.
   expect(JSON.parse(textOf(requests[3].body.messages.at(-1))).tab).toBe("2");

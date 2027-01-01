@@ -69,7 +69,15 @@ config rather than `tests/helpers.mjs`, because most specs open the page with
   critical fail, with no allowance. Its first run found the ⋯ menu's Reset and
   Compare named differently from what they show (`label-content-name-mismatch`),
   and the tool's name in the accent at 4.35:1 on the sunken page - since
-  2026-11 it is `--accent-text` (one-site.md).
+  2026-11 it is `--accent-text` (one-site.md). Since 2027-01 also the site's
+  other documents (`OTHER_PAGES`: the AI App Builder, the AI Agent, the 404
+  page, the embed page), each light, dark and on a phone - the workbench had
+  been the only page opened, and the first run over the rest found the AI
+  Agent's app strip a `tablist` owning buttons that are not tabs (now a
+  group of pressed buttons), the 404 footer's links at the same 4.35:1, its
+  search button named without the word on it, the embed page's code blocks
+  scrolling out of the keyboard's reach and, on a phone, the two AI pages'
+  brand link left without a name.
 - `ui5-floor.spec.js` - the bar's UI5 select and Config → abap2UI5 lint kept in step,
   stored, and the check run again.
 - `help.spec.js` - `?` on the workbench, the studio and the Pilot: "<tool> -

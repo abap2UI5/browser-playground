@@ -24,6 +24,7 @@ async function check(page, what) {
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .exclude(".monaco-editor")
     .exclude("#app")
+    .exclude("iframe")
     .exclude(".monaco-diff-editor")
     .analyze();
   const bad = result.violations
@@ -69,3 +70,58 @@ test.describe("on a phone", () => {
     await check(page, "the phone's menu");
   });
 });
+
+// The site's other documents. The workbench was the only page this spec
+// opened, and each of these had a finding nobody had been told about: the AI
+// Agent's app strip was a tablist owning buttons that are not tabs, the 404
+// page's footer links read 4.35:1 on its grey and its search button's name
+// left out the word on it, the embed page's code blocks scrolled without a
+// way to them from the keyboard, and on a phone the two AI pages' brand link
+// had no name once its text was hidden. App frames are left out as above -
+// the AI Agent's are on an opaque origin, which axe cannot enter anyway.
+const OTHER_PAGES = [
+  {
+    name: "the AI App Builder",
+    path: "/ai/",
+    ready: (page) => expect(page.locator("#status")).toHaveText("ready - describe the app you want", { timeout: 120000 }),
+  },
+  {
+    name: "the AI Agent",
+    path: "/pilot/",
+    ready: async (page) => {
+      await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+      await expect(page.locator(".pilot-tab")).toHaveCount(1, { timeout: 30000 });
+    },
+  },
+  {
+    name: "the 404 page",
+    path: "/no-such-page/",
+    ready: (page) => expect(page.locator(".search-button")).toBeVisible(),
+  },
+  {
+    name: "the embed page",
+    path: "/embed/",
+    ready: (page) => expect(page.locator(".abap2ui5-demo-start").first()).toBeVisible(),
+  },
+];
+
+for (const { name, path, ready } of OTHER_PAGES) {
+  for (const theme of ["light", "dark"]) {
+    test(`${name} passes axe in the ${theme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: theme });
+      await page.goto(path);
+      await ready(page);
+      await check(page, name);
+    });
+  }
+
+  test.describe("on a phone", () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test(`${name} passes axe`, async ({ page }) => {
+      await page.goto(path);
+      await ready(page);
+      await check(page, `${name} on a phone`);
+    });
+  });
+}

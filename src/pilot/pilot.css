@@ -682,3 +682,16 @@ body.is-pilot {
     background: var(--sheet-bg); color: var(--sheet-fg); border-radius: 24px; cursor: pointer;
   }
 }
+
+/* Forced colours, as at the end of shell.css: the app on screen among the
+ * open ones, and "What Claude sees" while it is showing, are told apart by a
+ * background - which such a theme takes away. */
+@media (forced-colors: active) {
+  body.is-pilot button.pilot-tab[aria-pressed="true"],
+  body.is-pilot button.pilot-button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+}

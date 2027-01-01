@@ -944,7 +944,11 @@ iframe {
 .examples-intro b { color: var(--fg); }
 
 .examples-filters { display: flex; flex-direction: column; gap: .35rem; }
-.examples-filters label { display: inline-flex; align-items: center; gap: .35rem; cursor: pointer; }
+/* 24px a row: a 13px box under a 13px box, a third of a rem apart, is two
+   targets a finger cannot tell apart (WCAG 2.5.8 - a target is 24px, or has
+   that much room to itself; axe's target-size). The label is the target a
+   reader aims at, and it is the row. */
+.examples-filters label { display: inline-flex; align-items: center; gap: .35rem; min-height: 24px; cursor: pointer; }
 /* The repositories belong together and look it: one tinted block around the
    three, in the accent, apart from the boxes that narrow rather than pick. */
 .examples-filter-group.is-sources {
@@ -2318,6 +2322,9 @@ body.is-studio .chat-key button.primary { border: 0; background: var(--st-grad);
   background: var(--bg-sunken); color: var(--fg-dim); font-size: 12px; white-space: nowrap;
 }
 .lesson-step { font-size: 15px; line-height: 1; padding: .1rem .45rem; }
+/* The bar is 27px high and its buttons were 15px and 19px of it, side by
+   side: 24px each way, as 2.5.8 asks of targets that sit together. */
+.lesson-step, .lesson-task { min-width: 24px; min-height: 24px; }
 
 /* ------------------------------------------- original, compare, UI5 floor */
 
@@ -2622,4 +2629,40 @@ button.pill-tab[aria-selected="true"],
 button.pill-tab.is-active {
   background: var(--accent);
   color: var(--accent-fg);
+}
+
+/* FORCED COLOURS - Windows' contrast themes, and anything else that replaces
+ * the page's colours with the reader's. Borders and text survive that; a
+ * state carried by a background or by the colour of an underline does not:
+ * every background becomes the canvas and every border the text colour, so
+ * the stage that is shown (App / Split / Code), the insight panel's open tab,
+ * the open file and a switched-on Auto looked exactly like their neighbours.
+ * A system colour is the one kind of colour such a theme leaves alone, so the
+ * selected control takes the reader's own "selected" pair. The tool menu
+ * needs nothing: its current tool carries a tick. */
+@media (forced-colors: active) {
+  button.pill-tab[aria-selected="true"],
+  button.pill-tab.is-active,
+  button.toggle[aria-checked="true"],
+  .config-switch button[aria-pressed="true"],
+  .view-tree button[aria-current="true"],
+  .file-tab.is-active,
+  .file-tab.is-active button,
+  .insight-tab.is-active {
+    /* Said out of the theme's hands, and then in its own colours: left to
+       it, the text keeps a backplate in the canvas colour - the selected
+       pair's text on the page's background, which in a dark theme is black
+       on black. */
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
+  }
+  /* Buttons that read as words in a sentence ("Add your API key", "Use a
+     model on your own machine") are told from the sentence by their colour
+     alone - and a button's text and the page's are one colour here. */
+  .chat-local-open,
+  .pilot-local-open,
+  .chat-key-open,
+  .pilot-key-open { text-decoration: underline; }
 }

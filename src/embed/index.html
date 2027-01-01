@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Embedding the abap2UI5 playground</title>
+<meta name="description" content="Put a running abap2UI5 example on a documentation page: eight shapes, from the whole playground down to a single rendered app, each shown live with the markup that makes it.">
+<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/embed/">
 <style>
   :root {
     color-scheme: light dark;
@@ -62,6 +64,10 @@
 </head>
 <body>
 
+<!-- One landmark around the page: a reader who jumps by landmark has
+     somewhere to jump to, and axe's best-practice rules (landmark-one-main,
+     region) said every paragraph here was outside one. -->
+<main>
 <h1>Embedding the playground</h1>
 <p class="lede">
   Eight shapes a documentation page can take, from the whole playground down to a
@@ -246,6 +252,7 @@ ENDCLASS."></div>
   <tr><td><code>data-origin</code></td><td>Where the playground is served from, if not this script's own.</td></tr>
   <tr><td><code>data-readonly</code></td><td>Present for an example that is read and run but not changed. <code>?readonly=1</code> on a plain iframe.</td></tr>
   <tr><td><code>data-lines</code></td><td>Lines to mark and scroll to: <code>12-18,25</code> or <code>L42-L58</code>. <code>?lines=…</code> on a plain iframe.</td></tr>
+  <tr><td><code>data-debug</code></td><td>Present for the playground's debugger in the demo: breakpoints, <code>BREAK-POINT</code>, stepping, the variables. Off by default, and ignored with <code>data-view="app"</code>. <code>?debug=1</code> on a plain iframe.</td></tr>
   <tr><td><code>data-reset</code></td><td>Present for a <em>Reset example</em> button once the reader has changed the code.</td></tr>
 </table>
 
@@ -269,6 +276,7 @@ ENDCLASS."></div>
   That is the whole reason the loader renders a button. Reach for
   <code>data-auto</code> when the page has one demo and that demo is the point.
 </p>
+</main>
 
 <script src="abap2ui5-embed.js"></script>
 </body>

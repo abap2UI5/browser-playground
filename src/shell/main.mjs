@@ -134,6 +134,29 @@ const heard = (promise) => {
 // embedded or not. So it goes on every page, before any linked code has run.
 const LEGACY_KEY = "abap2ui5-playground:anthropic-key";
 
+// A start that failed stays said.
+//
+// The runtime and the registry start side by side, and on the playground's
+// own page the first app does not wait for the registry (`startAhead` below).
+// So a runtime that would not start was reported while the registry was
+// still parsing - and the registry, which knows nothing of it, went on
+// writing its progress over the line: "the playground could not start" stood
+// for a second, then "checking the sources… 40%", and the last thing written
+// was "loading the ABAP runtime…", for good. The page looked busy for ever;
+// the reason was in a panel under a status line that said to wait.
+let startFailed = false;
+/** @param {string} status @param {unknown} e */
+function startFailedWith(status, e) {
+  startFailed = true;
+  setStatus(status, true);
+  showOutput("Startup", describeError(e));
+}
+/** The start's own progress: said only while the start is still on.
+ *  @param {string} text */
+const progress = (text) => {
+  if (!startFailed) setStatus(text);
+};
+
 async function boot() {
   removeStored(LEGACY_KEY);
   // The room of this page, if it has one - see the four chunks above.
@@ -269,17 +292,17 @@ async function boot() {
 
   const registryReady = heard(
     (async () => {
-      setStatus("reading the abap2UI5 sources…");
+      progress("reading the abap2UI5 sources…");
       await buildRegistry(
         startingReady.then((s) => s.files),
         (done, total) => {
-          setStatus(`checking the sources… ${Math.round((done / total) * 100)}%`);
+          progress(`checking the sources… ${Math.round((done / total) * 100)}%`);
         },
       );
       // Whatever is left to wait for is the framework still on its way. Saying
       // so beats leaving the line reading 100% with nothing apparently
       // happening.
-      setStatus("loading the ABAP runtime…");
+      progress("loading the ABAP runtime…");
     })(),
   );
 
@@ -399,12 +422,10 @@ async function boot() {
       // first visit again - see src/shell/sw.js for how the mix came about,
       // and why the worker no longer keeps one.
       await discardCachedSite();
-      setStatus("the ABAP runtime did not start - the site's cached copy was discarded, please reload", true);
-      showOutput("Startup", describeError(e));
+      startFailedWith("the ABAP runtime did not start - the site's cached copy was discarded, please reload", e);
       return;
     }
-    setStatus("the playground could not start", true);
-    showOutput("Startup", describeError(e));
+    startFailedWith("the playground could not start", e);
     return;
   }
 
@@ -802,9 +823,8 @@ async function share() {
 boot().catch(async (e) => {
   if (servedFromCache()) {
     await discardCachedSite();
-    setStatus("the playground could not start - the site's cached copy was discarded, please reload", true);
+    startFailedWith("the playground could not start - the site's cached copy was discarded, please reload", e);
   } else {
-    setStatus("the playground could not start", true);
+    startFailedWith("the playground could not start", e);
   }
-  showOutput("Startup", describeError(e));
 });

@@ -119,6 +119,9 @@ function asDoor(html, { name, dir, description, features }) {
     [`<meta property="og:url" content="${PLAYGROUND.url}">`, `<meta property="og:url" content="${url}">`, 1],
     [`"name": ${JSON.stringify(PLAYGROUND.name)},\n  "url": ${JSON.stringify(PLAYGROUND.url)}`, `"name": ${JSON.stringify(`abap2UI5 ${name}`)},\n  "url": ${JSON.stringify(url)}`, 1],
     [`<link rel="canonical" href="${PLAYGROUND.url}">`, `<link rel="canonical" href="${url}">`, 1],
+    // The page's one heading, which nobody sees and a screen reader reads
+    // first: it said "abap2UI5 Playground" on all three.
+    [`<h1 class="visually-hidden">${PLAYGROUND.name}</h1>`, `<h1 class="visually-hidden">abap2UI5 ${attr(name)}</h1>`, 1],
   ];
   let page = html;
   for (const [from, to, times] of swaps) {

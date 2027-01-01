@@ -236,6 +236,12 @@
      On a phone it is one row: the controls marked data-overflow move into
      the menu behind the last button, #toolbar-more (setUpToolbarMenu( ) in
      src/shell/layout.mjs). -->
+<!-- WITHOUT JAVASCRIPT the page is its own markup and nothing else: a bar
+     whose buttons do nothing and a status line that says "starting…" for as
+     long as anybody cares to wait. A browser with scripts switched off, or
+     an extension or a policy that blocks them here, is told what is missing
+     instead. -->
+<noscript><p class="noscript" role="alert">This page needs JavaScript: the ABAP is compiled to JavaScript and runs in your browser, so there is nothing to show without it. Allow scripts for this site and reload.</p></noscript>
 <div class="toolbar" role="region" aria-label="Workbench">
   <!-- ONE ROW, as the AI App Builder's and the AI Agent's bars: the mark and
        "abap2UI5" go home, the tool's name in the accent is the menu of the

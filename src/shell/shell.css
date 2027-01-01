@@ -2631,6 +2631,36 @@ button.pill-tab.is-active {
   color: var(--accent-fg);
 }
 
+/* ARRIVING ON AN AI PAGE.
+ *
+ * ai/ and pilot/ are this document one directory down, and until their room
+ * has opened - the bundle downloaded, its chunk imported, on the AI App
+ * Builder the editor created first - what stood on screen was this
+ * document's own layout: a bar that said "Playground" with Samples, Run and
+ * Auto on it, an empty editor and "The ABAP on the left is compiled in this
+ * browser". Half a second to a second and a half here, as long as the line
+ * takes anywhere else - and then every box of it moved (the AI Agent's page
+ * measured a layout shift of 0.16 for it, where 0.1 is the most a page
+ * should have).
+ *
+ * So until the room is there, an AI page shows what is true of it: the mark,
+ * "abap2UI5" and the status line, which is the start saying how far it is.
+ * The panes are hidden, not removed - their boxes keep their places, so
+ * nothing that is being set up behind them (the editor, the frame) measures
+ * a different page; the bar's controls are gone, so the status stands beside
+ * the mark rather than where Run would have put it. Four ways out: the room opens (`is-studio`, `is-pilot`),
+ * the page turns out to be an embed or the app alone (set at the top of
+ * boot( ), where no room is opened), or the start fails - `has-trouble`,
+ * with the status in red - and then the workbench is what shows it: the
+ * reason is in its panel. */
+html[data-page] body:not(.is-studio, .is-pilot, .is-embedded, .is-app-only, .has-trouble) .toolbar > :not(.toolbar-brand, .status),
+html[data-page] body:not(.is-studio, .is-pilot, .is-embedded, .is-app-only, .has-trouble) .toolbar .tool-switch { display: none; }
+html[data-page] body:not(.is-studio, .is-pilot, .is-embedded, .is-app-only, .has-trouble) .panes { visibility: hidden; }
+
+/* The page without scripts (index.html): one line across the top, in the
+   colours of a failed status. */
+.noscript { margin: 0; padding: .6rem 1rem; background: var(--bg); color: var(--danger); font-weight: 600; border-bottom: 1px solid var(--line); }
+
 /* FORCED COLOURS - Windows' contrast themes, and anything else that replaces
  * the page's colours with the reader's. Borders and text survive that; a
  * state carried by a background or by the colour of an underline does not:

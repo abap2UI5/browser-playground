@@ -62,7 +62,7 @@ ${THEME_SCRIPT}
      wording and same first-stop position as the manual's. -->
 <a class="skip" href="#main">Skip to content</a>
 
-${bar(BASE, "none")}
+${bar(BASE)}
 
 <main id="main" tabindex="-1" class="sample">
   <div class="sample-body">

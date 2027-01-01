@@ -143,7 +143,8 @@ Each group names the design doc that explains it. Keep them true.
 **Tests** ([testing.md](docs/design/testing.md))
 - Anything user-visible is tested through a real browser against `dist/`; logic that needs no DOM is a `node:test` in `tests/node/`, not a browser spec.
 - Every spec starts with the first-steps strip closed; only `tests/onboarding.spec.js` clears it. A control that may be in a menu is pressed with `pressBar()` / `openPanelTab()` from `tests/helpers.mjs`.
-- A new document of the site goes into `OTHER_PAGES` in `tests/a11y.spec.js`: axe runs over every page, light, dark and on a phone.
+- A new document of the site goes into `OTHER_PAGES` in `tests/a11y.spec.js`: axe runs over every page, light, dark and on a phone - WCAG 2.2 AA and the best practices, every impact. A state shown by a background alone (selected, pressed, current) also gets a line in the `forced-colors` block at the end of `shell.css` or `pilot.css`.
+- A file moved or removed is renamed in the documents that name it: `tests/node/doc-paths.test.mjs` holds `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and the tests the design docs name to the tree.
 
 ## Deliberate limits - do not "fix" these
 

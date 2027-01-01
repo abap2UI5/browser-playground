@@ -123,7 +123,7 @@ forgotten rather than stored), so a reload lands on the test include that was
 being written. The draft is written on the editor's own 150 ms debounce, so
 there is nothing to flush on `pagehide`; every read and write is through
 `storage.mjs`, and a stored value of the wrong shape is no draft at all
-(`tests/persistence.spec.js`). A link - a fragment, `?src=`, `?gist=` -
+(`tests/node/persistence.test.mjs`). A link - a fragment, `?src=`, `?gist=` -
 outranks both and leaves them stored.
 
 What it does **not** do any more is delete the draft that was there. A sample

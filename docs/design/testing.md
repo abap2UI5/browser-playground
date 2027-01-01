@@ -63,10 +63,11 @@ config rather than `tests/helpers.mjs`, because most specs open the page with
   to it, one Ctrl+Z away.
 - `csp.spec.js` - the playground's own Content-Security-Policy: no violation
   through boot, Run, the debugger, the samples dialog and both AI pages.
-- `a11y.spec.js` - axe-core's WCAG 2.x A/AA rules over the page's own markup
-  (Monaco and the app frame left out): after boot, the samples, share and
-  about dialogs, light and dark, and the phone's row and menu. Serious and
-  critical fail, with no allowance. Its first run found the ⋯ menu's Reset and
+- `a11y.spec.js` - axe-core's WCAG 2.0, 2.1 and 2.2 A/AA rules and its best
+  practices over the page's own markup (Monaco and the app frame left out):
+  after boot, the samples, share and about dialogs, light and dark, and the
+  phone's row and menu. Every finding fails, whatever its impact, with no
+  allowance. Its first run found the ⋯ menu's Reset and
   Compare named differently from what they show (`label-content-name-mismatch`),
   and the tool's name in the accent at 4.35:1 on the sunken page - since
   2026-11 it is `--accent-text` (one-site.md). Since 2027-01 also the site's
@@ -77,7 +78,26 @@ config rather than `tests/helpers.mjs`, because most specs open the page with
   group of pressed buttons), the 404 footer's links at the same 4.35:1, its
   search button named without the word on it, the embed page's code blocks
   scrolling out of the keyboard's reach and, on a phone, the two AI pages'
-  brand link left without a name.
+  brand link left without a name. WCAG 2.2 and the best practices, and the
+  impacts below serious, came later the same month and found three more: the
+  samples dialog's filter boxes and the lesson bar's buttons under 24px with
+  no room of their own (`target-size`), and the embed page with no landmark.
+  Two things the spec does for itself, both learned from a red run that was
+  not the page's fault: `check( )` waits for every animation that ends
+  before it lets axe look (the studio's panes fade in for a third of a
+  second, and a bar at 70% opacity is a contrast finding - one run in
+  thirty), and an opened menu is checked on its own (`within`), because what
+  it half covers is a target too small for as long as it is open. Last, what
+  axe cannot see: **forced colours** (`forcedColors: "active"`, Windows'
+  contrast themes), where a state shown by a background is not shown - the
+  spec holds that the open panel tab, the open file, the studio's stage and
+  the Agent's app on screen still differ from their neighbour.
+- `node/doc-paths.test.mjs` - a file the guidance names is a file that is
+  there: every repository path in backticks in `AGENTS.md`, `README.md`,
+  `CONTRIBUTING.md` and `SECURITY.md`, and every test a design doc names
+  (three had moved to `tests/node/` and the sentences had not). What is
+  named on purpose and is not here - history, another repository's file -
+  is its `ELSEWHERE`, with the reason.
 - `ui5-floor.spec.js` - the bar's UI5 select and Config → abap2UI5 lint kept in step,
   stored, and the check run again.
 - `help.spec.js` - `?` on the workbench, the studio and the Pilot: "<tool> -

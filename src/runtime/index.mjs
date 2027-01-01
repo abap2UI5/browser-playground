@@ -9,6 +9,7 @@
 // Everything below is the whole surface the page uses. Deliberately small: the
 // less of the ABAP object model leaks into the page, the less of it can break
 // when the framework moves.
+// @ts-ignore - written by the build; the lint job type-checks without one
 import "../../build/output/init.mjs";
 import { resetDatabase as reopenEmpty } from "./db-setup.mjs";
 import { snapshot } from "./app-state.mjs";

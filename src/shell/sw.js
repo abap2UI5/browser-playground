@@ -1,3 +1,4 @@
+// @ts-check
 // The second visit, without the download.
 //
 // Before this page can do anything it fetches about seven megabytes over the
@@ -50,7 +51,7 @@ const CACHE = `abap2ui5-playground-${BUILD}`;
 // A worker's scope is the directory it was served from, which is the site's own
 // directory whether that is an origin root or a GitHub Pages project path. Every
 // path below is relative to it, so none of this assumes where the site lives.
-const BASE = new URL(self.registration.scope);
+const BASE = new URL(/** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).registration.scope);
 
 // The bundle's chunks - Monaco's ABAP grammar, the AI chunks' shared half -
 // split off the shell bundle and named with a hash, written in by

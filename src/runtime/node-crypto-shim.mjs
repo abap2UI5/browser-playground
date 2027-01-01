@@ -1,3 +1,4 @@
+// @ts-check
 // Node's `crypto`, as far as the browser can honestly provide it.
 //
 // open-abap's cl_system_uuid asks for `crypto` and falls back to

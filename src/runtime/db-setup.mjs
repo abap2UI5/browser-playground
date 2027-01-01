@@ -1,3 +1,4 @@
+// @ts-check
 // The database the transpiled framework talks to.
 //
 // abap2UI5 keeps its per-roundtrip state ("drafts") in database tables, so it
@@ -21,8 +22,11 @@ const WASM_URL = new URL("./sql-wasm.wasm", import.meta.url).href;
 
 class BrowserSQLiteClient extends SQLiteDatabaseClient {
   async connect(data) {
-    const SQL = await initSqlJs({ locateFile: () => WASM_URL });
-    this.sqlite = new SQL.Database(data);
+    const SQL = /** @type {any} */ (await initSqlJs({ locateFile: () => WASM_URL }));
+    // `sqlite` is private in the client's declarations and assigned here on
+    // purpose: connect( ) is the client's own, with the one line about where
+    // the wasm is.
+    /** @type {any} */ (this).sqlite = new SQL.Database(data);
     const connections = globalThis.abap?.context?.databaseConnections;
     if (connections && connections["DEFAULT"] === this) {
       globalThis.abap.builtin.sy.get().dbsys?.set(this.name);

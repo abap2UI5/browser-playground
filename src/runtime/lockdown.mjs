@@ -1,3 +1,4 @@
+// @ts-check
 // What the runtime worker gives up before any code of the reader's runs in it.
 //
 // The worker evaluates the transpiled ABAP of whatever the editor holds - a
@@ -40,7 +41,7 @@ export function lockDown(global = globalThis) {
   // worker cannot register one, but it should not reach the registration.
   const nav = global.navigator;
   for (let o = nav; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
-    if (Object.prototype.hasOwnProperty.call(o, "serviceWorker")) delete o.serviceWorker;
+    if (Object.prototype.hasOwnProperty.call(o, "serviceWorker")) delete /** @type {any} */ (o).serviceWorker;
   }
 }
 

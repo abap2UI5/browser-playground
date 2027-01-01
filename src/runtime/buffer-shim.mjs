@@ -1,3 +1,4 @@
+// @ts-check
 // Node's Buffer, for the browser.
 //
 // The transpiled standard library reaches for Buffer in the places where ABAP

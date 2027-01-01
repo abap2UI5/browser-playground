@@ -16,7 +16,10 @@ const debt = new Set(JSON.parse(fs.readFileSync(new URL("tools/ts-debt.json", ro
 
 const modules = include.flatMap((glob) => {
   const dir = path.dirname(glob);
-  return fs.readdirSync(new URL(dir + "/", root)).filter((f) => f.endsWith(".mjs")).map((f) => `${dir}/${f}`);
+  // .mjs and the three plain scripts the page, the frame and a documentation
+  // page load as they are (sw.js, frontend-bridge.js, abap2ui5-embed.js); a
+  // .d.ts declares and has nothing to check.
+  return fs.readdirSync(new URL(dir + "/", root)).filter((f) => /\.m?js$/.test(f)).map((f) => `${dir}/${f}`);
 }).filter((f) => !COPIES.has(f));
 const checked = (file) => fs.readFileSync(new URL(file, root), "utf8").trimStart().startsWith("// @ts-check");
 

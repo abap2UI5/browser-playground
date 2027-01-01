@@ -1,3 +1,4 @@
+// @ts-check
 // The playground's view of the transpiled framework.
 //
 // Importing this module boots abap2UI5: build/output/init.mjs creates the ABAP
@@ -249,7 +250,7 @@ const lineTables = new Map();
 // the end of its chunk, and inside `new Function` that was a SyntaxError -
 // such a class could never run. The header is two lines either way, so the
 // arithmetic in locate( ) still holds.
-const AsyncFunction = (async () => {}).constructor;
+const AsyncFunction = /** @type {FunctionConstructor} */ ((async () => {}).constructor);
 
 // The last set defined, for runUnitTests( ) to define again after the tests.
 let lastChunks;

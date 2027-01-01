@@ -1,3 +1,4 @@
+// @ts-check
 // The app's attributes as the page's State tab shows them - read off the
 // instance itself, in the worker, at the end of each roundtrip.
 //

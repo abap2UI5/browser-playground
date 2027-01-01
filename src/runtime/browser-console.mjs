@@ -1,3 +1,4 @@
+// @ts-check
 // Where ABAP WRITE output goes.
 //
 // The transpiler runtime creates its console before anything the playground

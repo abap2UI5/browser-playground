@@ -1,3 +1,4 @@
+// @ts-check
 /*
  * The bar's search box, as the file the sample catalogue and all 772
  * per-sample pages load.

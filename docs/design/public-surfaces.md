@@ -173,7 +173,9 @@ deploy — readers get the published playground, never your checkout.
   the file is named after the class in it), `data-view`, `data-height`,
   `data-label`, `data-auto`, and `data-readonly`, `data-lines` (the two
   query parameters above) and `data-reset`, which shows a "Reset example"
-  button under a demo once it has been edited.
+  button under a demo once it has been edited. A demo whose address cannot
+  be built (a malformed `data-origin`, a browser without `CompressionStream`)
+  keeps its button and says why in a `.abap2ui5-demo-error` line under it.
   `window.abap2ui5Embed.setUp()` for pages that swap content without
   reloading; `window.abap2ui5Embed.url()` builds a playground URL and takes
   `readonly` and `lines` too. The frame posts `ready`, `status`, `height` and

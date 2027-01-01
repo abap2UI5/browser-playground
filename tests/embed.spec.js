@@ -157,6 +157,28 @@ test("the loader waits for a click, then runs the example", async ({ page }) => 
   await expect(demo.locator("#editor")).toContainText("CLASS zcl_linked_example");
 });
 
+// A demo whose address cannot be built - a malformed data-origin, a browser
+// without CompressionStream - used to be a button that did nothing, its
+// reason an unhandled rejection in the console.
+test("a demo that cannot be started says so under its button", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/embed/");
+  const demo = page.locator(".abap2ui5-demo").first();
+  await demo.evaluate((el) => { el.dataset.origin = "https://[not-a-host"; });
+  await demo.locator(".abap2ui5-demo-start").click();
+  await expect(demo.locator(".abap2ui5-demo-error")).toContainText("This example could not be started");
+  // The button is still there to be pressed again, and no frame was made.
+  await expect(demo.locator(".abap2ui5-demo-start")).toBeVisible();
+  await expect(demo.locator("iframe")).toHaveCount(0);
+  // Put right, the same button starts it - and the note goes with the button.
+  await demo.evaluate((el) => { delete el.dataset.origin; });
+  await demo.locator(".abap2ui5-demo-start").click();
+  await expect(demo.locator("iframe")).toHaveCount(1);
+  await expect(demo.locator(".abap2ui5-demo-error")).toHaveCount(0);
+  expect(errors, "nothing was thrown past the loader").toEqual([]);
+});
+
 test("inline data-code reaches the playground through the fragment", async ({ page }) => {
   await page.goto("/embed/");
 

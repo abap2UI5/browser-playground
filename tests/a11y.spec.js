@@ -83,13 +83,22 @@ const OTHER_PAGES = [
   {
     name: "the AI App Builder",
     path: "/ai/",
-    ready: (page) => expect(page.locator("#status")).toHaveText("ready - describe the app you want", { timeout: 120000 }),
+    // As openStudio( ) in ai.spec.js waits: the status, and the page in the
+    // studio's clothes - checked between the two, its bar is still the
+    // workbench's and axe reads colours nobody is shown.
+    ready: async (page) => {
+      await expect(page.locator("#status")).toHaveText("ready - describe the app you want", { timeout: 120000 });
+      await expect(page.locator("body")).toHaveClass(/is-studio/);
+    },
   },
   {
     name: "the AI Agent",
     path: "/pilot/",
     ready: async (page) => {
+      // As openPilot( ) in pilot.spec.js waits.
       await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+      await expect(page.locator("body")).toHaveClass(/is-pilot/);
+      await expect(page.locator("#pilot-app-name")).not.toBeEmpty({ timeout: 30000 });
       await expect(page.locator(".pilot-tab")).toHaveCount(1, { timeout: 30000 });
     },
   },

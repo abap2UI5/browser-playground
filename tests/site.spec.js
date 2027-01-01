@@ -44,6 +44,65 @@ test("the page is installable: a manifest with icons, relative to wherever the s
   for (const icon of manifest.icons) expect(icon.src).not.toMatch(/^\//);
 });
 
+// ai/ and pilot/ are the playground's document under a title of their own,
+// and described themselves as the playground everywhere else a machine reads:
+// the description, the preview a chat draws from og:*, the WebApplication
+// block - with og:url naming the playground as the address of what was
+// shared. asDoor( ) in tools/site-documents.mjs writes each its own.
+test("each of the three pages describes itself, not the playground", async ({ request }) => {
+  const ROOT = "https://abap2ui5.github.io/browser-playground/";
+  const read = async (dir) => {
+    const html = await (await request.get(`/${dir}`)).text();
+    const meta = (attr, name) => new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`).exec(html)?.[1];
+    return {
+      title: /<title>([^<]*)<\/title>/.exec(html)?.[1],
+      description: meta("name", "description"),
+      canonical: /<link rel="canonical" href="([^"]*)"/.exec(html)?.[1],
+      ogTitle: meta("property", "og:title"),
+      ogDescription: meta("property", "og:description"),
+      ogUrl: meta("property", "og:url"),
+      twitterTitle: meta("name", "twitter:title"),
+      twitterDescription: meta("name", "twitter:description"),
+      ld: JSON.parse(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/.exec(html)[1]),
+    };
+  };
+  const pages = { "": await read(""), "ai/": await read("ai/"), "pilot/": await read("pilot/") };
+  for (const [dir, p] of Object.entries(pages)) {
+    expect(p.canonical, dir).toBe(ROOT + dir);
+    expect(p.ogUrl, dir).toBe(ROOT + dir);
+    expect(p.ld.url, dir).toBe(ROOT + dir);
+    expect(p.ogTitle, dir).toBe(p.title);
+    expect(p.twitterTitle, dir).toBe(p.title);
+    expect(p.ogDescription, dir).toBe(p.description);
+    expect(p.twitterDescription, dir).toBe(p.description);
+    expect(p.ld.description, dir).toBe(p.description);
+    expect(p.ld.featureList.length, dir).toBeGreaterThan(2);
+  }
+  expect(pages["ai/"].title).toBe("AI App Builder · abap2UI5");
+  expect(pages["pilot/"].title).toBe("AI Agent · abap2UI5");
+  expect(pages["ai/"].ld.name).toBe("abap2UI5 AI App Builder");
+  expect(pages["pilot/"].ld.name).toBe("abap2UI5 AI Agent");
+  // Three descriptions, not one said three times.
+  expect(new Set(Object.values(pages).map((p) => p.description)).size).toBe(3);
+  expect(new Set(Object.values(pages).map((p) => p.ld.featureList.join())).size).toBe(3);
+});
+
+// The machine's map of the site names every page of it: the embed page
+// beside the three, and in llms.txt the two AI pages and the gist link.
+test("the sitemap and llms.txt name every page of the site", async ({ request }) => {
+  const sitemap = await (await request.get("/sitemap.xml")).text();
+  for (const dir of ["", "ai/", "pilot/", "embed/"]) {
+    expect(sitemap).toContain(`<loc>https://abap2ui5.github.io/browser-playground/${dir}</loc>`);
+  }
+  const llms = await (await request.get("/llms.txt")).text();
+  for (const said of ["/ai/", "/pilot/", "/embed/", "?gist=<id>", "?src=<raw URL"]) expect(llms).toContain(said);
+  // What it used to say, and the AI pages and the gist made untrue.
+  expect(llms).not.toContain("nothing leaves the browser");
+  const embed = await (await request.get("/embed/")).text();
+  expect(embed).toContain('<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/embed/">');
+  expect(embed).toMatch(/<meta name="description" content="[^"]{50,}"/);
+});
+
 test("the bar names the framework version it is running", async ({ page }) => {
   await page.goto("/");
   // Read out of the transpiled z2ui5_if_app=>version, so a wrong lookup shows

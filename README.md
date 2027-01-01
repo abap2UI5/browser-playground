@@ -680,9 +680,10 @@ published site is a worked example of all of it, and is what the tests drive.
 ```sh
 npm ci
 npm run build     # pins deps, builds the framework, builds UI5, assembles dist/
-npm run serve     # serves dist/ on http://localhost:8080
+npm run serve     # serves dist/ on http://localhost:8080 (this machine only; HOST=0.0.0.0 to reach it from a phone)
 npm test          # Playwright, against a freshly built dist/
-npm run check     # build -> size budget -> debugger hooks -> tests, in the order that cannot go wrong
+npm run check     # the fast checks -> build -> size budget -> debugger hooks -> tests, in the order that cannot go wrong
+npm run check:fast # lint, typecheck, test:unit, check:search-engine - what CI's lint job runs
 npm run lint      # ESLint; with typecheck and test:unit: no build, no browser
 npm run typecheck # tsc over the modules that start with // @ts-check
 npm run test:unit # node:test over the pure modules in tests/node/

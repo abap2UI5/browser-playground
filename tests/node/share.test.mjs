@@ -28,6 +28,17 @@ test("only name and source travel", async () => {
   assert.deepEqual(await decodeFiles(fragment, "unused"), [{ name: "a.clas.abap", source: "x" }]);
 });
 
+test("a hand-made link's file names are folded to lower case, and its extras dropped", async () => {
+  const made = "2" + base64url(deflateRawSync(Buffer.from(JSON.stringify([
+    { name: "ZCL_A.CLAS.ABAP", source: "x", dirty: true },
+    { name: "Zif_B.intf.abap", source: "y" },
+  ]))));
+  assert.deepEqual(await decodeFiles(made, "unused"), [
+    { name: "zcl_a.clas.abap", source: "x" },
+    { name: "zif_b.intf.abap", source: "y" },
+  ]);
+});
+
 test("a link several classes long stays well under its source's length", async () => {
   const source = FILES[0].source.repeat(400);
   const fragment = await encodeFiles([{ name: "a.clas.abap", source }]);

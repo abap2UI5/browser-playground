@@ -96,7 +96,12 @@ export async function decodeFiles(fragment, mainFile) {
   if (!Array.isArray(files) || files.length === 0 || files.some((f) => typeof f?.source !== "string")) {
     throw new Error("This link does not carry any ABAP.");
   }
-  return files;
+  // A name is lower case here, as abapGit writes it - and a link somebody
+  // built by hand from a file called ZCL_X.CLAS.ABAP is the same object:
+  // ?src= and a gist fold the case (deep-link.mjs, gist.mjs), and this was
+  // the one way in that refused it, as "the link could not be followed".
+  // Whatever else a hand-made entry carries stays behind.
+  return files.map((f) => ({ name: typeof f.name === "string" ? f.name.toLowerCase() : f.name, source: f.source }));
 }
 
 // The shared link for what is open: this page, with the code behind #.

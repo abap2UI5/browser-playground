@@ -83,6 +83,16 @@ jobs:
       - uses: ./.github/actions/build
       - run: npm test -- ${{ matrix.shard == 'webkit' && '--project=webkit' || format('--project=chromium --shard={0}/3', matrix.shard) }}
 
+      # The report of a red shard, as check.yml keeps it: a nightly run that
+      # failed here had nothing to read but the log, and the nightly is the
+      # one run nobody was watching when it happened.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.shard }}
+          path: playwright-report/
+          retention-days: 7
+
   # The artefact that is published: the same build, once more, on a runner
   # of its own - a cache hit, and it runs beside the shards rather than after
   # them. Deploy waits for all four, and for lint.

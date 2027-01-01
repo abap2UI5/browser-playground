@@ -80,6 +80,21 @@ globalThis.MonacoEnvironment = {
 const THEME_DARK = "abap-dark";
 const THEME_LIGHT = "abap-light";
 
+// FORCED COLOURS - a contrast theme of the system's (Windows' "Contrast
+// themes"). The page's own colours are replaced there by the reader's, and
+// the editor, which paints itself and is left alone by that, stayed in the
+// page's light or dark: grey on grey inside a page that had just been made
+// black and white. Monaco ships the two themes VS Code uses for this, and
+// would pick them by itself if the theme were left to it - it is not, the
+// shell sets it - so they are picked here: which of the two by the system's
+// scheme, not the page's own switch, since the system is who is painting.
+const forcedColors = globalThis.matchMedia?.("(forced-colors: active)");
+const systemDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)");
+// What the shell last asked for, kept for the moment the system lets go.
+let wantsDark = false;
+/** @param {boolean} dark */
+const themeFor = (dark) => (forcedColors?.matches ? (systemDark?.matches ? "hc-black" : "hc-light") : dark ? THEME_DARK : THEME_LIGHT);
+
 let editor;
 // The element the editor was created in, kept because the pane says out loud
 // when it is read-only and Monaco's own DOM node is not where that belongs.
@@ -189,7 +204,7 @@ export function createEditor(container, files, options = {}) {
     fontSize: 13,
     tabSize: 2,
     renderWhitespace: "selection",
-    theme: options.dark ? THEME_DARK : THEME_LIGHT,
+    theme: themeFor((wantsDark = options.dark === true)),
     // The debugger's breakpoints sit in the glyph margin, and only the
     // playground's own page has a debugger (src/workbench/debug.mjs).
     glyphMargin: options.glyphMargin === true,
@@ -236,7 +251,15 @@ export function createEditor(container, files, options = {}) {
 }
 
 export function setEditorTheme(dark) {
-  monaco.editor.setTheme(dark ? THEME_DARK : THEME_LIGHT);
+  wantsDark = dark === true;
+  monaco.editor.setTheme(themeFor(wantsDark));
+}
+// A contrast theme switched on or off, or from a dark one to a light one,
+// while the page is open.
+for (const query of [forcedColors, systemDark]) {
+  query?.addEventListener("change", () => {
+    if (editor) monaco.editor.setTheme(themeFor(wantsDark));
+  });
 }
 
 // Whether the editor takes typing.

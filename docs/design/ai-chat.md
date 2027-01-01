@@ -18,6 +18,15 @@ document one directory down, with `<base href="../">` (so the bundle, the
 workers the inline script starts, the app frame and the service worker's scope
 all resolve where the playground's do: one build, two doors), `data-page="ai"`
 on `<html>`, its own title and canonical (`…/browser-playground/ai/`), in the sitemap.
+And its own words wherever a machine reads what the page is (`asDoor( )`,
+for both AI pages): the description, the preview a chat draws from `og:*`
+and `twitter:*`, `og:url`, and the WebApplication block's name, address and
+feature list. Until 2027-01 only the title and the canonical were the
+door's; a link to the AI App Builder pasted into a chat was drawn as the
+playground, and filed under the playground's address. Each sentence is
+replaced by its exact text and counted, so rewording one in
+`src/shell/index.html` stops the build rather than leaving a door with the
+old one; `tests/site.spec.js` holds the three pages apart.
 The way in is the tool menu behind the tool's name in every bar
 (`tool-switch.mjs`; the 404's bar lists both AI pages under Tools,
 `tools/sample-frame.mjs`). The toolbar's own link beside Samples went with
@@ -374,7 +383,7 @@ talks to a model or needs a key.
 - **Which API answers** (`src/ai/llm-provider.mjs`, both chats). The
   conversation is the Messages API's shape whatever answers it; a provider
   turns one request of it into a call and the answer back. `anthropic` is the
-  SDK request below, unchanged - `tests/llm-provider.spec.js` holds it field
+  SDK request below, unchanged - `tests/node/llm-provider.test.mjs` holds it field
   for field. `openai` is any OpenAI-compatible server (OpenAI, Azure OpenAI,
   Ollama at `http://localhost:11434/v1`, LM Studio) reached with `fetch` at
   `{baseUrl}/chat/completions`, a bearer key when there is one: the system
@@ -410,7 +419,7 @@ talks to a model or needs a key.
   model named (`modelMissing( )` in `llm-form.mjs`) - `gpt-5` used to be
   stored for an Ollama without a word. Saving the form redraws the welcome
   when it is on screen, which names who answers.
-  `tests/llm-provider.spec.js` and `tests/ai.spec.js` hold both.
+  `tests/node/llm-provider.test.mjs` and `tests/ai.spec.js` hold both.
   The help says what CORS asks: Anthropic answers a browser because of the
   `anthropic-dangerous-direct-browser-access` header the SDK sends, Ollama
   only with `OLLAMA_ORIGINS` set to this site, LM Studio with CORS on in its

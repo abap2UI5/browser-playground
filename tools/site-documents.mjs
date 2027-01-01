@@ -93,6 +93,52 @@ export function writeIndex({ metafile, monacoCss }) {
   writePilotPage(html, metafile);
 }
 
+// What a door says about itself to something that is not a person: a search
+// result, a link pasted into a chat, an assistant. ai/ and pilot/ are the
+// playground's document with a title and a canonical of their own - and they
+// went on describing themselves as the playground everywhere else: the
+// description, the preview's title and text, `og:url` (which a preview takes
+// for the address of what was shared, so a link to the AI App Builder was
+// filed under the playground's) and the WebApplication block. Replaced by
+// their exact text, and counted: a sentence reworded in src/shell/index.html
+// stops the build here instead of leaving a door with the old one.
+const PLAYGROUND = {
+  name: "abap2UI5 Playground",
+  url: "https://abap2ui5.github.io/browser-playground/",
+  description: "Write abap2UI5 apps in the browser: ABAP on the left, the running app on the right, no server involved.",
+};
+function asDoor(html, { name, dir, description, features }) {
+  const attr = (text) => text.replaceAll("&", "&amp;").replaceAll('"', "&quot;");
+  const url = `${PLAYGROUND.url}${dir}/`;
+  const swaps = [
+    // [what stands in the playground's document, what the door says, how often]
+    [`content="${PLAYGROUND.description}"`, `content="${attr(description)}"`, 3],
+    [`"description": ${JSON.stringify(PLAYGROUND.description)}`, `"description": ${JSON.stringify(description)}`, 1],
+    [`<meta property="og:title" content="${PLAYGROUND.name}">`, `<meta property="og:title" content="${attr(name)} · abap2UI5">`, 1],
+    [`<meta name="twitter:title" content="${PLAYGROUND.name}">`, `<meta name="twitter:title" content="${attr(name)} · abap2UI5">`, 1],
+    [`<meta property="og:url" content="${PLAYGROUND.url}">`, `<meta property="og:url" content="${url}">`, 1],
+    [`"name": ${JSON.stringify(PLAYGROUND.name)},\n  "url": ${JSON.stringify(PLAYGROUND.url)}`, `"name": ${JSON.stringify(`abap2UI5 ${name}`)},\n  "url": ${JSON.stringify(url)}`, 1],
+    [`<link rel="canonical" href="${PLAYGROUND.url}">`, `<link rel="canonical" href="${url}">`, 1],
+  ];
+  let page = html;
+  for (const [from, to, times] of swaps) {
+    const found = page.split(from).length - 1;
+    if (found !== times) {
+      console.error(`build-site: ERROR ${dir}/index.html could not be written - ${from} stands ${found} time(s) in src/shell/index.html's copy, ${times} expected`);
+      process.exit(1);
+    }
+    page = page.replaceAll(from, to);
+  }
+  const list = /"featureList": \[[^\]]*\]/;
+  if (!list.test(page)) {
+    console.error(`build-site: ERROR ${dir}/index.html could not be written - no featureList in src/shell/index.html's copy`);
+    process.exit(1);
+  }
+  return page
+    .replace(list, `"featureList": [\n${features.map((f) => `    ${JSON.stringify(f)}`).join(",\n")}\n  ]`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${attr(name)} · abap2UI5</title>`);
+}
+
 // The AI Studio's page, ai/index.html: the playground's own document, one
 // directory down, marked as the studio - linked from the toolbar and the
 // menu, in the sitemap, with a canonical of its own - as the Agent's below.
@@ -102,11 +148,19 @@ export function writeIndex({ metafile, monacoCss }) {
 // there is one build of everything and two doors into it. main.mjs reads
 // `data-page="ai"` and opens the studio on an empty class.
 function writeAiPage(html, metafile) {
-  const page = html
+  const page = asDoor(html, {
+    name: "AI App Builder",
+    dir: "ai",
+    description: "Describe the abap2UI5 app you need: the AI writes it as an ABAP class, runs it in the browser and fixes what the checks find. Download it for abapGit.",
+    features: [
+      "Writes an abap2UI5 app as an ABAP class from a description",
+      "Checks and runs what was written in the browser, and fixes what the checks report",
+      "Hands the app over as a repository for abapGit",
+      "Works with the reader's own API key, or with a model on their own machine",
+    ],
+  })
     .replace(/<html([^>]*)>/, '<html$1 data-page="ai">')
-    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/ai/chat.mjs")}`)
-    .replace(/<title>[^<]*<\/title>/, "<title>AI App Builder · abap2UI5</title>")
-    .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/ai/">')
+    .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/ai/chat.mjs")}`);
   for (const mark of ['data-page="ai"', '<base href="../">', "<title>AI App Builder", 'canonical" href="https://abap2ui5.github.io/browser-playground/ai/"']) {
     if (!page.includes(mark)) {
       console.error(`build-site: ERROR the AI page could not be written - ${mark} did not land in src/shell/index.html's copy`);
@@ -125,12 +179,20 @@ function writeAiPage(html, metafile) {
 // Published like the studio since it went into the tool menu of every bar:
 // indexed, in the sitemap, with a canonical of its own.
 function writePilotPage(html, metafile) {
-  const page = html
+  const page = asDoor(html, {
+    name: "AI Agent",
+    dir: "pilot",
+    description: "Let the AI operate a running abap2UI5 app in the browser: say what you want done and watch it fill the fields and press the buttons.",
+    features: [
+      "Runs an abap2UI5 app in the browser and lets an AI model operate it",
+      "Shows the screen the way the model reads it",
+      "Hands the controls back to the reader at any time",
+      "Works with the reader's own API key, or with a model on their own machine",
+    ],
+  })
     .replace(/<html([^>]*)>/, '<html$1 data-page="pilot">')
     .replace("<head>", `<head>\n<base href="../">${preloadsFor(metafile, "src/pilot/pilot.mjs")}`)
-    .replace("</head>", '<link rel="stylesheet" href="assets/pilot.css">\n</head>')
-    .replace(/<title>[^<]*<\/title>/, "<title>AI Agent · abap2UI5</title>")
-    .replace(/<link rel="canonical"[^>]*>/, '<link rel="canonical" href="https://abap2ui5.github.io/browser-playground/pilot/">');
+    .replace("</head>", '<link rel="stylesheet" href="assets/pilot.css">\n</head>');
   for (const mark of ['data-page="pilot"', '<base href="../">', "<title>AI Agent", 'canonical" href="https://abap2ui5.github.io/browser-playground/pilot/"']) {
     if (!page.includes(mark)) {
       console.error(`build-site: ERROR the Pilot page could not be written - ${mark} did not land in src/shell/index.html's copy`);

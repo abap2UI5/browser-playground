@@ -59,7 +59,7 @@ import { describeError, setStatus, showOutput } from "./ui.mjs";
 import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
 import { holdLinkedCode } from "../workbench/linked-code.mjs";
-import { FROM_LAST_SESSION, fromALink, startingFiles } from "../workbench/starting-files.mjs";
+import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
 import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runAsked, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
@@ -225,11 +225,17 @@ async function boot() {
   // corpus parses - see src/workbench/warm-up.mjs. After the corpus has landed,
   // not before: until then the network is busy with what the page cannot
   // start without, and these can wait for the stretch where it is not.
-  // Not where the frame is isolated (page.mjs): a frame on an opaque origin
-  // reads nothing from the HTTP cache these fetches fill.
+  // Not where the frame is isolated - on the AI pages (page.mjs), and for code
+  // a link brought (run.mjs): a frame on an opaque origin reads nothing from
+  // the HTTP cache these fetches fill.
   // Nor once the first app has been started ahead of the registry
   // (headStart( ) in run.mjs): its frame is fetching these itself by then.
-  if (!frameIsolated) corpusLanded.then(() => headStartBegun() || warmUpAppFrame(uiTheme())).catch(() => {});
+  if (!frameIsolated) {
+    corpusLanded
+      .then(() => startingReady)
+      .then(({ linked }) => linked || headStartBegun() || warmUpAppFrame(uiTheme()))
+      .catch(() => {});
+  }
 
   // The piece of the page bundle that rides in the same stretch: the abap2UI5
   // linter, which the first analysis needs - split off assets/shell.mjs so
@@ -309,7 +315,7 @@ async function boot() {
 
   const starting = await startingReady;
   const { files, from, openFile: shownBefore } = starting;
-  holdLinkedCode(starting.linked || fromALink(from));
+  holdLinkedCode(Boolean(starting.linked));
   await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly && !pilotPage, glyphMargin: offersDebugger });
   // A restored draft opens on the file that was on screen (persistence.mjs).
   if (shownBefore) openFile(shownBefore);
@@ -354,7 +360,7 @@ async function boot() {
     currentFiles: () => getFiles(),
     // On the Pilot's page a draft is an app like any other pick, in place
     // or beside: run as the playground runs it, it restarted every tab.
-    openDraft: (files) => (pilotPage ? pilot?.pilotPicked(files) : loadDraft(files, tabs)),
+    openDraft: (draft) => (pilotPage ? pilot?.pilotPicked(draft.files) : loadDraft(draft, tabs)),
   };
   const examplesReady = () =>
     (examplesChunk ??= import("../workbench/examples.mjs").then((m) => {

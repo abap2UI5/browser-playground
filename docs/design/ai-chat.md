@@ -122,10 +122,11 @@ talks to a model or needs a key.
   whole by `fitSnapshot( )` on purpose - was what went when several views,
   the log and sixty problems came first.
 - **The key is the reader's, the request is the browser's.** Held in the
-  page's memory for the visit and **never stored**: the playground runs ABAP
-  from any link in this same origin, and on the playground a view's
-  `core:HTML` in the app frame can read this origin's `localStorage` - a
-  stored key was one shared link away from somebody else's account. A key an
+  page's memory for the visit and **never stored**: when it was, the playground
+  ran any link's app on this same origin, where a view's `core:HTML` could
+  read `localStorage` - a stored key was one shared link away from somebody
+  else's account. A link's app has no such reach any more (below), and a key
+  that is not stored needs no wall. A key an
   earlier version stored under `abap2ui5-playground:anthropic-key` is removed
   on load - by every page (`boot( )` in `main.mjs`), since the playground,
   embedded or not, is where a link's ABAP runs. Sent by the
@@ -155,18 +156,22 @@ talks to a model or needs a key.
   `starting-files.mjs`) and takes no gist (`REPOSITORY_HOSTS` in
   `deep-link.mjs`): not for the key any more, but because the app is what
   Claude reads and acts on, and an app written to mislead can steer the
-  chat. The studio opens no links. On the playground the frame stays
-  same-origin - the HTTP cache, the service worker and offline need it
-  ([load-time.md](load-time.md)) - and a link's code (a fragment, `?src=`,
-  `?gist=`) still opens and runs without asking, which is what nine links
-  in ten are for. But the Share dialog's Gist section takes the reader's
-  GitHub token there, so once a link's code has run (`markLinkedCodeRan( )`,
-  called by `run( )` in `run.mjs`, for the rest of the visit), that section
-  asks for a tick first (`#share-gist-caution`, `#share-gist-trust`, once
-  per visit) before it takes a token. `tests/isolation.spec.js` holds the
+  chat. The studio opens no links. **Nor can it from the
+  playground**, which is the same origin: a script there reads any window of
+  an AI page it holds - one it opened itself, or the tab "Open in" opened -
+  the key field included, and GitHub Pages sends no
+  `Cross-Origin-Opener-Policy` that would cut it. So a stranger's link gets no
+  script on the origin at all: on the playground, the embeds and `?view=app`
+  each Run puts the frame on an opaque origin for such code (`loadFrame( )` in
+  `run.mjs`, [runtime.md](runtime.md) says whose code is whose). It still opens
+  and runs there without asking, which is what links are for, and the Share
+  dialog's Gist section takes the reader's GitHub token without a warning,
+  which it needed while that code could read the field. `tests/isolation.spec.js` holds the
   wall: code in the Pilot's app frame finds an opaque origin, no parent
   document, location or global, a storage of its own and no `caches`; the
-  studio's frame carries the same sandbox.
+  studio's frame carries the same sandbox; and a link's code on the
+  playground reads neither AI page's key field through a window it opened or
+  the page did.
 - **The studio keeps its build, and its chat for the tab.** `AI_STORAGE_KEY`
   (`abap2ui5-playground:ai-files`, `agent-hooks.mjs`; written by
   `remember( )` in `main.mjs`) holds the files whenever they
@@ -404,8 +409,8 @@ talks to a model or needs a key.
   server - an Anthropic key sent as some server's bearer is a key given away.
   The stored settings are read back by `readProviderSettings( )`, which
   takes a base URL only when it is `http(s)` (`httpUrl( )`) and otherwise
-  falls back to the default - a link's ABAP runs in this origin and can
-  write `abap2ui5-playground:llm`. And both key forms say where the key is
+  falls back to the default - any script of this origin can write
+  `abap2ui5-playground:llm`, and until 2027-01 a link's app was one. And both key forms say where the key is
   going (`#<room>-key-target`, "Your key will be sent to <host>", from
   `keyHost( )`) whenever the base URL is not `https://api.openai.com/v1`,
   flagging plain `http` to a host that is not local.

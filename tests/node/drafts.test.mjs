@@ -3,6 +3,7 @@ import { expect } from "./expect.mjs";
 import {
   deleteDraft,
   draftNameProblem,
+  isLinkedDraft,
   keepOtherTabs,
   keepReplaced,
   listDrafts,
@@ -11,6 +12,7 @@ import {
   restoreDraft,
   saveDraft,
 } from "../../src/workbench/drafts.mjs";
+import { holdLinkedCode } from "../../src/workbench/linked-code.mjs";
 
 // The Drafts list (src/workbench/drafts.mjs): what it keeps when something is
 // opened over the reader's work, and that it never drops a draft by itself.
@@ -79,4 +81,29 @@ test("a deleted draft goes back to where it was", () => {
   deleteDraft("b");
   restoreDraft(b);
   expect(listDrafts().map((d) => d.name)).toEqual(["c", "b", "a"]);
+});
+
+test("a draft says whether its code came by a link, also once it moved on, and one that does not say counts as one", () => {
+  const linked = () => Object.fromEntries(listDrafts().map((d) => [d.name, isLinkedDraft(d)]));
+  try {
+    holdLinkedCode(true);
+    saveDraft("theirs", files("a link's"));
+    keepReplaced(files("a link's, edited"));
+    holdLinkedCode(false);
+    saveDraft("mine", files("my own"));
+    keepReplaced(files("mine, replaced"));
+    // What another tab stored says for itself, whatever is open here.
+    keepOtherTabs(files("another tab's"), true);
+    expect(linked()).toEqual({
+      theirs: true,
+      mine: false,
+      [REPLACED_DRAFT]: false,
+      [`${REPLACED_DRAFT} (2)`]: true,
+      [OTHER_TAB_DRAFT]: true,
+    });
+  } finally {
+    holdLinkedCode(false);
+  }
+  localStorage.setItem("abap2ui5-playground:drafts", JSON.stringify([{ name: "old", at: 1, files: files("before") }]));
+  expect(linked()).toEqual({ old: true });
 });

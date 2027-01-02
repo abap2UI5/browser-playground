@@ -35,6 +35,24 @@ function checkAllowed(url, hosts) {
   );
 }
 
+// Whether a linked file is this project's own: on this site, or on the `main`
+// branch of a repository of abap2UI5's. What a link may open is wider; this
+// says whose code it is (src/workbench/linked-code.mjs) - so only `main`,
+// which takes a merge to change. GitHub serves a fork's commit under the
+// parent's name by its SHA, and a pull request's under refs/pull/, so the
+// owner in the address alone says nothing.
+export function isOwnSource(raw) {
+  let url;
+  try {
+    url = rawFor(new URL(raw, window.location.href));
+  } catch {
+    return false;
+  }
+  if (!/^https?:$/.test(url.protocol)) return false;
+  if (url.origin === window.location.origin) return true;
+  return url.origin === "https://raw.githubusercontent.com" && /^\/abap2UI5\/[\w.-]+\/(?:refs\/heads\/)?main\/[\w./-]+$/i.test(url.pathname);
+}
+
 // The URL somebody pastes is the one in their address bar, and on GitHub that
 // is the page around the file, not the file: github.com/o/r/blob/ref/path.
 // Translated to the raw host before the allow list looks at it, so the link a

@@ -22,15 +22,15 @@ import { renameInPlace } from "./file-sets.mjs";
 import { setTestResults, showInsight, updateInsight } from "./insight.mjs";
 import { announceAppHeight, announceProblems } from "../share/embed.mjs";
 import { clearRoundtrips, roundtripList } from "./roundtrips.mjs";
-import { holdsLinkedCode, markLinkedCodeRan } from "./linked-code.mjs";
+import { holdsLinkedCode, linkedCodeRan, markLinkedCodeRan } from "./linked-code.mjs";
 import { state } from "../shell/state.mjs";
 import { DEBUG_STOPPED, RUNAWAY } from "./runtime-client.mjs";
 import { compileOptions, debugCompiled, debuggerReady, debugPaused, stopDebugging } from "./debug.mjs";
 import { isDark } from "../shell/theme.mjs";
 import { hideOutput, setStatus, showOutput } from "../shell/ui.mjs";
-import { appOnly, frame, keepsDrafts, pilotPage } from "../shell/page.mjs";
+import { appOnly, frame, frameIsolated, keepsDrafts, pilotPage } from "../shell/page.mjs";
 import { cancelAutorun, reflectRunButton } from "./autorun.mjs";
-import { linkOf, navigate, tellFrames } from "./frame-link.mjs";
+import { isIsolated, isolate, linkOf, navigate, tellFrames, unisolate } from "./frame-link.mjs";
 import { clearAppStale, markAppStale, runStarting, sayRunning } from "./run-status.mjs";
 
 // What run( ) needs of the page that boot( ) only knows later: the AI Pilot's
@@ -214,7 +214,12 @@ function renameOffer(files) {
 // again when the frame refused or took too long, after which the caller
 // reloads it as before. Thirty seconds, like the load it stands in for. What
 // the frame reports when asked is what decides (frame-link.mjs).
-async function restartInPlace(frame, src) {
+//
+// Nor one whose origin is not the new code's: a link's code never starts in
+// a document on this page's origin, and the reader's own starts in none a
+// link's script has been at (isolatedFor( ) below).
+async function restartInPlace(frame, src, linked) {
+  if (isIsolated(frame) !== isolatedFor(linked)) return false;
   const link = linkOf(frame);
   // Asked, not taken from the last report: the frame reports on a 100ms
   // tick, and right after a document load the last one can be from before
@@ -240,6 +245,12 @@ async function restartInPlace(frame, src) {
   }
 }
 
+// Whether a Run's frame goes on an opaque origin: always on the AI pages, and
+// everywhere else for code a link brought and for what runs after it in the
+// same worker (linked-code.mjs) - so no script of a stranger's ever runs on the
+// origin the reader's API key is typed on.
+const isolatedFor = (linked) => frameIsolated || linked || linkedCodeRan();
+
 // Loads the Run's address into the frame and waits for it - the path for the
 // first Run and for any frame restartInPlace( ) could not ask.
 //
@@ -248,7 +259,10 @@ async function restartInPlace(frame, src) {
 // until a full reload. Thirty seconds is an eternity for a same-origin
 // document - reaching it means the load is not coming.
 /** @returns {Promise<void>} */
-function loadFrame(src) {
+function loadFrame(src, linked) {
+  // Before the navigation, which is what the sandbox takes effect with.
+  if (isolatedFor(linked)) isolate(frame);
+  else unisolate(frame);
   return new Promise((resolve, reject) => {
     const loaded = () => {
       clearTimeout(gaveUp);
@@ -372,7 +386,8 @@ export async function headStart(files, settings) {
     await state.runtime.resetDatabase();
     clearRoundtrips();
     const src = frameAddress(files);
-    const loaded = loadFrame(src);
+    // The page's own sample, whatever way it came: never a link's code.
+    const loaded = loadFrame(src, false);
     // Heard: the run that follows awaits it and reports it.
     loaded.catch(() => {});
     head = { text: JSON.stringify(files), compiled, loaded };
@@ -433,6 +448,9 @@ export async function run({ quiet = false } = {}) {
   hideOutput();
   try {
     const files = getFiles();
+    // Read with the files, not when the frame is loaded: a sample picked while
+    // a link's code compiles would otherwise answer for that code.
+    const linked = holdsLinkedCode();
     lastRunText = JSON.stringify(files);
     // What boot( ) started ahead of the registry, when this is that text.
     const ahead = takeHeadStart(lastRunText);
@@ -491,11 +509,8 @@ export async function run({ quiet = false } = {}) {
     // after compile, so code that does not compile leaves the old app working.
     if (!ahead) state.runCounter += 1;
     quietRun = quiet ? state.runCounter : undefined;
-    // The editor holds code a link brought, and this is where it starts
-    // to run: from here on the page is not a safe place for a secret
-    // (src/workbench/linked-code.mjs). For the visit - a script it started
-    // outlives the files being replaced.
-    if (holdsLinkedCode()) markLinkedCodeRan();
+    // From here on the worker is one a stranger's code has run in.
+    if (linked) markLinkedCodeRan();
     if (!ahead) await state.runtime.defineClasses(chunks.map(({ name, js, lines }) => ({ name, js, lines })));
 
     // The unit tests in the test includes, before the app: a run is compile,
@@ -557,7 +572,7 @@ export async function run({ quiet = false } = {}) {
       // In place where the frame can: same document, same origin, UI5 up, the
       // bridge offering it. The address of the Run is recorded the same way,
       // and `src` is the reload's fallback when the restart is refused.
-      if (!(await restartInPlace(frame, src))) await loadFrame(src);
+      if (!(await restartInPlace(frame, src, linked))) await loadFrame(src, linked);
     }
     // A load is not an app. Offline on a first visit (no worker yet) the
     // frame's document arrived from the HTTP cache but sap-ui-core.js did
@@ -566,7 +581,14 @@ export async function run({ quiet = false } = {}) {
     // The frame's bridge says so once UI5 is up; an error page says nothing,
     // and is given five seconds to.
     const booted = await linkOf(frame).up(5000);
-    if (!booted) throw new Error("The app frame loaded without UI5 - is the network down? Run again once it is back.");
+    if (!booted) {
+      throw new Error(
+        "The app frame loaded without UI5 - is the network down? Run again once it is back." +
+          (isIsolated(frame) && !frameIsolated
+            ? " Code from a link, and what runs after it in this page, has a frame kept apart from the page, which reads nothing the browser stored for offline use."
+            : ""),
+      );
+    }
     // An app is on screen: whatever placeholder stood over the frame goes -
     // after boot's first run, or in the AI Studio, after the first app the
     // model built - and so does the word that it was the last one.

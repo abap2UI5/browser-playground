@@ -91,8 +91,30 @@ app's script reaches neither the key form nor the page's memory, storage or
 `fetch` ([ai-chat.md](ai-chat.md)). There the bridge shims `localStorage`,
 `sessionStorage` and `document.cookie` in memory, which throw on an opaque
 origin and UI5 touches ([build-traps.md](build-traps.md)). Everywhere else
-the frame stays same-origin, for the HTTP cache, the service worker and
-offline ([load-time.md](load-time.md)), and speaks the same messages.
+each Run decides it by whose code it starts (`loadFrame( )` in `run.mjs`), and
+the messages are the same either way.
+
+**A stranger's code is isolated on every page.** The playground shares its
+origin with the AI pages, so a script on it reads any window of theirs it
+holds, the key field included ([ai-chat.md](ai-chat.md)). `linked-code.mjs`
+is the full account; in short:
+
+| Code | Frame |
+| --- | --- |
+| a share link, a gist, `?src=` to anybody's repository - and the same edited, restored, or kept as a named draft | opaque origin |
+| `?src=` to this site or to `main` of a repository of abap2UI5's (`isOwnSource( )`; a SHA or `refs/pull/` under that owner can be anybody's) | this origin |
+| an embed in a page under `/docs/`, with no other origin above it (`framedByTheDocs( )`) | this origin |
+| the reader's own code, the samples, the catalogue | this origin |
+
+The second half of the table is for the cache: an isolated frame downloads
+UI5 (2.2 MB compressed) on every visit and cannot start offline
+([load-time.md](load-time.md)). The sandbox takes effect with a navigation, so
+a Run that changes sides loads the frame again rather than restarting in place
+(`restartInPlace( )`), and whose code it is is read together with the files,
+before the compile. **There is no way back within a visit**: the runtime worker
+lives from Run to Run, and a stranger's `WRITE '@KERNEL …'` can rewrite how it
+answers, so every app started after such code is isolated as well
+(`linkedCodeRan( )`) until the page is loaded again.
 
 Every message is `{ z2ui5Frame: 1, type, … }`; the frame's carry `doc`, the
 id of the document that sent it, so a late message of a replaced document is

@@ -14,6 +14,7 @@
 // Kept in localStorage through storage.mjs, like everything else that is.
 // Never in an embedded playground, which has no samples button either.
 import { readStoredJson, writeStoredJson } from "../shell/storage.mjs";
+import { holdsLinkedCode } from "./linked-code.mjs";
 
 const KEY = "abap2ui5-playground:drafts";
 const LIMIT = 50;
@@ -61,10 +62,13 @@ export function draftNameProblem(name) {
 // first. The list is bounded - fifty drafts is a folder, not a list - by
 // draftNameProblem( ) refusing the name: it used to be cut here, and the
 // fifty-first draft silently deleted the oldest.
-export function saveDraft(name, files) {
+//
+// With them, whether their code came by a link (linked-code.mjs): opened
+// again it is still somebody else's, and runs as that.
+export function saveDraft(name, files, linked = holdsLinkedCode()) {
   const trimmed = name.trim();
   const rest = listDrafts().filter((d) => d.name !== trimmed);
-  const draft = { name: trimmed, at: Date.now(), files: files.map(({ name, source }) => ({ name, source })) };
+  const draft = { name: trimmed, at: Date.now(), linked, files: files.map(({ name, source }) => ({ name, source })) };
   return writeStoredJson(KEY, [draft, ...rest]);
 }
 
@@ -81,6 +85,11 @@ export function restoreDraft(draft) {
   return writeStoredJson(KEY, [...rest, draft].sort((a, b) => b.at - a.at));
 }
 
+// Whether a draft's code came by a link. One stored before drafts said so
+// counts as such: it is not known, and all it costs is an app frame without
+// the browser's cache, until the draft is saved again.
+export const isLinkedDraft = (draft) => draft.linked !== false;
+
 // The same files, name for name and character for character.
 export const sameFiles = (a, b) =>
   a.length === b.length && a.every((f, i) => f.name === b[i].name && f.source === b[i].source);
@@ -91,7 +100,7 @@ export const sameFiles = (a, b) =>
 // of the slots above otherwise, each of the others moving on by one. Answers the name, or undefined when storage refused
 // - the stored draft of persistence.mjs is then the only copy, and the
 // caller says so.
-export function keepReplaced(files) {
+export function keepReplaced(files, linked = holdsLinkedCode()) {
   const own = files.map(({ name, source }) => ({ name, source }));
   const same = listDrafts().find((d) => sameFiles(d.files, own));
   if (same) return same.name;
@@ -102,12 +111,12 @@ export function keepReplaced(files) {
   const moved = list
     .filter((d) => taken >= 0 || d.name !== REPLACED[REPLACED.length - 1])
     .map((d) => (moving.includes(d.name) ? { ...d, name: REPLACED[REPLACED.indexOf(d.name) + 1] } : d));
-  return writeStoredJson(KEY, [{ name: REPLACED_DRAFT, at: Date.now(), files: own }, ...moved]) ? REPLACED_DRAFT : undefined;
+  return writeStoredJson(KEY, [{ name: REPLACED_DRAFT, at: Date.now(), linked, files: own }, ...moved]) ? REPLACED_DRAFT : undefined;
 }
 
 // The same for a draft another tab stored, in the slot of its own.
-export function keepOtherTabs(files) {
+export function keepOtherTabs(files, linked) {
   const same = listDrafts().find((d) => sameFiles(d.files, files));
   if (same) return same.name;
-  return saveDraft(OTHER_TAB_DRAFT, files) ? OTHER_TAB_DRAFT : undefined;
+  return saveDraft(OTHER_TAB_DRAFT, files, linked) ? OTHER_TAB_DRAFT : undefined;
 }

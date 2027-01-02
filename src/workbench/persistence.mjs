@@ -51,13 +51,13 @@ export function readDraft() {
 }
 
 /** The stored draft when the next writeDraft( ) would be the end of it: one
- *  this page neither restored nor wrote. `otherTab` when this page had a draft
+ *  this page neither restored nor wrote, and `linked` as readSession( ) has it. `otherTab` when this page had a draft
  *  of its own there before, so that another tab wrote over it. */
 export function unseenDraft() {
   const raw = readStored(DRAFT_KEY);
   if (raw === null || raw === known) return undefined;
   const files = asFiles(readStoredJson(DRAFT_KEY));
-  return files && { files, otherTab: known !== undefined };
+  return files && { files, otherTab: known !== undefined, linked: readStored(LINKED_KEY) !== null };
 }
 
 /** Keeps the files, and whether they came by a link; answers whether they

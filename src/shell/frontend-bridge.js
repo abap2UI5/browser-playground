@@ -16,9 +16,9 @@
  * without allow-same-origin): an app's own script - a view's core:HTML, a
  * script the app loads - then has no way into the page that holds the
  * reader's API key, their GitHub token and the playground's storage. The
- * same script runs in a frame that is NOT sandboxed (the playground proper,
- * see frameIsolated in src/shell/page.mjs), and speaks the same messages
- * there.
+ * same script runs in a frame that is NOT sandboxed (the playground with the
+ * reader's own code or a sample in it, see frameIsolated in
+ * src/shell/page.mjs), and speaks the same messages there.
  *
  * Loaded as a plain script before the UI5 bootstrap, so the redirect is in place
  * before the component can send anything.

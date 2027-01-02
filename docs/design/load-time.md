@@ -140,10 +140,14 @@ code:
   one-off network isolation key: nothing it fetches comes out of, or stays
   in, the HTTP cache the page primed (measured - see
   [build-traps.md](build-traps.md)), and no service worker serves it. So
-  `boot()` skips the warm-up where `frameIsolated` (`page.mjs`), those pages'
-  frame loads UI5 from the network every time and is online-only, and the
-  isolation stays on the two pages where a key is typed - the playground's
-  frame stays same-origin for exactly this cache.
+  `boot()` skips the warm-up where `frameIsolated` (`page.mjs`), and those
+  pages' frame loads UI5 from the network every time and is online-only.
+  **Nor for a stranger's link on the playground**, whose frame is isolated for
+  the same key ([runtime.md](runtime.md)). Measured 2027-01-02, compressed: 22
+  requests and 2.17 MB for an isolated frame on a repeat visit, one request
+  and next to nothing otherwise - which is why the reader's own code, the
+  samples, abap2UI5's own `?src=` and the documentation's demos keep a
+  same-origin frame.
 - **The frame names its own first load** (`withFirstLoadPreloads( )` in
   `tools/build-ui5.mjs`). UI5 finds its files one at a time - the core, its
   preload, the component's, `sap.m`'s, the stylesheets, the texts, the
@@ -221,7 +225,7 @@ code:
   beside `CORE_HASHES` and `DOC_HASHES`, and a cached document, core asset or
   `assets/*` file whose bytes do not match is deleted and fetched again. The
   cache is not the worker's alone - any script of this origin can open it,
-  and the playground's frame is this origin - so a share link's app could
+  and until 2027-01 a share link's app was one, which could
   otherwise plant a script under the bundle's name for the next visit, the AI
   pages' included. Cost measured 2026-10-17: 70-210 ms of WebCrypto for the
   ~20 MB, off the page's thread. An unguessable cache name was refused
@@ -235,9 +239,9 @@ code:
   per run of the worker (`appHashes()`), and precaches it so the check holds
   offline. A cached copy under `app/` the file does not name, or any while
   no good copy of the file can be had, is not served - the network answers.
-  Without it a link's view on the playground (same-origin frame) could
-  plant its own `sap-ui-core.js` to run on every later visit, past the Gist
-  caution, which only knows about the code of the current visit. Building
+  Without it a script on this origin could plant its own
+  `sap-ui-core.js` to run on every later visit. A link's view was one until
+  its frame was isolated; the check stays as the second lock. Building
   the file reads the whole UI5 tree: under a second (2026-10-18). The runtime
   worker cannot open the cache at all (`src/runtime/lockdown.mjs`). **A core asset goes into the cache only if
   it hashes to the build** — `build-site.mjs` writes the SHA-256 of each

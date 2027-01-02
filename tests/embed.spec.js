@@ -179,6 +179,29 @@ test("a demo that cannot be started says so under its button", async ({ page }) 
   expect(errors, "nothing was thrown past the loader").toEqual([]);
 });
 
+// The frame is a stub that says a height: what is held here is the loader.
+test("an app-only demo grows with its app, and never below the data-height its page chose", async ({ page }) => {
+  await page.route("**/stub/**", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<script>parent.postMessage({ source: "${SOURCE}", type: "height", height: 1600 }, "*")</script>`,
+  }));
+  await page.goto("/embed/");
+  const grown = (height) => page.evaluate(async (data) => {
+    const el = document.createElement("div");
+    el.className = "abap2ui5-demo";
+    Object.assign(el.dataset, { view: "app", auto: "1", code: "CLASS zcl_x DEFINITION.", origin: "/stub/", ...data });
+    const root = document.createElement("div");
+    root.append(el);
+    document.body.append(root);
+    const said = new Promise((resolve) => window.addEventListener("message", () => setTimeout(resolve), { once: true }));
+    window.abap2ui5Embed.setUp(root);
+    await said;
+    return el.querySelector("iframe").style.height;
+  }, height ? { height } : {});
+  expect(await grown()).toBe("1200px");
+  expect(await grown("1500")).toBe("1500px");
+});
+
 test("inline data-code reaches the playground through the fragment", async ({ page }) => {
   await page.goto("/embed/");
 

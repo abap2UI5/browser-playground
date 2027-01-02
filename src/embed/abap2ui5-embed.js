@@ -235,7 +235,10 @@
       // is whatever the page decided the editor deserves, and no message from
       // inside improves on that.
       if (appOnly && data.type === "height" && Number.isFinite(data.height)) {
-        frame.style.height = `${Math.max(120, Math.min(1200, data.height))}px`;
+        // 1200 at most, so an app cannot run away with the page - unless the
+        // page itself gave it more: a data-height of 1500 was cut to 1200 by
+        // the first app taller than that.
+        frame.style.height = `${Math.max(120, Math.min(Math.max(1200, height), data.height))}px`;
       }
       if (data.type === "edited" && typeof data.edited === "boolean") {
         if (reset) reset.hidden = !data.edited;

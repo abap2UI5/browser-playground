@@ -1427,6 +1427,13 @@ test("an OpenAI-compatible server answers the studio: tools as function calls, r
   const stored = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.parse(stored["abap2ui5-playground:llm"])).toEqual({ provider: "openai", baseUrl: "http://localhost:11434/v1", model: "local-test" });
   expect(JSON.stringify(stored)).not.toContain(KEY);
+
+  // Taken up after a reload, the conversation asks for no key either: this
+  // server takes none, and the caret is in the message.
+  await page.reload();
+  await expect(page.locator(".chat-notice").last()).toContainText("back from before the reload");
+  await expect(page.locator("#chat-input")).toBeFocused();
+  await expect(page.locator("#chat-key")).toBeHidden();
 });
 
 test("a base URL somebody else stored is said on the key form, and one that is not http(s) is not followed", async ({ page }) => {

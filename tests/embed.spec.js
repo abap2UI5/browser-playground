@@ -70,6 +70,26 @@ test("the embed page keeps the demo buttons' room until the loader has run", asy
   }
 });
 
+// A demo on a documentation page has no Samples button and no palette button,
+// so it does not fetch what stands behind them; the key still opens the palette.
+test("an embed fetches the samples browser and the palette only when asked for", async ({ page }) => {
+  const asked = [];
+  page.on("request", (r) => {
+    const chunk = /\/assets\/(examples|palette)-[\w-]+\.mjs$/.exec(r.url());
+    if (chunk) asked.push(chunk[1]);
+  });
+  await page.goto("/?embed=1");
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 90000 });
+  // Two idle periods: where they were fetched, it was in the first.
+  await page.evaluate(() => new Promise((done) => requestIdleCallback(() => requestIdleCallback(done))));
+  expect(asked).toEqual([]);
+
+  await page.locator(".tab.is-active, #status").first().click();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.locator("#cmdk")).toBeVisible();
+  expect(asked).toEqual(["palette"]);
+});
+
 test("?view=app shows the app and nothing else - no editor and no bar", async ({ page }) => {
   await page.goto("/?embed=1&view=app");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });

@@ -441,6 +441,7 @@ async function boot() {
   if (!pilot) setUpBarEnd();
   // Ctrl+K and the bar's ⌕ (palette-commands.mjs): every action of the page by name.
   setUpPalette({
+    ahead: !embedded && !appOnly,
     tool: aiPage ? "ai" : pilotPage ? "pilot" : "playground",
     openSamples: aiPage || pilotPage ? undefined : openExamples,
     showPanel: (which) => showInsight(which),
@@ -495,8 +496,10 @@ async function boot() {
   fullscreenButton.addEventListener("click", () => openFullScreen());
   examplesButton.addEventListener("click", () => openExamples());
   // The samples browser's chunk, fetched once the page is idle - so the first
-  // click opens the dialog rather than waiting on a download.
-  (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000)))(() => heard(examplesReady()));
+  // click opens the dialog rather than waiting on a download. Not where the
+  // bar has no such button (an embed, the app alone): every demo on a
+  // documentation page would fetch and set up a browser nobody can open.
+  if (!embedded && !appOnly) (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000)))(() => heard(examplesReady()));
 
   // The keys every abap2UI5 tool answers the same way (family.mjs KEYS):
   // Ctrl+Enter runs, Ctrl+S keeps a copy in this browser - a draft - and is

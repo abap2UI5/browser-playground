@@ -97,6 +97,29 @@ test("a definition abaplint would throw on is caught first, at its field", () =>
   assert.match(readTable("<abapGit/>").problems[0].message, /TABL XML/);
 });
 
+test("a definition that would end every check, or quietly make no table, says so", () => {
+  // The first threw inside abaplint's parse, and the analysis of every file
+  // with it; the others ran the app without the table.
+  const xml = tableXml("ztab");
+  const said = (source) => readTable(source).problems.map((p) => [source.split("\n")[p.line - 1].trim(), p.message]);
+  const block = / {4}<DD03P>\n {5}<FIELDNAME>TEXT[\s\S]*?<\/DD03P>\n/.exec(xml)[0];
+  assert.deepEqual(said(xml.replace(block, block + block)), [["<DD03P>", "The field TEXT is there twice."]]);
+  assert.match(said(xml.replaceAll("     <KEYFLAG>X</KEYFLAG>\n", ""))[0][1], /^The table has no key/);
+  assert.match(said(xml.replace("playground ztab", "bed & breakfast"))[0].join(), /bed & breakfast.*an & is written &amp;/);
+  assert.match(said(xml.replace("</DD02V>", ""))[0].join(), /^<\/asx:values>,.*closes a tag that is not open/);
+  assert.match(said(xml.slice(0, xml.indexOf("</abapGit>")))[0][1], /<abapGit> is never closed/);
+  assert.match(said(xml.replace("     <LENG>000040</LENG>\n", ""))[0][1], /^TEXT is a CHAR and needs its length/);
+  assert.match(said(xml.replace("<FIELDNAME>TEXT", "<FIELDNAME>THE TEXT"))[0][1], /^THE TEXT is not a field name/);
+  // An include names its structure in <PRECFIELD>, and has no <ROLLNAME>.
+  const include = (inside) => xml.replace(block, `    <DD03P>\n     <FIELDNAME>.INCLUDE</FIELDNAME>\n${inside}     <COMPTYPE>S</COMPTYPE>\n    </DD03P>\n`);
+  assert.deepEqual(said(include("     <PRECFIELD>ZADMIN</PRECFIELD>\n")), []);
+  assert.match(said(include(""))[0][1], /^\.INCLUDE says no structure to include/);
+  // What is fine stays fine: a structure has no key, text may carry entities.
+  assert.deepEqual(said(xml.replace("TRANSP", "INTTAB").replaceAll("     <KEYFLAG>X</KEYFLAG>\n", "")), []);
+  assert.deepEqual(said(xml.replace("playground ztab", "bed &amp; breakfast <!-- a < b & c -->")), []);
+  assert.deepEqual(said(`\uFEFF${xml.replace(/\n/g, "\r\n")}`), []);
+});
+
 test("a table's files are named as abapGit names them, the rows belonging to the table", () => {
   assert.deepEqual(parseName("ztab.tabl.xml"), { object: "ZTAB", kind: "tabl" });
   assert.deepEqual(parseName("ztab.tabu.json"), { object: "ZTAB", kind: "tabl", include: "tabu" });

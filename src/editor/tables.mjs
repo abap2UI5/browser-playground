@@ -206,6 +206,8 @@ export function readTable(text) {
     problems.push({ line: 1, column: 1, message: "A table definition is abapGit's TABL XML: <abapGit> with a <DD02V> header and the fields in <DD03P_TABLE>." });
     return { name, fields: [], problems };
   }
+  const broken = xmlBreaksAt(text);
+  if (broken) problems.push(broken);
   if (name === undefined) problems.push({ line: lineOf(text, text.indexOf("<DD02V>")), column: 1, message: "The table has no <TABNAME>." });
   const fields = [];
   const field = /<DD03P>([\s\S]*?)<\/DD03P>/g;
@@ -220,8 +222,14 @@ export function readTable(text) {
     }
     const comptype = tag("COMPTYPE") ?? "";
     const rollname = tag("ROLLNAME");
+    const precfield = tag("PRECFIELD");
     const datatype = tag("DATATYPE");
     const include = fieldName === ".INCLUDE" || fieldName.startsWith(".INCLU-");
+    const leng = tag("LENG");
+    // A block copied to add a field and not renamed yet: abaplint throws on
+    // the second one of a name, and every check of every file stopped with it.
+    if (!include && fields.some((f) => f.name === fieldName)) problems.push({ line, column: 1, message: `The field ${fieldName} is there twice.` });
+    if (!include && /[^A-Z0-9_/]/.test(fieldName)) problems.push({ line, column: 1, message: `${fieldName} is not a field name: letters, digits and _.` });
     if (!include && comptype === "" && !datatype) {
       problems.push({
         line,
@@ -230,15 +238,48 @@ export function readTable(text) {
           ? `${fieldName} names the data element ${rollname} - say so with <COMPTYPE>E</COMPTYPE>, as abapGit writes it.`
           : `${fieldName} has no type: a <DATATYPE> with its <LENG> (CHAR, NUMC, INT4, DEC, DATS, STRG, ...), or a <ROLLNAME> with <COMPTYPE>E</COMPTYPE>.`,
       });
+    } else if (include) {
+      // What is included is named in <PRECFIELD>, as abapGit writes it.
+      if (!precfield) problems.push({ line, column: 1, message: `${fieldName} says no structure to include: its name goes in <PRECFIELD>.` });
     } else if (comptype !== "" && !rollname) {
       problems.push({ line, column: 1, message: `${fieldName} has <COMPTYPE>${comptype}</COMPTYPE> and no <ROLLNAME> to say which type.` });
+    } else if (comptype === "" && !(NEEDS_LENGTH.has(datatype ?? "") ? /^\d+$/ : /^\d*$/).test(leng ?? "")) {
+      problems.push({ line, column: 1, message: `${fieldName} is a ${datatype} and needs its length: a <LENG> of digits, as in <LENG>000010</LENG>.` });
     }
     fields.push({ name: fieldName, key: tag("KEYFLAG") === "X", line });
   }
   if (fields.length === 0 && problems.length === 0) {
     problems.push({ line: 1, column: 1, message: "The table has no fields - they go in <DD03P_TABLE>, one <DD03P> each." });
   }
+  // No key, no table: the transpiler writes no CREATE TABLE for one, and the
+  // SELECT failed in the app. An include may bring the key along.
+  if (problems.length === 0 && /<TABCLASS>\s*TRANSP\s*</.test(text) && !fields.some((f) => f.key || f.name.startsWith(".INCLU"))) {
+    problems.push({ line: fields[0].line, column: 1, message: "The table has no key - a database table needs at least one field with <KEYFLAG>X</KEYFLAG>, the first ones." });
+  }
   return { name, fields, problems };
+}
+
+// The built-in types whose length is the definition's to say.
+const NEEDS_LENGTH = new Set(["CHAR", "NUMC", "DEC", "CURR", "QUAN", "RAW"]);
+
+// The first place the text is not XML: a tag left open or closed by another
+// name, a bare & or <. abaplint reads such a definition as no table at all
+// and says nothing, so the Run went ahead without the table.
+function xmlBreaksAt(text) {
+  const at = (index, message) => ({ line: lineOf(text, index), column: 1, message });
+  /** @type {{ tag: string, index: number }[]} */
+  const open = [];
+  const token = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w:.-]+)(?:\s[^<>]*?)?(\/?)>|<|&(?!#?\w+;)/g;
+  for (let m = token.exec(text); m; m = token.exec(text)) {
+    const [found, closes, tag, empty] = m;
+    if (found === "&") return at(m.index, "This is not XML: an & is written &amp;.");
+    if (found === "<") return at(m.index, "This is not XML: a < that opens no tag - as text it is written &lt;.");
+    if (tag === undefined || empty) continue;
+    if (!closes) open.push({ tag, index: m.index });
+    else if (open.pop()?.tag !== tag) return at(m.index, `This is not XML: </${tag}> closes a tag that is not open here.`);
+  }
+  const left = open.pop();
+  return left && at(left.index, `This is not XML: <${left.tag}> is never closed.`);
 }
 
 const lineOf = (text, index) => (index < 0 ? 1 : text.slice(0, index).split("\n").length);

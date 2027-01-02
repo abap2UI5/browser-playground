@@ -217,9 +217,10 @@ test("an example the documentation embeds keeps its frame on this origin; the sa
   await page.route("**/elsewhere/example.html", html(embed));
   // Somebody else's page with the documentation in a frame: it may navigate
   // the frames inside that one, the demo included.
-  await page.route("https://attacker.example/", html(`<iframe src="${baseURL}/docs/example.html" width="950" height="650"></iframe>`));
+  // (Not https: WebKit blocks this server's http in a page that is.)
+  await page.route("http://attacker.example/", html(`<iframe src="${baseURL}/docs/example.html" width="950" height="650"></iframe>`));
 
-  for (const [at, yes] of /** @type {[string, boolean][]} */ ([["/docs/example.html", false], ["/elsewhere/example.html", true], ["https://attacker.example/", true]])) {
+  for (const [at, yes] of /** @type {[string, boolean][]} */ ([["/docs/example.html", false], ["/elsewhere/example.html", true], ["http://attacker.example/", true]])) {
     await page.goto(at);
     await expect.poll(() => appFrame(page) !== undefined, { timeout: 60000 }).toBe(true);
     await expect(appFrame(page).getByText(MARK).first()).toBeVisible({ timeout: 120000 });
@@ -252,7 +253,10 @@ test("a stranger's draft never starts in the reader's own frame, and nothing aft
   const start = async (name) => {
     await page.locator("#examples").click();
     const row = page.locator(`.example-row[data-draft="${name}"]`);
-    if (!(await row.isVisible())) await page.locator(".examples-drafts > summary").click();
+    // Asked of the section: WebKit calls a row in a folded one visible.
+    const section = page.locator(".examples-drafts");
+    await expect(section).toBeVisible();
+    if ((await section.getAttribute("open")) === null) await section.locator("summary").click();
     await row.click();
     await shown(page, `${name} is running`);
   };

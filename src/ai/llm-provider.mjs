@@ -382,13 +382,15 @@ export function usageOf(usage) {
 /** A request the server refused, or one that never reached it. `status` is
  *  the HTTP status, or undefined for a connection that failed. */
 export class OpenAIError extends Error {
-  /** @param {string} message @param {{ status?: number, host?: string, code?: any }} [detail] */
-  constructor(message, { status, host, code } = {}) {
+  /** `broken` - the answer had begun and did not arrive whole.
+   *  @param {string} message @param {{ status?: number, host?: string, code?: any, broken?: boolean }} [detail] */
+  constructor(message, { status, host, code, broken = false } = {}) {
     super(message);
     this.name = "OpenAIError";
     this.status = status;
     this.host = host;
     this.code = code;
+    this.broken = broken;
   }
 }
 
@@ -412,6 +414,7 @@ const hostOf = (url) => {
  *  explainError( ) in ai-common.mjs answers with. */
 export function explainOpenAIError(err) {
   const host = err.host ?? "the server";
+  if (err.broken) return { text: `${host} broke off in the middle of its answer: ${err.message} Send again in a moment.` };
   if (err.status === undefined) {
     return {
       text:
@@ -428,7 +431,12 @@ export function explainOpenAIError(err) {
       key: true,
     };
   }
-  if (err.status === 429) return { text: "Rate limited - wait a moment and send again." };
+  // OpenAI answers an account without credit with a 429 as well, and there is
+  // nothing to wait for; the server's own words say which limit it was.
+  if (err.status === 429 && err.code === "insufficient_quota") {
+    return { text: `${host} says this key has no credit left: ${err.message}` };
+  }
+  if (err.status === 429) return { text: `Rate limited - wait a moment and send again. ${host} says: ${err.message}` };
   if (err.status === 413) {
     return { text: "The request is too large for the server - the files of this message, with the conversation, are more than one request carries. Send fewer or smaller files, or start a New chat." };
   }
@@ -444,13 +452,16 @@ export function explainOpenAIError(err) {
 // Told here as the Messages API's events - content_block_start, the deltas,
 // content_block_stop - so the chat's followStream( ) needs no second
 // implementation.
-async function* sseEvents(body, signal) {
+// `[DONE]` is handed on as it is: it is what says that the answer is whole.
+async function* sseEvents(body, signal, host) {
   const reader = body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   try {
     for (;;) {
-      const { done, value } = await reader.read();
+      const { done, value } = await reader.read().catch((e) => {
+        throw new OpenAIError(`the connection was lost (${String(e?.message ?? e)}).`, { host, broken: true });
+      });
       if (done) break;
       buffer += decoder.decode(value, { stream: true });
       let at;
@@ -459,13 +470,13 @@ async function* sseEvents(body, signal) {
         buffer = buffer.slice(at + 1);
         if (!line.startsWith("data:")) continue;
         const data = line.slice(5).trim();
-        if (data === "" || data === "[DONE]") continue;
+        if (data === "") continue;
         yield data;
       }
       if (signal?.aborted) break;
     }
     const rest = buffer.trim();
-    if (rest.startsWith("data:") && !/\[DONE\]$/.test(rest)) yield rest.slice(5).trim();
+    if (rest.startsWith("data:")) yield rest.slice(5).trim();
   } finally {
     reader.releaseLock();
   }
@@ -538,8 +549,11 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
     // tool calls; they are joined), and one tool_use per tool call index.
     let index = 0;
     let textBlock;
+    // `calls` is the call each index is at; `blocks` all of them.
     const calls = new Map();
+    const blocks = [];
     let finish;
+    let whole = false;
     const openText = () => {
       if (textBlock) return textBlock;
       textBlock = { type: "text", text: "", index: index++ };
@@ -555,14 +569,24 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
     // A server that sends a call without an index sends it whole, in one
     // chunk; each such chunk is a call of its own.
     let unindexed = 0;
-    for await (const data of sseEvents(response.body, controller.signal)) {
+    for await (const data of sseEvents(response.body, controller.signal, host)) {
+      if (data === "[DONE]") {
+        whole = true;
+        continue;
+      }
       let chunk;
       try {
         chunk = JSON.parse(data);
       } catch {
         continue;
       }
-      if (chunk.error) throw new OpenAIError(chunk.error.message ?? String(chunk.error), { status: response.status, host, code: chunk.error.code });
+      if (chunk.error) {
+        // An error inside a stream that began with a 200: its own status when
+        // it names one (a router's 429), never "answered 200".
+        const code = Number(chunk.error.code);
+        const message = String(chunk.error.message ?? (typeof chunk.error === "string" ? chunk.error : JSON.stringify(chunk.error)));
+        throw new OpenAIError(message, code >= 400 && code < 600 ? { status: code, host } : { host, code: chunk.error.code, broken: true });
+      }
       if (chunk.id && !current.id) current.id = chunk.id;
       if (chunk.model) current.model = chunk.model;
       if (chunk.usage) current.usage = usageOf(chunk.usage);
@@ -578,10 +602,15 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
       for (const call of delta.tool_calls ?? []) {
         const key = typeof call.index === "number" ? call.index : `u${unindexed++}`;
         let block = calls.get(key);
-        if (!block) {
+        // Ollama and Gemini's compatible endpoint send parallel calls all
+        // under index 0, each whole with an id and a name of its own: glued
+        // into one call, their arguments were two JSON objects in a row.
+        const another = block && call.id && call.function?.name && call.id !== block.id && block.id !== `call_${block.index}`;
+        if (!block || another) {
           closeText();
           block = { type: "tool_use", id: call.id || `call_${index}`, name: call.function?.name ?? "", input: {}, json: "", index: index++ };
           calls.set(key, block);
+          blocks.push(block);
           current.content.push(block);
           emit("streamEvent", { type: "content_block_start", index: block.index, content_block: { type: "tool_use", id: block.id, name: block.name, input: {} } });
         } else {
@@ -597,15 +626,24 @@ export function streamChatCompletion({ baseUrl, apiKey, model, system, tools, me
       }
       if (choice.finish_reason) finish = choice.finish_reason;
     }
+    // A stream that just ends - a server that crashed or ran out of memory, a
+    // proxy's timeout - is half an answer, and was taken for a whole one.
+    if (!whole && !finish) throw new OpenAIError("the stream ended before the answer did.", { host, broken: true });
     closeText();
-    for (const block of calls.values()) emit("streamEvent", { type: "content_block_stop", index: block.index });
-    // Parsed once the block is whole - the loop re-asks on this error.
-    for (const block of calls.values()) {
-      block.input = parseArguments(block.json);
+    for (const block of blocks) emit("streamEvent", { type: "content_block_stop", index: block.index });
+    current.stop_reason = stopReasonOf(finish, blocks.length > 0);
+    // Parsed once the block is whole - the loop re-asks on this error. Cut off
+    // at the length limit there is nothing to re-ask for the same way: the
+    // loop never runs such a call and asks for smaller steps (`cutText`).
+    for (const block of blocks) {
+      try {
+        block.input = parseArguments(block.json);
+      } catch (e) {
+        if (current.stop_reason !== "max_tokens") throw e;
+      }
       delete block.json;
     }
     for (const block of current.content) delete block.index;
-    current.stop_reason = stopReasonOf(finish, calls.size > 0);
     emit("streamEvent", { type: "message_delta", delta: { stop_reason: current.stop_reason, stop_sequence: null }, usage: current.usage ?? {} });
     emit("streamEvent", { type: "message_stop" });
     return current;

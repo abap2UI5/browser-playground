@@ -38,6 +38,9 @@ function fieldsOf(text) {
   return out;
 }
 
+/** Whether a field is the table's client - by its type: many a table calls it CLIENT. @param {Field} f */
+const isClient = (f) => f.name === "MANDT" || f.datatype === "CLNT" || (f.key && f.rollname === "MANDT");
+
 const NUMERIC = new Set(["INT1", "INT2", "INT4", "INT8", "DEC", "CURR", "QUAN", "FLTP", "D16D", "D34D"]);
 
 /** "PRODUCT_ID" -> "Product Id": the column and label text, until the reader writes their own. */
@@ -64,23 +67,29 @@ export function appFromTable(tableText, existing = []) {
   const { name, problems } = readTable(tableText);
   if (problems.length) return { problem: `The table is not whole yet - ${problems[0].message}` };
   const table = String(name).toLowerCase();
-  const fields = fieldsOf(tableText).filter((f) => f.name !== "MANDT");
+  const all = fieldsOf(tableText);
+  const fields = all.filter((f) => !isClient(f));
   if (!fields.length) return { problem: `${name} has no fields to show beside its client.` };
-  const hasClient = fieldsOf(tableText).some((f) => f.name === "MANDT");
+  const client = all.find(isClient)?.name.toLowerCase();
 
   const taken = new Set(existing.map((n) => n.toLowerCase()));
   let className = `zcl_${table}_app`.slice(0, 30);
   for (let n = 2; taken.has(`${className}.clas.abap`); n++) className = `zcl_${table}_app${n}`.slice(0, 30);
 
   const title = text(tableText) || label(table);
-  const source = classSource({ className, table, title, fields, hasClient });
+  const source = classSource({ className, table, title, fields, client });
   return { file: { name: `${className}.clas.abap`, source }, className };
 }
 
-const text = (xml) => /<DDTEXT>\s*([^<]*?)\s*<\/DDTEXT>/.exec(xml)?.[1] ?? "";
+const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+/** The table's short description, as it reads: a `&amp;` in the XML is an &, on one line. */
+const text = (xml) =>
+  (/<DDTEXT>\s*([^<]*?)\s*<\/DDTEXT>/.exec(xml)?.[1] ?? "")
+    .replace(/&(amp|lt|gt|quot|apos);/g, (_, name) => ENTITIES[name])
+    .replace(/\s+/g, " ");
 
-/** @param {{ className: string, table: string, title: string, fields: Field[], hasClient: boolean }} o */
-function classSource({ className, table, title, fields, hasClient }) {
+/** @param {{ className: string, table: string, title: string, fields: Field[], client: string | undefined }} o */
+function classSource({ className, table, title, fields, client }) {
   const keys = fields.filter((f) => f.key);
   const keyNames = (keys.length ? keys : fields.slice(0, 1)).map((f) => f.name.toLowerCase());
 
@@ -220,8 +229,8 @@ CLASS ${className} IMPLEMENTATION.
       client->message_box_display( text = \`Fill in the key fields first.\` type = \`error\` ).
       RETURN.
     ENDIF.
-${hasClient ? `
-    ms_row-mandt = sy-mandt.` : ""}
+${client ? `
+    ms_row-${client} = sy-mandt.` : ""}
     IF mv_new = abap_true.
       INSERT ${table} FROM @ms_row.
     ELSE.

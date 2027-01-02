@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { appFromTable } from "../../src/editor/app-from-table.mjs";
-import { starterTable } from "../../src/editor/tables.mjs";
+import { starterTable, tableXml } from "../../src/editor/tables.mjs";
 
 const { checkAbapSource } = createRequire(import.meta.url)("@abap2ui5/linter");
 
@@ -28,6 +28,20 @@ test("it reads, writes and deletes the rows by the table's key, its client its o
   assert.doesNotMatch(source, /DELETE zproducts FROM/);
   // The client is the system's, not a column or an input.
   assert.doesNotMatch(source, /\{MANDT\}|ms_row-mandt \)/);
+});
+
+test("a client field of any name is the system's, and the description reads as it was written", () => {
+  const xml = tableXml("zparts", undefined, "Parts &amp; `Spares`").replace("<FIELDNAME>MANDT<", "<FIELDNAME>CLIENT<");
+  for (const table of [xml, xml.replace("<ROLLNAME>MANDT</ROLLNAME>", "<DATATYPE>CLNT</DATATYPE>").replace("<COMPTYPE>E</COMPTYPE>", "")]) {
+    const { file, problem } = appFromTable(table);
+    assert.equal(problem, undefined);
+    assert.match(file.source, /\n {4}ms_row-client = sy-mandt\./);
+    assert.match(file.source, /DELETE FROM zparts WHERE id = @row-id\./);
+    assert.match(file.source, /IF ms_row-id IS INITIAL\./);
+    assert.doesNotMatch(file.source, /\{CLIENT\}|_bind\( ms_row-client \)/);
+    assert.match(file.source, /^"! Parts & `Spares` - an app/);
+    assert.ok(file.source.includes("v = `Parts & ``Spares``"));
+  }
 });
 
 test("the views are in the house layout", () => {

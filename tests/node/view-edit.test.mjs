@@ -39,6 +39,20 @@ test("a new control may say a boolean another one says as b = abap_true", () => 
   assert.match(copied.why, /moved or copied: its `press`/);
 });
 
+test("a control moved with an attribute the view does not show is refused, not written without it", () => {
+  // `v = iv_text` resolves to nothing the linter can show.
+  const source = SOURCE.replace("v = `Go`", "v = iv_text").replace(/\n.*`press`.*/, "");
+  const button = '<Button enabled="true"/>';
+  const xml = XML.replace(BUTTON, button);
+  const moved = sourceWithView(source, xml, xml.replace(button, `<HBox>${button}</HBox>`));
+  assert.equal(moved.ok, false);
+  assert.match(moved.why, /`Button` reads like a control that was moved or copied, and its `text` is ABAP/);
+  // Taken out, or another control put in its place, it is the edit it says.
+  assert.equal(sourceWithView(source, xml, xml.replace(button, "")).ok, true);
+  const other = sourceWithView(source, xml, xml.replace(button, '<HBox><Button text="New"/></HBox>'));
+  assert.equal(other.ok, true, other.why);
+});
+
 test("an XML comment is refused, not dropped with what is in it", () => {
   const out = sourceWithView(SOURCE, XML, XML.replace(BUTTON, `<!-- ${BUTTON} -->`));
   assert.equal(out.ok, false);

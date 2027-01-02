@@ -665,6 +665,19 @@ test.describe("on a 360px phone", () => {
   });
 });
 
+test("on a short window the bar's menu scrolls to its last entry", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page);
+  await page.locator("#toolbar-more").click();
+  await page.locator("#toolbar-menu .export-menu > summary").click();
+  // By the wheel, as a reader would: scrollIntoView moves a page that no
+  // reader can scroll.
+  const menu = await page.locator("#toolbar-menu").boundingBox();
+  await page.mouse.move(menu.x + 30, menu.y + 30);
+  await page.mouse.wheel(0, 2000);
+  await expect(page.locator("#theme")).toBeInViewport({ ratio: 1 });
+});
+
 test("both panes stay visible when a wide window gets narrow and wide again", async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 480, height: 800 });

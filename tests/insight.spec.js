@@ -798,6 +798,16 @@ test("a view behind More opens in the strip when something opens it, and More li
   await page.keyboard.press("Escape");
   await expect(page.locator("#insight-more-menu")).toBeHidden();
 
+  // A short window (a desktop at 200%) with the panel open: the pane cuts off
+  // what stands above it, so the menu is no taller and every entry is reached.
+  await page.setViewportSize({ width: 640, height: 400 });
+  await openPanelTab(page, "view");
+  await page.locator("#insight-more").click();
+  await expect(page.locator('#insight-more-menu [data-show="outline"]')).toBeInViewport({ ratio: 0.9 });
+  await page.locator('#insight-more-menu [data-show="outline"]').click({ timeout: 5000 });
+  await expect(page.locator('[data-insight="outline"]')).toHaveClass(/is-active/);
+  await page.setViewportSize({ width: 390, height: 844 });
+
   // A failure opens the Log, which then stands in the strip.
   await setSource(page, (await getSource(page)).replaceAll(MAIN_CLASS, "zcl_renamed"));
   await page.locator("#run").click();

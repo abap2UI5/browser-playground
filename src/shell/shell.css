@@ -207,6 +207,9 @@ body {
   min-width: 11rem; padding: .35rem;
   background: var(--bg); border: 1px solid var(--line); border-radius: 6px;
   box-shadow: 0 6px 20px rgb(0 0 0 / .18);
+  /* The page itself does not scroll: on a short window (a phone with Export
+     open in here, a desktop at 200%) what stood below it was out of reach. */
+  max-height: calc(100dvh - 5.8rem); overflow: auto;
 }
 .toolbar-menu[hidden] { display: none; }
 .toolbar-menu > * { text-align: left; }
@@ -729,7 +732,7 @@ iframe {
   position: absolute; bottom: 100%; right: 0; z-index: 20; margin-bottom: 2px;
   display: flex; flex-direction: column; min-width: 9rem; padding: .25rem;
   background: var(--bg); border: 1px solid var(--line); border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .16);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, .16); overflow: auto;
 }
 .insight-more-menu[hidden] { display: none; }
 .insight-more-menu > button { text-align: left; padding: .3rem .6rem; border: 0; background: none; border-radius: 5px; font: inherit; color: var(--fg); cursor: pointer; }

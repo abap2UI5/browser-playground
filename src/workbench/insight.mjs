@@ -282,6 +282,12 @@ function setUpMoreTabs() {
     const opening = menu.hidden;
     menu.hidden = !opening;
     button.setAttribute("aria-expanded", String(opening));
+    // No taller than the pane above the strip, which cuts off the rest: on a
+    // short window the first entries were out of sight and out of reach.
+    if (opening) {
+      const top = button.closest(".pane")?.getBoundingClientRect().top ?? 0;
+      menu.style.maxHeight = `${Math.max(96, button.getBoundingClientRect().top - top - 6)}px`;
+    }
     if (opening) menu.querySelector("button")?.focus();
   });
   document.addEventListener("click", (e) => {

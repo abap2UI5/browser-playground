@@ -18,8 +18,8 @@ import { AI_FILE, AI_STARTER } from "../ai/ai-starter.mjs";
 
 // The answers of startingFiles( ) that are somebody else's code - from here
 // on a run of them makes the page no place for a secret (linked-code.mjs).
-const FROM_A_LINK = new Set(["a shared link", "a link", "a gist"]);
-export const fromALink = (from) => FROM_A_LINK.has(from);
+// "a shared link", "a link", "a gist".
+export const fromALink = (from) => /link$|gist$/.test(from);
 
 // The one answer that is the reader's own work rather than something opened.
 export const FROM_LAST_SESSION = "your last session";

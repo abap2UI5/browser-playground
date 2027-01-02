@@ -76,7 +76,7 @@ let latestPick = 0;
 // or a named draft was stored over the draft in that one call.
 export function keepDraft(current) {
   const pristine = openingAsOpened || (opened !== undefined && JSON.stringify(current) === opened);
-  if (!isSample(current) && !pristine) writeDraft(current, { linked: holdsLinkedCode() });
+  if (!isSample(current) && !pristine) writeDraft(current, holdsLinkedCode());
 }
 
 // Puts a set of files in the editor in place of what is there, and answers what

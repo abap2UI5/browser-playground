@@ -21,7 +21,7 @@ import { readStored, readStoredJson, removeStored, writeStored, writeStoredJson 
 
 export const DRAFT_KEY = "abap2ui5-playground:files";
 // Beside the draft: that its code came by a link (linked-code.mjs).
-export const LINKED_KEY = "abap2ui5-playground:files-linked";
+export const LINKED_KEY = `${DRAFT_KEY}-linked`;
 export const OPEN_FILE_KEY = "abap2ui5-playground:open-file";
 
 /** Whether `files` is a file set: a non-empty list of { name, source } with
@@ -41,14 +41,10 @@ export function readDraft() {
 
 /** Keeps the files, and whether they came by a link; answers whether they
  *  were kept. */
-export function writeDraft(files, { linked = false } = {}) {
+export function writeDraft(files, linked = false) {
   if (!isFileSet(files)) return false;
-  const kept = writeStoredJson(DRAFT_KEY, files.map(({ name, source }) => ({ name, source })));
-  if (kept) {
-    if (linked) writeStored(LINKED_KEY, "1");
-    else removeStored(LINKED_KEY);
-  }
-  return kept;
+  return writeStoredJson(DRAFT_KEY, files.map(({ name, source }) => ({ name, source }))) &&
+    (linked ? writeStored(LINKED_KEY, "1") : removeStored(LINKED_KEY));
 }
 
 /** The file that was on screen, if it is one of `files`. */
@@ -68,5 +64,5 @@ export const writeOpenFile = (name, files) =>
 export function readSession() {
   const files = readDraft();
   if (!files) return undefined;
-  return { files, openFile: readOpenFile(files), linked: readStored(LINKED_KEY) !== null };
+  return { files, openFile: readOpenFile(files), linked: !!readStored(LINKED_KEY) };
 }

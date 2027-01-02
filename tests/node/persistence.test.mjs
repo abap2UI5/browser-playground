@@ -55,7 +55,7 @@ test("the draft is written and read back as files, and nothing else rides along"
 });
 
 test("a draft that came by a link says so until another one is kept over it", () => {
-  writeDraft(FILES, { linked: true });
+  writeDraft(FILES, true);
   expect(readSession().linked).toBe(true);
   // The draft itself keeps its shape: an array of files.
   expect(JSON.parse(storage.map.get(DRAFT_KEY))).toEqual(FILES);

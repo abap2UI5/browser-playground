@@ -94,6 +94,6 @@ export const linkedCodeRan = () => linkedCodeHasRun;
 // something else over it (replaceWith( ) in file-sets.mjs).
 let linkedCodeOpen = false;
 export const holdLinkedCode = (yes) => {
-  linkedCodeOpen = yes === true;
+  linkedCodeOpen = yes;
 };
 export const holdsLinkedCode = () => linkedCodeOpen;

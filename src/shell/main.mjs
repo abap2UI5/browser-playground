@@ -309,7 +309,7 @@ async function boot() {
 
   const starting = await startingReady;
   const { files, from, openFile: shownBefore } = starting;
-  holdLinkedCode(fromALink(from) || starting.linked === true);
+  holdLinkedCode(starting.linked || fromALink(from));
   await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly && !pilotPage, glyphMargin: offersDebugger });
   // A restored draft opens on the file that was on screen (persistence.mjs).
   if (shownBefore) openFile(shownBefore);

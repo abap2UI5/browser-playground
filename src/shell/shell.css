@@ -619,6 +619,10 @@ iframe {
 .insight.is-empty { height: auto !important; }
 .insight.is-empty .insight-body { flex: none; }
 .insight.is-empty .insight-empty { padding: .35rem .6rem; }
+/* The markup's own line, until the panel's first redraw: not there where the
+   panel then starts out of the way (an embed) or folded (a phone). */
+.is-embedded .insight:has(.insight-first) { display: none; }
+@media (max-width: 820px) { .insight-first { display: none; } }
 
 /* The top edge is the handle. Two pixels of border plus a wider invisible
    target, so it can be grabbed without hunting for it. */

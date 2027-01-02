@@ -151,6 +151,28 @@ test("the toggle folds the panel away, and the choice survives a reload", async 
   await expect(page.locator("#insight-body")).toBeVisible();
 });
 
+// Held before the bundle: what the document alone draws is the panel as it
+// stands once it is set up, so the editor above it does not jump.
+test.describe("before the page's script has arrived", () => {
+  for (const [where, width] of [["at a desk", 1280], ["on a phone", 390]]) {
+    test(`${where} the panel is as tall as it is after`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      let release;
+      const held = new Promise((done) => { release = done; });
+      await page.route("**/assets/shell.mjs", async (route) => { await held; await route.continue(); });
+      await page.goto("/", { waitUntil: "commit" });
+      const panel = page.locator("#insight");
+      await expect(panel).toBeVisible();
+      const before = (await panel.boundingBox()).height;
+      release();
+      // The panel's own first redraw takes the markup's line away.
+      await expect(page.locator(".insight-first")).toHaveCount(0);
+      const after = (await panel.boundingBox()).height;
+      expect(Math.abs(before - after), `${before} before, ${after} after`).toBeLessThan(2);
+    });
+  }
+});
+
 test("on a phone the panel starts folded away, and a failure still opens it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await open(page);

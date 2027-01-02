@@ -215,6 +215,14 @@
 <!-- __MODULEPRELOADS__ -->
 </head>
 <body>
+<!-- An embed and ?view=app are not the playground's page, and the styles know
+     it by these two classes. main.mjs says it too, once the bundle is up; said
+     only there, the first paint was the workbench - bar, panes, panel - which
+     then went away in front of the reader (page.mjs has the same two rules). -->
+<script>
+  if (/[?&]embed=1(&|$)/.test(location.search)) document.body.classList.add("is-embedded");
+  if (/[?&]view=(app|full)(&|$)/.test(location.search)) document.body.classList.add("is-app-only");
+</script>
 
 <template id="project-menu">
   <nav class="tool-menu" aria-label="abap2UI5 projects">__PROJECT_LINKS__</nav>
@@ -509,7 +517,10 @@
          with no tab in it is a role a screen reader cannot make sense of. -->
     <div class="files" id="files" aria-label="Open files" hidden></div>
     <div id="editor" class="editor"></div>
-    <div class="insight" id="insight">
+    <!-- As it is once it is set up with nothing to say: one line (insight.mjs,
+         fit( )). Left at its full height until then, it gave most of it back
+         a second into the visit, and the editor above it jumped. -->
+    <div class="insight is-empty" id="insight">
       <div class="insight-grip" id="insight-grip" role="separator" aria-orientation="horizontal"
            aria-valuenow="176" aria-valuemin="80" aria-valuemax="600"
            tabindex="0" aria-label="Resize the panel"></div>
@@ -572,7 +583,7 @@
                 aria-expanded="true" aria-controls="insight-body"
                 title="Hide the panel" aria-label="Hide the panel">▾</button>
       </div>
-      <div class="insight-body" id="insight-body" role="tabpanel"></div>
+      <div class="insight-body" id="insight-body" role="tabpanel"><p class="insight-empty insight-first">&nbsp;</p></div>
     </div>
     <!-- The chat, beside the code while the AI switch is on (src/ai/chat.mjs;
          the layout per width is in shell.css). The key form shows until a key

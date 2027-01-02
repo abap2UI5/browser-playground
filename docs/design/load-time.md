@@ -474,3 +474,12 @@ are all an AI page shows until `is-studio` or `is-pilot` is on the body (or
 the workbench's panel is what says why): 0.003 and 0.026, and 0 on the AI
 App Builder. Without scripts at all, every page says so (`<noscript>`)
 instead of reading "starting…" for ever.
+
+**So do an embed, the app alone and the workbench itself.** The same
+observer, 2027-01: `?embed=1` painted the workbench and then took the brand,
+the chips and the panel away (0.115 at 800px, 0.179 on a phone),
+`?embed=1&view=app` its bar and its editor (0.146), and the workbench's panel
+went from its full height to one line, or to its strip on a phone (0.010 and
+0.040). Now an inline script sets `is-embedded` and `is-app-only` at the top
+of the body, and the panel is in the markup as it stands when it has nothing
+to say (`is-empty`, one blank line): all of them under 0.003.

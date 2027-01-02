@@ -37,6 +37,19 @@ test("?view=app fetches the corpus without method bodies, the playground the who
   expect([...new Set(asked)]).toEqual(["corpus.json"]);
 });
 
+// What the document draws before the bundle has said which page this is: an
+// embed of the app alone used to paint the whole workbench first.
+test("?view=app is the app alone from the first paint, before the page's script", async ({ page }) => {
+  await page.route("**/assets/shell.mjs", (route) => route.abort());
+  await page.goto("/?embed=1&view=app");
+  await expect(page.locator("#pane-right")).toBeVisible();
+  await expect(page.locator("#pane-left")).toBeHidden();
+  await expect(page.locator(".toolbar")).toBeHidden();
+  await page.goto("/?embed=1");
+  await expect(page.locator("#pane-left")).toBeVisible();
+  await expect(page.locator("#insight"), "the panel an embed starts without").toBeHidden();
+});
+
 test("?view=app shows the app and nothing else - no editor and no bar", async ({ page }) => {
   await page.goto("/?embed=1&view=app");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });

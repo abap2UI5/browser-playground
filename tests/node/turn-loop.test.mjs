@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { expect } from "./expect.mjs";
-import { runTurnLoop } from "../../src/ai/ai-common.mjs";
+import Anthropic from "@anthropic-ai/sdk";
+import { explainError, runTurnLoop } from "../../src/ai/ai-common.mjs";
 
 // The turn loop of both AI chats (src/ai/ai-common.mjs) over answers made up
 // here: what it leaves in the history has to be something the API takes again.
@@ -57,4 +58,14 @@ test("an empty answer leaves no empty message in the history, and is said", asyn
   const plain = await turn([{ stop_reason: "end_turn", content: [{ type: "text", text: "Done." }] }]);
   expect(plain.messages.at(-1).content).toEqual([{ type: "text", text: "Done." }]);
   expect(plain.notices).toEqual([]);
+});
+
+test("a refusal is said in the API's words, not as its JSON", () => {
+  const refused = (status, message) =>
+    explainError(Anthropic.APIError.generate(status, { type: "error", error: { type: "x", message }, request_id: "req_1" }, undefined, new Headers()));
+  expect(refused(400, "Your credit balance is too low.").text).toBe("The request was refused: Your credit balance is too low.");
+  expect(refused(429, "This would exceed 30,000 input tokens per minute.").text).toContain("wait a moment and send again. The API says: This would exceed 30,000");
+  expect(refused(403, "No access.").text).toMatch(/another key: No access\.$/);
+  // A body that is not the API's is said as it came.
+  expect(explainError(Anthropic.APIError.generate(400, undefined, "Bad gateway", new Headers())).text).toContain("Bad gateway");
 });

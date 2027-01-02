@@ -66,6 +66,11 @@ export const providerFor = (settings) => createProvider(settings, { Anthropic, r
 /** The reader pressed Stop - whichever provider the request was on. */
 export const isAbort = (err) => err instanceof Anthropic.APIUserAbortError || err instanceof LLMAbortError;
 
+// What the API said about a refusal, in its own words: the SDK's message is
+// the status and the whole JSON body, and "Your credit balance is too low"
+// stood in the chat as a line of braces and a request id.
+const apiWords = (err) => str(err.error?.error?.message) || err.message;
+
 // A failed request, as the chat says it. `key` marks the one failure the
 // reader answers by entering another key; everything else is said and the
 // conversation stays where it was.
@@ -90,9 +95,9 @@ export function explainError(err) {
     return { text: "The API key was not accepted. Enter a valid Anthropic API key.", key: true };
   }
   if (err instanceof Anthropic.PermissionDeniedError) {
-    return { text: `This key may not use the model - try another speed in the header, or another key: ${err.message}`, key: true };
+    return { text: `This key may not use the model - try another speed in the header, or another key: ${apiWords(err)}`, key: true };
   }
-  if (err instanceof Anthropic.RateLimitError) return { text: "Rate limited - wait a moment and send again." };
+  if (err instanceof Anthropic.RateLimitError) return { text: `Rate limited - wait a moment and send again. The API says: ${apiWords(err)}` };
   // Overloaded (529) or a server error: the SDK has already retried twice,
   // and "The API answered 529: Overloaded" said nothing about what to do.
   if (err instanceof Anthropic.APIError && (err.status === 529 || /overloaded/i.test(String(err.message)))) {
@@ -113,11 +118,11 @@ export function explainError(err) {
   if (err instanceof Anthropic.APIError && err.status === 413) {
     return { text: "The request is too large for the API - the files of this message, with the conversation, are more than one request carries. Send fewer or smaller files, or start a New chat." };
   }
-  if (err instanceof Anthropic.BadRequestError) return { text: `The request was refused: ${err.message}` };
+  if (err instanceof Anthropic.BadRequestError) return { text: `The request was refused: ${apiWords(err)}` };
   if (err instanceof Anthropic.APIConnectionError) {
     return { text: "api.anthropic.com could not be reached - check the connection, or whether a proxy or extension blocks it." };
   }
-  if (err instanceof Anthropic.APIError) return { text: `The API answered ${err.status ?? "with an error"}: ${err.message}` };
+  if (err instanceof Anthropic.APIError) return { text: `The API answered ${err.status ?? "with an error"}: ${apiWords(err)}` };
   return { text: String(err?.message ?? err) };
 }
 

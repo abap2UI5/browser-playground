@@ -64,8 +64,13 @@ const TRANSFERRED = [
    * joined it, 0.45 KB together: the shell sat 8 bytes under 0.04 MB, and
    * what they need to work on a page whose startup failed - the dialog, the
    * key - has to be in the entry. The palette itself, its commands and the
-   * key table are chunks (palette.mjs, help-keys.mjs). */
-  { file: "assets/shell.mjs", limit: 0.0415 * MB, note: "the shell itself, on every page" },
+   * key table are chunks (palette.mjs, help-keys.mjs). 0.0425 MB since the
+   * reader's work is kept where it used to be dropped - a file removed, the
+   * draft a link or another tab writes over, the picks before the last
+   * (files-ui.mjs, persistence.mjs, drafts.mjs), 0.6 KB together: all of it
+   * has to have happened by the time the next keystroke is stored, so none
+   * of it can wait for a chunk. */
+  { file: "assets/shell.mjs", limit: 0.0425 * MB, note: "the shell itself, on every page" },
   /* The stylesheets, apart on purpose: shell.css is on every page and
    * Monaco's only where an editor is drawn (index.html's inline script links
    * it; monacoCssPlugin in tools/esbuild-plugins.mjs keeps it out of

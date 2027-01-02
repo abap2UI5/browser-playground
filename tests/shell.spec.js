@@ -886,6 +886,14 @@ test("the file that was on screen comes back with the draft, and a link still ou
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   await expect(page.locator(".file-tab", { hasText: tests })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("abap2ui5-playground:files"))).toBe(draft);
+
+  // Changed, the linked class is the draft - and the one it was opened over
+  // is in the list, with a word about it, instead of gone.
+  const linked = "zcl_linked_example.clas.abap";
+  await setSource(page, `${await getSource(page, linked)}\n* mine now`, linked);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("abap2ui5-playground:files"))).toContain("mine now");
+  const drafts = await page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts") ?? "[]"));
+  expect(drafts.map((d) => [d.name, d.files])).toEqual([["Before the last pick", JSON.parse(draft)]]);
 });
 
 test("a refused clipboard is asked the older way, from inside the dialog too", async ({ page, context, browserName }) => {

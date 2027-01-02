@@ -3,10 +3,12 @@ import { expect } from "./expect.mjs";
 import {
   DRAFT_KEY,
   isFileSet,
+  LINKED_KEY,
   OPEN_FILE_KEY,
   readDraft,
   readOpenFile,
   readSession,
+  unseenDraft,
   writeDraft,
   writeOpenFile,
 } from "../../src/workbench/persistence.mjs";
@@ -46,6 +48,46 @@ const FILES = [
   { name: "zcl_app.clas.abap", source: "CLASS zcl_app DEFINITION." },
   { name: "zcl_app.clas.testclasses.abap", source: "CLASS ltcl DEFINITION." },
 ];
+
+// First in this file: what this page has seen of the draft starts empty.
+test("a stored draft this page never showed is found before it is written over", () => {
+  const theirs = [{ name: "zcl_app.clas.abap", source: "an hour's work" }];
+  storage.setItem(DRAFT_KEY, JSON.stringify(theirs));
+  // A link was opened over it: nothing read, nothing written yet.
+  expect(unseenDraft()).toEqual({ files: theirs, otherTab: false });
+  writeDraft(FILES);
+  expect(unseenDraft()).toBeUndefined();
+  // Another tab stores its own.
+  storage.setItem(DRAFT_KEY, JSON.stringify(theirs));
+  expect(unseenDraft()).toEqual({ files: theirs, otherTab: true });
+  // Restored, it is this page's.
+  readDraft();
+  expect(unseenDraft()).toBeUndefined();
+});
+
+test("a reload is the tab's own work, a new visit what was stored last", () => {
+  globalThis.sessionStorage = memoryStorage();
+  try {
+    writeDraft(FILES);
+    const theirs = [{ name: "zcl_other.clas.abap", source: "the other tab's" }];
+    storage.setItem(DRAFT_KEY, JSON.stringify(theirs));
+    expect(readSession({ again: false }).files).toEqual(theirs);
+    expect(readSession({ again: true }).files).toEqual(FILES);
+    // The other tab's is still the one that would be lost by the next write.
+    expect(unseenDraft()).toEqual({ files: theirs, otherTab: true });
+    // Whether a link brought it is the tab's own answer too: another tab that
+    // stored its reader's own code does not clear this one's.
+    writeDraft(FILES, true);
+    storage.removeItem(LINKED_KEY);
+    expect(readSession({ again: true }).linked).toBe(true);
+    expect(readSession({ again: false }).linked).toBe(false);
+    // Nothing stored at all - cleared - is nothing to come back to.
+    storage.removeItem(DRAFT_KEY);
+    expect(readSession({ again: true })).toBeUndefined();
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});
 
 test("the draft is written and read back as files, and nothing else rides along", () => {
   expect(readDraft()).toBeUndefined();

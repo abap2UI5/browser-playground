@@ -70,6 +70,46 @@ test("a draft saved under a name comes back another day, and can be deleted", as
   await expect(page.locator("#examples-body")).toContainText("Nothing saved yet");
 });
 
+// One stored draft, and two tabs that each write their work to it: what the
+// other tab had there is kept in the list, and the tab that is closed first
+// has lost nothing.
+test("work in two tabs does not write one over the other", async ({ page, context }) => {
+  test.slow();
+  const stored = () => page.evaluate(() => localStorage.getItem("abap2ui5-playground:files") ?? "");
+  const other = await context.newPage();
+  await open(page);
+  await open(other);
+  const source = await getSource(page);
+  await setSource(page, source.replace(MAIN_MARK, "the first tab"));
+  await expect.poll(stored).toContain("the first tab");
+  await setSource(other, source.replace(MAIN_MARK, "the second tab"));
+  await expect.poll(stored).toContain("the second tab");
+  const drafts = () => page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts") ?? "[]"));
+  expect(JSON.stringify(await drafts())).toContain("the first tab");
+
+  await setSource(page, source.replace(MAIN_MARK, "the first tab again"));
+  await expect.poll(stored).toContain("the first tab again");
+  expect((await drafts()).find((d) => d.name === "From another tab").files[0].source).toContain("the second tab");
+
+  // And a reload is this tab's own work, not what the other one wrote last.
+  await other.reload();
+  await expect(other.locator("#status")).toHaveText("running", { timeout: 120000 });
+  expect(await getSource(other)).toContain("the second tab");
+});
+
+// A browser that will not store the work says so, once: a reload would
+// otherwise be the first anybody heard of it.
+test("changes the browser refuses to store are said", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => {
+    Storage.prototype.setItem = () => {
+      throw new DOMException("full", "QuotaExceededError");
+    };
+  });
+  await setSource(page, (await getSource(page)).replace(MAIN_MARK, MARKER));
+  await expect(page.locator("#status")).toContainText("a reload loses them");
+});
+
 // The list is drawn again when the index lands, and the save row with it. A
 // name typed while the index was on its way was emptied, and the rest of it
 // went nowhere - the field it was being typed into was gone.

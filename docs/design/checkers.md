@@ -130,7 +130,11 @@ being written. The draft is written on the editor's own 150 ms debounce, so
 there is nothing to flush on `pagehide`; every read and write is through
 `storage.mjs`, and a stored value of the wrong shape is no draft at all
 (`tests/node/persistence.test.mjs`). A link - a fragment, `?src=`, `?gist=` -
-outranks both and leaves them stored.
+outranks both and leaves them stored - until what it opened is changed, which
+is the next thing stored: a draft this page never showed (`unseenDraft( )`) goes
+to the Drafts list first. So does what a second tab stored, under "From another
+tab"; a reload comes back on the tab's own work (`TAB_DRAFT_KEY`, in
+sessionStorage). A write the browser refuses is said once.
 
 What it does **not** do any more is delete the draft that was there. A sample
 used to go into the editor as an undoable edit — every sample the playground

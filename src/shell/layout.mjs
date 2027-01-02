@@ -60,11 +60,13 @@ export function setUpSplitter() {
 
   // The split is a control, so it answers the keyboard as one.
   splitter.addEventListener("keydown", (e) => {
-    const step = e.key === "ArrowLeft" ? -2 : e.key === "ArrowRight" ? 2 : 0;
-    if (step === 0) return;
-    e.preventDefault();
+    // Alt+Left (on a Mac Cmd+Left) is the browser's Back, not a narrower editor.
+    if (e.altKey || e.metaKey) return;
     const current = parseFloat(getComputedStyle(panes).getPropertyValue("--left")) || 50;
-    writeStored(STORAGE_KEY, String(apply(current + step)));
+    const to = { ArrowLeft: current - 2, ArrowRight: current + 2, Home: MIN, End: MAX }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    writeStored(STORAGE_KEY, String(apply(to)));
   });
 }
 
@@ -88,7 +90,6 @@ export function setUpTabs(appOnly = false) {
   // puts 1026 device pixels at 820.8 - matched neither, and the CSS drew the
   // desk split while this hid a pane as if the page were narrow.
   const narrow = window.matchMedia("(max-width: 820px)");
-  const wide = { get matches() { return !narrow.matches; }, addEventListener: (type, fn) => narrow.addEventListener(type, fn) };
 
   // Brings one pane to the front. At desk width both are on screen side by
   // side, so this only records which tab would be active and leaves the panes
@@ -102,23 +103,33 @@ export function setUpTabs(appOnly = false) {
       // screen reader reads two tabs and cannot say which one is open.
       tab.setAttribute("aria-selected", String(active));
     }
-    if (wide.matches) return;
+    if (!narrow.matches) return;
     /** @type {HTMLElement} */ (document.getElementById("pane-left")).hidden = which !== "left";
     /** @type {HTMLElement} */ (document.getElementById("pane-right")).hidden = which !== "right";
   };
 
-  for (const tab of tabs) tab.addEventListener("click", () => show(tab.dataset.pane));
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => show(tab.dataset.pane));
+    // The keys a tablist is used with; of two tabs, either arrow is the other.
+    tab.addEventListener("keydown", (e) => {
+      if (e.altKey || e.metaKey || !/^Arrow[LR]/.test(e.key)) return;
+      e.preventDefault();
+      const other = tabs.find((t) => t !== tab);
+      other?.focus();
+      other?.click();
+    });
+  }
 
   // Leaving the narrow layout must not leave a pane hidden behind it.
   const reset = () => {
-    if (wide.matches) {
+    if (!narrow.matches) {
       /** @type {HTMLElement} */ (document.getElementById("pane-left")).hidden = false;
       /** @type {HTMLElement} */ (document.getElementById("pane-right")).hidden = false;
     } else {
       show(tabs.find((t) => t.classList.contains("is-active"))?.dataset.pane ?? "left");
     }
   };
-  wide.addEventListener("change", reset);
+  narrow.addEventListener("change", reset);
   reset();
 
   return { show };
@@ -197,13 +208,19 @@ export function setUpToolbarMenu() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") close({ focus: menu.contains(document.activeElement) });
   });
+  // The focus goes back to the button before what was chosen acts: closed with
+  // the focus in it, the menu dropped the focus to <body>, and a dialog opened
+  // from it had a hidden control to give the focus back to.
+  const closes = (e) => e.target.closest("button:not(#autorun, #theme), a");
+  menu.addEventListener("click", (e) => {
+    if (closes(e) && menu.contains(document.activeElement)) toggle.focus();
+  }, true);
   // And once something in it is chosen - a dialog, a new tab, the status line
   // saying what Format did, which the open menu would cover. Not after Auto
   // or the appearance switch: switches whose new state is the thing worth
   // seeing, and the appearance takes three presses to go round.
   menu.addEventListener("click", (e) => {
-    const chosen = e.target instanceof Element ? e.target.closest("button, a") : null;
-    if (chosen && chosen.id !== "autorun" && chosen.id !== "theme") close();
+    if (closes(e)) close();
   });
 }
 

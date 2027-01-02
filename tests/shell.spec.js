@@ -426,6 +426,55 @@ test("the splitter moves the divide and remembers it", async ({ page }) => {
   expect(Math.abs((await width()) - after)).toBeLessThan(20);
 });
 
+test("the splitter answers Home and End, and leaves Alt+Left to the browser", async ({ page }) => {
+  await open(page);
+  const splitter = page.locator("#splitter");
+  await splitter.focus();
+  await page.keyboard.press("Home");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "20");
+  await page.keyboard.press("End");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "80");
+  await page.keyboard.press("ArrowLeft");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "78");
+  const taken = await splitter.evaluate((el) => {
+    const e = new KeyboardEvent("keydown", { key: "ArrowLeft", altKey: true, bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(taken, "Alt+Left is Back").toBe(false);
+  await expect(splitter).toHaveAttribute("aria-valuenow", "78");
+});
+
+// Chosen from with the keyboard, a menu that closed with the focus in it
+// dropped the reader to <body> - the start of the page - and so did the
+// dialog it had opened, when that closed.
+test("the bar's menus give the keyboard its place back, and Export answers the arrows", async ({ page, context, browserName }) => {
+  await allowClipboard(context, browserName);
+  await open(page);
+  const summary = page.locator("#export > summary");
+  await summary.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#export-zip")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#export-share-embed")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#export-copy-abap")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#status")).toContainText("the ABAP is in the clipboard");
+  await expect(summary).toBeFocused();
+
+  const more = page.locator("#toolbar-more");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#about").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#about-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#about-dialog")).toBeHidden();
+  await expect(more).toBeFocused();
+});
+
 test("a narrow window shows tabs instead of a split", async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 });
   await open(page);
@@ -440,6 +489,13 @@ test("a narrow window shows tabs instead of a split", async ({ page }) => {
   await page.locator(".tab", { hasText: "App" }).click();
   await expect(page.locator("#pane-right")).toBeVisible();
   await expect(page.locator("#pane-left")).toBeHidden();
+
+  // And by the arrows, as a tablist answers them.
+  await page.locator("#tab-right").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#tab-left")).toBeFocused();
+  await expect(page.locator("#pane-left")).toBeVisible();
+  await expect(page.locator("#pane-right")).toBeHidden();
 });
 
 test("on a phone Run brings the app forward - unless there is no app to bring", async ({ page }) => {

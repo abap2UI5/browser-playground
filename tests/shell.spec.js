@@ -743,6 +743,11 @@ test("the Share dialog offers an embed block, a markdown fence and an abapGit zi
   expect(embed).toContain('class="abap2ui5-demo"');
   expect(embed).toContain("data-code=");
   expect(embed).toContain("/embed/abap2ui5-embed.js");
+  // Pasted into a markdown page it has to survive: HTML ends there at the
+  // first blank line. And the class read back out of it is the class.
+  expect(embed).not.toMatch(/\n[ \t]*\n/);
+  const inline = await page.evaluate((html) => new DOMParser().parseFromString(html, "text/html").querySelector("div").dataset.code, embed);
+  expect(inline).toBe(await getSource(page));
   // The markdown fence is the class as a documentation page would print it.
   const markdown = await boxes.nth(2).inputValue();
   expect(markdown.startsWith("```abap\n")).toBe(true);

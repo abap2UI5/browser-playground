@@ -50,7 +50,7 @@ function embedSnippet(files, url) {
   if (files.length === 1) {
     return (
       `<div class="abap2ui5-demo"\n` +
-      `     data-code="${escapeAttribute(files[0].source)}"\n` +
+      `     data-code="${withoutBlankLines(escapeAttribute(files[0].source))}"\n` +
       `     data-height="520"></div>\n` +
       `<script src="${embedScriptUrl()}"></script>`
     );
@@ -60,8 +60,8 @@ function embedSnippet(files, url) {
   // Named, and loaded when it nears the screen: the frame is a whole ABAP
   // runtime and a corpus parse, and the embed kit's own rule is that nothing
   // boots before it is wanted. A frame with no title is also a frame a screen
-  // reader can only call "frame".
-  return `<iframe src="${embedded.href}" title="abap2UI5 example" loading="lazy" width="100%" height="520" style="border:0"></iframe>`;
+  // reader can only call "frame". The clipboard is the loader's allowance too.
+  return `<iframe src="${embedded.href}" title="abap2UI5 example" loading="lazy" width="100%" height="520" style="border:0" allow="clipboard-write"></iframe>`;
 }
 
 // The fence the documentation writes an example in. One per file, the app
@@ -72,6 +72,13 @@ const markdownSnippet = (files) => files.map((f) => "```abap\n" + endingInOneNew
 function escapeAttribute(text) {
   return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
+
+// Markdown ends a block of HTML at its first blank line, and an ABAP class is
+// full of them: pasted into a documentation page, the block above was cut
+// after the first one and the rest of the class printed as text. The line
+// break before a blank line is written as a reference instead - the same
+// character in the attribute, and no blank line in the page.
+const withoutBlankLines = (html) => html.replace(/\r\n?/g, "\n").replace(/\n(?=[ \t]*(?:\n|$))/g, "&#10;");
 
 // A section: a heading, a sentence, the text in a box, and Copy.
 function section({ title, blurb, text, rows = 4, copy = "Copy" }) {

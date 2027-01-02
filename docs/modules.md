@@ -229,6 +229,7 @@ The build, the budgets, the dev server.
 | `docs-examples-summary.mjs` | The documentation's runnable examples, measured (docs-examples.yml) |
 | `esbuild-plugins.mjs` | esbuild plugins shared by the framework bundle and the page bundle |
 | `fetch-deps.mjs` | Materializes the git dependencies of the playground at pinned commits under deps/ (gitignored) |
+| `fetch-text.mjs` | One HTTP GET for the build and the checks, asked again when it was the line and not the answer that failed |
 | `first-run.mjs` | The default sample, compiled at build time |
 | `html.mjs` | The one thing done to every document this build writes on its way out |
 | `module-index.mjs` | The module index, docs/modules.md |

@@ -18,6 +18,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchText } from "./fetch-text.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DEPS_DIR = path.join(ROOT, "deps");
@@ -80,8 +81,18 @@ export const PINS = [
   },
 ];
 
+// A transfer that has stopped (under 1 KB/s for a minute) is given up rather
+// than sat on until the runner's own limit, and nothing ever asks for a login.
+const GIT_ENV = { ...process.env, GIT_HTTP_LOW_SPEED_LIMIT: "1000", GIT_HTTP_LOW_SPEED_TIME: "60", GIT_TERMINAL_PROMPT: "0" };
 const git = (args, cwd) =>
-  execFileSync("git", args, { cwd, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+  execFileSync("git", args, { cwd, env: GIT_ENV, stdio: ["ignore", "pipe", "pipe"] }).toString().trim();
+
+// What git said, not that it failed: an execFileSync error's first line is
+// "Command failed: git fetch ...", whatever the reason was.
+const reasonOf = (e) => {
+  const said = String(e.stderr ?? "").split("\n").map((l) => l.trim()).filter(Boolean);
+  return said.find((l) => /^(fatal|error):/.test(l)) ?? said.at(-1) ?? String(e.message).split("\n")[0];
+};
 
 if (process.argv.includes("--print-latest")) {
   for (const p of PINS) {
@@ -107,13 +118,7 @@ if (process.argv.includes("--print-latest")) {
  * Rewrites the shas in this file and exits; running the fetch and the build
  * on the result is the caller's job (the workflow does both, gated). */
 if (process.argv.includes("--update-pins")) {
-  const raw = async (repo, sha, file) => {
-    const res = await fetch(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`, {
-      signal: AbortSignal.timeout(20000),
-    });
-    if (!res.ok) throw new Error(`${repo}@${sha.slice(0, 12)}/${file}: HTTP ${res.status}`);
-    return res.text();
-  };
+  const raw = (repo, sha, file) => fetchText(`https://raw.githubusercontent.com/${repo}/${sha}/${file}`);
   const framework = git(["ls-remote", "https://github.com/abap2UI5/abap2UI5", "HEAD"]).split("\t")[0];
   const upstreamPins = await raw("abap2UI5/abap2UI5", framework, "node/setup/fetch-deps.mjs");
   const openAbap = upstreamPins.match(/open-abap-core[\s\S]{0,200}?sha:\s*"([0-9a-f]{40})"/)?.[1];
@@ -167,8 +172,19 @@ function headOf(dir) {
 let failures = 0;
 for (const p of PINS) {
   const dir = path.join(DEPS_DIR, p.name);
+  let wanted = p.sha;
+  if (useLatest) {
+    // Outside the try below, which clears the directory: upstream not
+    // answering says nothing about the clone that is already here.
+    try {
+      wanted = git(["ls-remote", p.url, "HEAD"]).split("\t")[0];
+    } catch (e) {
+      failures++;
+      console.error(`fetch-deps: ERROR ${p.name} - ${reasonOf(e)} (upstream HEAD unknown, deps/${p.name} left as it was)`);
+      continue;
+    }
+  }
   try {
-    const wanted = useLatest ? git(["ls-remote", p.url, "HEAD"]).split("\t")[0] : p.sha;
     if (useLatest && wanted !== p.sha) {
       console.log(`fetch-deps: ${p.name} @ ${wanted.slice(0, 12)} (upstream HEAD, pin is ${p.sha.slice(0, 12)})`);
     }
@@ -180,7 +196,15 @@ for (const p of PINS) {
     fs.mkdirSync(dir, { recursive: true });
     git(["init", "--quiet"], dir);
     git(["remote", "add", "origin", p.url], dir);
-    git(["fetch", "--quiet", "--depth", "1", "origin", wanted], dir);
+    const fetchPin = () => git(["fetch", "--quiet", "--depth", "1", "origin", wanted], dir);
+    try {
+      fetchPin();
+    } catch (e) {
+      // Once more: a connection that dropped is not a pin that is gone.
+      console.warn(`fetch-deps: ${p.name} - ${reasonOf(e)} - trying once more`);
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000);
+      fetchPin();
+    }
     git(["checkout", "--quiet", "--detach", "FETCH_HEAD"], dir);
     console.log(`fetch-deps: ${p.name} @ ${wanted.slice(0, 12)}`);
   } catch (e) {
@@ -188,7 +212,7 @@ for (const p of PINS) {
     // later, in the middle of a transpile, with an error that points nowhere.
     fs.rmSync(dir, { recursive: true, force: true });
     failures++;
-    console.error(`fetch-deps: ERROR ${p.name} - ${String(e.message).split("\n")[0]}`);
+    console.error(`fetch-deps: ERROR ${p.name} - ${reasonOf(e)}`);
   }
 }
 

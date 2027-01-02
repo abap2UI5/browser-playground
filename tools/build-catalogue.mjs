@@ -35,6 +35,7 @@ import { fileURLToPath } from "url";
 import { UI5_LIBRARIES, UI5_VERSION } from "../src/shell/ui5-libraries.mjs";
 import { cmpVersion, isCarried, isSapui5Only, libraryOf } from "../src/shell/ui5-libs.mjs";
 import { isBranch, isSampleFile } from "../src/shell/catalogue-urls.mjs";
+import { fetchText } from "./fetch-text.mjs";
 import { SITE, prepareSamplePages, writeSamplePages } from "./sample-pages.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -119,19 +120,15 @@ async function fetchJson(repo, name) {
     }
   }
   try {
-    /* Bounded, like every other fetch in tools/: a raw.githubusercontent.com
-       that answers nothing is a build that sits at this line for the whole
-       of the runner's thirty minutes. */
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    // Thrown rather than returned, so a 5xx or a 429 reaches the stale-cache
-    // fallback below like an answer that never came.
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-    const text = await response.text();
+    /* Bounded and asked again (tools/fetch-text.mjs); what still fails is
+       thrown and reaches the stale-cache fallback below. */
+    const text = await fetchText(url);
     const data = JSON.parse(text);
     fs.mkdirSync(CACHE, { recursive: true });
     fs.writeFileSync(cached, text);
     return data;
-  } catch {
+  } catch (err) {
+    log(`${repo}/${name}: ${err.message}`);
     /* Offline, refused, or an answer that is not JSON. A stale cache beats
      * nothing at all - the page would rather be a day old than empty. */
     if (fs.existsSync(cached)) {

@@ -51,6 +51,8 @@ behind **Fix them** in the Problems tab, which says how many and why.
 
 Format runs over **every open file**, not the one on screen — a class and its
 test include are one piece of work — one edit per file, so Ctrl+Z takes the
-whole thing back; the status line says how many files changed, or *already
+whole thing back. The edit is the lines that differ, not the whole text
+(`lineEdits( )` in `monaco-editor.mjs`), so the caret and the breakpoints stay
+on their statements; the status line says how many files changed, or *already
 formatted*. `tests/format.spec.js` holds all of it, the chain that has to come
 back byte for byte included.

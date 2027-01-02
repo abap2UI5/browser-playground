@@ -724,11 +724,65 @@ function writeSource(name, source, { sameStep = false } = {}) {
   const model = modelFor(name);
   if (!model || model.getValue() === source) return;
   if (!sameStep) model.pushStackElement();
-  model.pushEditOperations(
-    null,
-    [{ range: model.getFullModelRange(), text: source }],
-    () => null,
-  );
+  const wanted = source.split(/\r\n|\r|\n/);
+  const same = () => model.getLineCount() === wanted.length && model.getLinesContent().every((line, i) => line === wanted[i]);
+  // The same lines under another line ending, which is the model's to decide.
+  if (same()) return;
+  model.pushEditOperations(null, lineEdits(model.getLinesContent(), wanted), () => null);
+  // A diff that did not add up - none has - is not what gets written.
+  if (!same()) model.pushEditOperations(null, [{ range: model.getFullModelRange(), text: source }], () => null);
+}
+
+// What changes between two texts, line by line, as one batch of edits - not
+// the whole text put over the whole text. Monaco keeps the caret, the
+// breakpoints and the marked lines by what the edits touch, and under a whole
+// replacement all it could keep was their OFFSET: Format over sixty lines
+// with trailing blanks left the caret twenty lines further down, and two
+// breakpoints on two statements as one, in the middle of a string.
+//
+// Lines are paired by what they say - case and white space aside, which is
+// what Format changes - and a paired line is edited where it differs. The
+// legacy computer on purpose: the default one drops a blank line before a
+// blank last line, and asserts on some inputs.
+function lineEdits(before, after) {
+  const key = (line) => line.replace(/\s+/g, "").toUpperCase();
+  const { changes } = linesDiffComputers.getLegacy().computeDiff(before.map(key), after.map(key), {
+    ignoreTrimWhitespace: false,
+    maxComputationTimeMs: 100,
+    computeMoves: false,
+  });
+  const edits = [];
+  const endOf = (line) => before[line - 1].length + 1;
+  const edit = (l1, c1, l2, c2, text) => edits.push({ range: new monaco.Range(l1, c1, l2, c2), text, forceMoveMarkers: l1 === l2 && c1 === c2 });
+  const editLine = (line, text) => {
+    const old = before[line - 1];
+    if (old === text) return;
+    let start = 0;
+    while (start < old.length && start < text.length && old[start] === text[start]) start++;
+    let end = 0;
+    while (end < old.length - start && end < text.length - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
+    edit(line, start + 1, line, old.length - end + 1, text.slice(start, text.length - end));
+  };
+  // The next line of each text not dealt with yet.
+  let line = 1;
+  let next = 1;
+  for (const { original, modified } of changes) {
+    const from = original.startLineNumber;
+    const to = original.endLineNumberExclusive - 1;
+    while (line < from) editLine(line++, after[next++ - 1]);
+    const now = after.slice(next - 1, modified.endLineNumberExclusive - 1);
+    line = to + 1;
+    next = modified.endLineNumberExclusive;
+    if (now.length === to - from + 1) now.forEach((text, i) => editLine(from + i, text));
+    else if (to < from) {
+      if (from <= before.length) edit(from, 1, from, 1, `${now.join("\n")}\n`);
+      else edit(before.length, endOf(before.length), before.length, endOf(before.length), `\n${now.join("\n")}`);
+    } else if (now.length > 0) edit(from, 1, to, endOf(to), now.join("\n"));
+    else if (to < before.length) edit(from, 1, to + 1, 1, "");
+    else if (from > 1) edit(from - 1, endOf(from - 1), to, endOf(to), "");
+  }
+  while (line <= before.length) editLine(line++, after[next++ - 1]);
+  return edits;
 }
 
 function closeUndoSteps() {

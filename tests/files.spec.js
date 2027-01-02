@@ -85,6 +85,27 @@ test("the first file cannot be closed, a later one can", async ({ page }) => {
   expect(await openFiles(page)).toEqual([NAV_APP]);
 });
 
+// Removing a file disposes its history with it and stores the draft without
+// it, so one ✕ beside the wrong name was the end of that file.
+test("a file removed by mistake is put back as it was", async ({ page }) => {
+  await open(page);
+  await addNamedFile(page, "zcl_helper.clas.abap");
+  await setSource(page, `${await getSource(page, "zcl_helper.clas.abap")}\n* an hour of work`, "zcl_helper.clas.abap");
+  await addNamedFile(page, "zcl_helper.clas.testclasses.abap");
+
+  await page.locator('.file-close[data-close="zcl_helper.clas.abap"]').click();
+  expect(await openFiles(page)).toEqual([MAIN_FILE]);
+  await expect(page.locator("#status")).toContainText("zcl_helper.clas.abap and zcl_helper.clas.testclasses.abap removed");
+  // From the keyboard too: the focus does not fall out of the strip.
+  await expect(page.locator("[data-put-back]")).toBeFocused();
+  await page.keyboard.press("Enter");
+
+  await expect(page.locator(".file-tab.is-active")).toContainText("zcl_helper.clas.abap");
+  expect(await openFiles(page)).toEqual([MAIN_FILE, "zcl_helper.clas.abap", "zcl_helper.clas.testclasses.abap"]);
+  expect(await getSource(page, "zcl_helper.clas.abap")).toContain("an hour of work");
+  await expect(page.locator("[data-put-back]")).toHaveCount(0);
+});
+
 test("a class whose name does not match its file is explained", async ({ page }) => {
   await open(page);
 

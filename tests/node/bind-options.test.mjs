@@ -44,6 +44,38 @@ test("the public attributes, in order - chained DATA too, not a reference, not a
   assert.deepEqual(publicAttributes("no class here"), []);
 });
 
+// What the bind select offers ends up in the chain as client->_bind( x ).
+test("no attribute is a component of a structure, a table by its own type's name, or a piece of a VALUE", () => {
+  const app = `CLASS zcl_app DEFINITION DEFERRED.
+CLASS zcl_app DEFINITION PUBLIC.
+  PUBLIC SECTION.
+    TYPES: BEGIN OF ty_s_row,
+             title TYPE string,
+           END OF ty_s_row.
+    TYPES ty_t_row TYPE STANDARD TABLE OF ty_s_row WITH EMPTY KEY.
+    DATA t_list TYPE ty_t_row.
+    DATA s_one TYPE ty_s_row.
+    DATA: BEGIN OF screen,
+            field TYPE string,
+          END OF screen,
+          after TYPE string.
+    DATA icon TYPE string VALUE \`data:x,DATA. http://www.w3.org\`.
+    DATA: first TYPE string VALUE 'a, b TYPE i', count TYPE i VALUE 5 READ-ONLY.
+    DATA code(10) TYPE c.
+    DATA theirs TYPE zcl_other=>ty_t_row.
+    DATA one_of_theirs TYPE zcl_other=>ty_s_row.
+ENDCLASS.`;
+  assert.deepEqual(publicAttributes(app), [
+    { name: "t_list", type: "ty_t_row", table: true },
+    { name: "after", type: "string", table: false },
+    { name: "icon", type: "string", table: false },
+    { name: "first", type: "string", table: false },
+    { name: "count", type: "i", table: false },
+    { name: "code", type: "c", table: false },
+    { name: "theirs", type: "zcl_other=>ty_t_row", table: true },
+  ]);
+});
+
 test("the client as the chain calls it, and the binding and event ABAP written with it", () => {
   assert.equal(clientOf(APP), "client");
   assert.equal(clientOf("v = me->client->_bind( name )"), "me->client");

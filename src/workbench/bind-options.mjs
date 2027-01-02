@@ -8,7 +8,7 @@
 // abap2UI5/abap2UI5): bind instead of type. Read off the text, as
 // deep-link.mjs reads a class's neighbours - no registry, no worker - and
 // pure, so tests/node holds it.
-import { withoutComments } from "./chain-read.mjs";
+import { codeOnly, withoutComments } from "./chain-read.mjs";
 
 /** @typedef {{ name: string, type: string, table: boolean }} Attribute */
 
@@ -16,28 +16,38 @@ import { withoutComments } from "./chain-read.mjs";
  * The public instance attributes of the first class defined in `source`, in
  * the order they are declared: `DATA x TYPE …` and the chained `DATA: a TYPE
  * …, b TYPE …`. CLASS-DATA is left out (it binds the same, but the guide
- * never does it), and so is everything after PROTECTED or PRIVATE SECTION.
+ * never does it), and so is everything after PROTECTED or PRIVATE SECTION, a
+ * reference, and a structure: neither it nor the components of a `BEGIN OF`
+ * block, which are no attributes of their own, is a value a property shows.
  * @param {string} source
  * @returns {Attribute[]}
  */
 export function publicAttributes(source) {
-  const code = withoutComments(source);
-  const definition = /\bCLASS\s+\w+\s+DEFINITION\b[\s\S]*?\bENDCLASS\s*\./i.exec(code)?.[0];
+  const code = codeOnly(source);
+  const definition = /\bCLASS\s+\w+\s+DEFINITION\b(?!\s+(?:DEFERRED|LOAD)\b)[\s\S]*?\bENDCLASS\s*\./i.exec(code)?.[0];
   if (!definition) return [];
   const publicPart = /\bPUBLIC\s+SECTION\s*\.([\s\S]*?)(?:\b(?:PROTECTED|PRIVATE)\s+SECTION\s*\.|\bENDCLASS\s*\.)/i.exec(definition)?.[1] ?? "";
+  const structures = new Set([...code.matchAll(/\bBEGIN\s+OF\s+(\w+)/gi)].map((m) => m[1].toLowerCase()));
+  const tables = new Set([...code.matchAll(/(\w+)\s+TYPE\s+(?:(?:STANDARD|SORTED|HASHED)\s+)?TABLE\s+OF\b/gi)].map((m) => m[1].toLowerCase()));
   const out = [];
+  let inBlock = 0;
   // Statement by statement: a chained DATA is one statement with commas.
   for (const statement of publicPart.split(".")) {
-    const m = /^\s*DATA\s*(:?)\s*([\s\S]*)$/i.exec(statement);
+    const m = /^\s*DATA\b\s*(:?)\s*([\s\S]*)$/i.exec(statement);
     if (!m) continue;
     const parts = m[1] === ":" ? m[2].split(",") : [m[2]];
     for (const part of parts) {
-      const d = /^\s*([a-z_]\w*)\s+(TYPE|LIKE)\s+([\s\S]+?)\s*$/i.exec(part);
+      if (/^\s*BEGIN\s+OF\b/i.test(part)) inBlock += 1;
+      else if (/^\s*END\s+OF\b/i.test(part)) inBlock -= 1;
+      if (inBlock > 0) continue;
+      const d = /^\s*([a-z_]\w*)(?:\(\s*\d+\s*\))?\s+(TYPE|LIKE)\s+([\s\S]+?)\s*$/i.exec(part);
       if (!d) continue;
-      const type = d[3].replace(/\s+/g, " ").replace(/\s+READ-ONLY$/i, "");
+      const type = d[3].replace(/\s+/g, " ").replace(/\s+READ-ONLY\b/i, "").replace(/\s+VALUE\s.*$/i, "");
       // REF TO is an object, not a value to show; a binding needs data.
-      if (/^REF\s+TO\b/i.test(type)) continue;
-      out.push({ name: d[1].toLowerCase(), type, table: /\bTABLE\s+OF\b|^t{1,2}_|_t(ab)?$/i.test(type) || /^(STANDARD|SORTED|HASHED)\b/i.test(type) });
+      if (/^REF\s+TO\b/i.test(type) || /^(?:\w+=>)?ty_s_/i.test(type) || structures.has(type.toLowerCase())) continue;
+      const table =
+        /\bTABLE\s+OF\b|^(?:\w+=>)?(?:ty_)?tt?_|_t(ab)?$/i.test(type) || /^(STANDARD|SORTED|HASHED)\b/i.test(type) || tables.has(type.toLowerCase());
+      out.push({ name: d[1].toLowerCase(), type, table });
     }
   }
   return out;

@@ -176,7 +176,7 @@ The rest of the concept's loop, on the same sheet:
   page, stops picking.
 - **Bind instead of type** (step 3, `bind-options.mjs`): next to each
   property, the app's public attributes (`publicAttributes( )`, read off the
-  class definition; references left out) as one `_bind` each - a binding
+  class definition; references and structures left out) as one `_bind` each - a binding
   writes back what is typed, and the `_bind_edit` the sheet offered beside
   it until abap2UI5 1.150.0 is gone from the client - in the shape the chain
   already calls the client by (`clientOf( )`). The value goes to

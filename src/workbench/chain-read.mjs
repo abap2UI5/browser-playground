@@ -63,6 +63,11 @@ export function withoutComments(source) {
   return out;
 }
 
+// The source with its comments and its literals blanked, character for
+// character: for a reader that cuts it at full stops and commas, which a
+// literal may hold as well.
+export const codeOnly = (source) => maskSource(source).mask;
+
 function maskSource(source) {
   const mask = source.split("");
   const strings = [];

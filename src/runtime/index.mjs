@@ -43,6 +43,17 @@ function freshSession() {
   abap.Classes["Z2UI5_CL_UI5_HTTP_HANDLER"]?.so_sticky_handler?.clear?.();
   const context = abap.context;
   for (const store of [context.dataClusters, context.userParameters, context.onChange]) store?.clear?.();
+  forgetLastRequest();
+}
+
+// The part of it a system drops after EVERY request of a stateless app: ABAP
+// memory and SY belong to the internal session, which ends with the answer. An
+// app that EXPORTed TO MEMORY on one click and read it on the next worked here
+// and nowhere else. A stateful app keeps its session, and with it both.
+function forgetLastRequest() {
+  const abap = globalThis.abap;
+  if (abap.Classes["Z2UI5_CL_UI5_HTTP_HANDLER"]?.so_sticky_handler?.get?.()) return;
+  abap.context.dataClusters?.delete?.("MEMORY");
   const sy = abap.builtin.sy.get();
   for (const field of ["msgid", "msgty", "msgno", "msgv1", "msgv2", "msgv3", "msgv4", "subrc", "tabix", "index", "dbcnt"]) {
     sy[field]?.clear?.();
@@ -79,6 +90,7 @@ export async function roundtrip(body) {
   // draft at the END of a roundtrip - so an app's main( ) saw the time the
   // previous roundtrip ended, and a click after UTC midnight got yesterday.
   globalThis.abap.statements.getTime();
+  forgetLastRequest();
   let res;
   try {
     res = await globalThis.abap.Classes["ZCL_PG_BRIDGE"].post({ iv_body: body });

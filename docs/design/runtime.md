@@ -201,6 +201,8 @@ see [panel.md](panel.md).
 (`freshSession( )` in `index.mjs`): the handler of a stateful app, `EXPORT TO
 MEMORY`/`DATABASE`, `SET PARAMETER`, the message in SY. A Run after a stateful
 app used to start inside that app's session.
+ABAP memory and the message in SY go before every roundtrip too, unless the
+app is stateful: on a system they end with the request.
 
 ## The page's Content-Security-Policy
 

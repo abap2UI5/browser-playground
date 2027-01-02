@@ -237,9 +237,7 @@ test("a second run replaces the class rather than keeping the first version", as
 // A Run is a new user session, not only a fresh database: the handler of a
 // stateful app, what EXPORT put aside and the last message in SY used to be
 // there still, and the next app was started inside the old session.
-test("a Run starts a new session: nothing of a stateful app, MEMORY or SY is left", async ({ page }) => {
-  await open(page);
-  await setSource(page, `CLASS ${MAIN_CLASS} DEFINITION PUBLIC CREATE PUBLIC.
+const sessionApp = (stateful) => `CLASS ${MAIN_CLASS} DEFINITION PUBLIC CREATE PUBLIC.
   PUBLIC SECTION.
     INTERFACES z2ui5_if_app.
 ENDCLASS.
@@ -255,29 +253,51 @@ CLASS ${MAIN_CLASS} IMPLEMENTATION.
     WRITE '@KERNEL session.set(abap.Classes.Z2UI5_CL_UI5_HTTP_HANDLER.so_sticky_handler.get() ? "old" : "new");'.
     WRITE |session { session }, memory { mem }, indx { db }, message "{ said }"|.
     mem = mem + 1.
+    db = db + 1.
     EXPORT value = mem TO MEMORY ID 'PG'.
-    EXPORT value = mem TO DATABASE indx(pg) ID 'PG'.
+    EXPORT value = db TO DATABASE indx(pg) ID 'PG'.
     MESSAGE e001(zpg) INTO text.
-    client->set_session_stateful( ).
-    client->view_display( z2ui5_cl_ui5_view_builder=>factory(
-        )->ele( n = \`View\` ns = \`mvc\`
-            )->a( n = \`xmlns\`     v = \`sap.m\`
-            )->a( n = \`xmlns:mvc\` v = \`sap.ui.core.mvc\`
-            )->tag( \`Text\`
-                )->a( n = \`text\` v = \`up\`
-        )->stringify( ) ).
+    IF client->check_on_init( ).
+      ${stateful ? "client->set_session_stateful( )." : ""}
+      client->view_display( z2ui5_cl_ui5_view_builder=>factory(
+          )->ele( n = \`View\` ns = \`mvc\`
+              )->a( n = \`xmlns\`     v = \`sap.m\`
+              )->a( n = \`xmlns:mvc\` v = \`sap.ui.core.mvc\`
+              )->tag( \`Button\`
+                  )->a( n = \`id\`    v = \`btnAgain\`
+                  )->a( n = \`text\`  v = \`Again\`
+                  )->a( n = \`press\` v = client->_event( \`AGAIN\` )
+          )->stringify( ) ).
+    ENDIF.
   ENDMETHOD.
 ENDCLASS.
-`);
-  const first = 'session new, memory 0, indx 0, message ""';
+`;
+
+async function runAnew(page) {
+  const before = await page.locator("#app").getAttribute("data-src");
+  await page.locator("#run").click();
+  await expect(page.locator("#app")).not.toHaveAttribute("data-src", before ?? "", { timeout: 60000 });
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+}
+
+test("a Run starts a new session: nothing of a stateful app, MEMORY or SY is left", async ({ page }) => {
+  await open(page);
   await openPanelTab(page, "console");
-  for (const n of [1, 2]) {
-    const before = await page.locator("#app").getAttribute("data-src");
-    await page.locator("#run").click();
-    await expect(page.locator("#app")).not.toHaveAttribute("data-src", before ?? "", { timeout: 60000 });
-    await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
-    await expect(page.locator(".console .console-body"), `Run ${n}`).toHaveText(first);
-  }
+  const written = page.locator(".console .console-body");
+  await setSource(page, sessionApp(true));
+  await runAnew(page);
+  await expect(written).toHaveText(['session new, memory 0, indx 0, message ""']);
+  // Within the session everything is kept.
+  await control(page, "btnAgain").click();
+  await expect(written.nth(1)).toHaveText('session old, memory 1, indx 1, message "EZPG"');
+
+  await setSource(page, sessionApp(false));
+  await runAnew(page);
+  await expect(written).toHaveText(['session new, memory 0, indx 0, message ""']);
+  // A stateless app's ABAP memory and SY end with the request, as on a system;
+  // what it put into the database does not.
+  await control(page, "btnAgain").click();
+  await expect(written.nth(1)).toHaveText('session new, memory 0, indx 1, message ""');
 });
 
 test("the reported errors do not outlive the run that reported them", async ({ page }) => {

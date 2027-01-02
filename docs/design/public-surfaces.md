@@ -24,8 +24,9 @@ deploy — readers get the published playground, never your checkout.
   reader copies out of the address bar, is translated to the raw file behind
   it before the list looks at it (`rawFor()`). Several `src` parameters open
   several files; **the first file is the
-  app**. Classes the app needs are looked for beside it: siblings only, at most
-  6 files, 2 levels deep, silent when a name is not found. So are its own
+  app**. Classes the app needs - its superclass, interfaces and exception
+  classes among them - are looked for beside it: siblings only, at most
+  6 objects, 2 levels deep, silent when a name is not found. So are its own
   tables (`usedTables( )`: a z/y name after FROM, JOIN, INSERT, UPDATE,
   MODIFY, DELETE FROM or TYPE): the `.tabl.xml` beside the class, the
   `.tabu.json` from `../data/` - where abapGit and the playground's export

@@ -156,6 +156,12 @@ export function instantiatedClasses(source) {
   // Comments are stripped first, or the sentence "this app calls zcl_helper"
   // in a header comment would be followed as if it were code.
   const code = withoutComments(source);
+  // What the class is built on comes first: without its superclass or an
+  // interface it implements, nothing in it compiles.
+  for (const [, name] of code.matchAll(/\bINHERITING\s+FROM\s+([a-z_]\w*)/gi)) add(name);
+  for (const [, list] of code.matchAll(/\bINTERFACES\b\s*:?([^.]*)/gi)) {
+    for (const [, name] of list.matchAll(/(?:^|,)\s*([a-z_]\w*)/g)) add(name);
+  }
   for (const [, name] of code.matchAll(/\bNEW\s+([a-z_]\w*)\s*\(/gi)) add(name);
   for (const [, name] of code.matchAll(/\bCREATE\s+OBJECT\s+\w+\s+TYPE\s+([a-z_]\w*)/gi)) add(name);
   for (const [, name] of code.matchAll(/\b([a-z_]\w*)\s*=>/gi)) add(name);
@@ -168,6 +174,11 @@ export function instantiatedClasses(source) {
   // so a sentence that mentions one is not followed; a literal that names a
   // class that is not there costs the one 404 any other name does.
   for (const [, name] of code.matchAll(/[`']([yz](?:\w*_)?cl_\w+)[`']/gi)) add(name);
+  // Exception classes, which are named where they are caught, declared or
+  // raised - several in one RAISING or CATCH, hence by their name.
+  for (const [, list] of code.matchAll(/\b(?:CATCH|RAISING|EXCEPTION\s+TYPE)\b([^.]*)/gi)) {
+    for (const [name] of list.matchAll(/\b[yz](?:\w*_)?cx_\w+/gi)) add(name);
+  }
   return [...names];
 }
 
@@ -229,10 +240,14 @@ const MAX_DEPTH = 2;
 
 export async function followNavigation(files) {
   const found = [];
+  // Objects, not files: a table and its rows are two files and one object,
+  // and counted as two they used up the bound - three tables with their rows
+  // left no room for the class the app calls.
+  let objects = 0;
   const seen = new Set(files.map((f) => f.name));
   let frontier = files;
 
-  for (let depth = 0; depth < MAX_DEPTH && found.length < MAX_FOLLOWED; depth++) {
+  for (let depth = 0; depth < MAX_DEPTH && objects < MAX_FOLLOWED; depth++) {
     const wanted = new Map();
     const tables = new Map();
     for (const file of frontier) {
@@ -247,7 +262,7 @@ export async function followNavigation(files) {
       for (const name of instantiatedClasses(file.source)) {
         // An interface's constants are read with `=>` too, and its file is
         // an .intf.abap - asked for as a class it could never be found.
-        const fileName = /^[yz]if_/i.test(name) ? `${name}.intf.abap` : `${name}.clas.abap`;
+        const fileName = /^[yz](?:[a-z0-9]+_)*?(cl|cx|if)_/i.exec(name)?.[1].toLowerCase() === "if" ? `${name}.intf.abap` : `${name}.clas.abap`;
         if (seen.has(fileName) || wanted.has(fileName)) continue;
         wanted.set(fileName, new URL(fileName, from).href);
       }
@@ -255,13 +270,14 @@ export async function followNavigation(files) {
     // A table the code uses, with its rows when they are there - the pair a
     // link would otherwise have had to name in two more ?src= parameters.
     // Within the same bound as the classes; a table found counts as one.
-    for (const [name, from] of [...tables].slice(0, MAX_FOLLOWED - found.length)) {
+    for (const [name, from] of [...tables].slice(0, MAX_FOLLOWED - objects)) {
       const places = tablePlaces(name, from);
       const table = await optionalSibling(places.table[0], (t) => /<abapGit\b/.test(t) && /<DD02V>/.test(t));
       if (table === undefined) continue;
       const tableName = `${name}.tabl.xml`;
       origins.set(tableName, places.table[0]);
       found.push({ name: tableName, source: table });
+      objects += 1;
       seen.add(tableName);
       for (const href of places.rows) {
         const rows = await optionalSibling(href, (t) => /^\s*\[/.test(t.replace(/^\uFEFF/, "")));
@@ -276,7 +292,7 @@ export async function followNavigation(files) {
 
     const fetched = (
       await Promise.all(
-        [...wanted].slice(0, MAX_FOLLOWED - found.length).map(async ([name, href]) => {
+        [...wanted].slice(0, MAX_FOLLOWED - objects).map(async ([name, href]) => {
           try {
             checkAllowed(new URL(href), ALLOWED_HOSTS);
             // A sibling that does not answer is a sibling that is not there:
@@ -300,6 +316,7 @@ export async function followNavigation(files) {
     if (fetched.length === 0) break;
     for (const file of fetched) seen.add(file.name);
     found.push(...fetched);
+    objects += fetched.length;
     frontier = fetched;
   }
 

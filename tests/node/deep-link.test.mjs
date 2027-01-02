@@ -125,6 +125,20 @@ test("the classes a source needs from beside it - not the framework's, not a com
   assert.deepEqual(instantiatedClasses(source).sort(), ["zcl_created", "zcl_detail", "zcl_typed", "zcl_util"]);
 });
 
+test("a superclass, the interfaces and the exception classes are needed from beside it too", () => {
+  const source = [
+    "CLASS zcl_app DEFINITION PUBLIC INHERITING FROM zcl_base CREATE PUBLIC.",
+    "  PUBLIC SECTION.",
+    "    INTERFACES: z2ui5_if_app, zif_first,",
+    "      zif_second.",
+    "    INTERFACES if_serializable_object.",
+    "    METHODS run IMPORTING i TYPE i RAISING zcx_one zcx_two.",
+    "ENDCLASS.",
+    "    TRY. RAISE EXCEPTION TYPE zcx_three EXPORTING a = 1. CATCH zcx_one cx_root INTO DATA(x). ENDTRY.",
+  ].join("\n");
+  assert.deepEqual(instantiatedClasses(source).sort(), ["zcl_base", "zcx_one", "zcx_three", "zcx_two", "zif_first", "zif_second"]);
+});
+
 // abap2UI5/abap2UI5#3075: the samples are z2ui5_ classes too, and a bare
 // /^z2ui5_/ took 024's NEW z2ui5_cl_smp_app_025( ) for the framework's.
 test("a sample's z2ui5_ sibling is followed - only abap2UI5's own objects are the framework", () => {
@@ -200,4 +214,30 @@ test("a table file is a link of its own, and a linked class brings its table and
   const lone = await followNavigation(await fetchLinkedFiles(params("https://raw.githubusercontent.com/o/r/main/src/zcl_b.clas.abap")));
   assert.deepEqual(lone, []);
   assert.deepEqual(requested.filter((r) => r.includes("zgone")), ["https://raw.githubusercontent.com/o/r/main/src/zgone.tabl.xml"]);
+});
+
+test("a table and its rows count as one of the six - three tables still leave room for the class the app calls", async (t) => {
+  const answers = (app, others) => t.mock.method(globalThis, "fetch", async (href) => {
+    const name = String(href).split("/").pop();
+    requested.push(name);
+    if (name === "zcl_app.clas.abap") return new Response(app);
+    if (others(name) && name.endsWith(".tabl.xml")) return new Response("<abapGit><DD02V></DD02V></abapGit>");
+    if (others(name) && name.endsWith(".tabu.json")) return new Response("[]");
+    if (others(name)) return new Response(CLASS);
+    return new Response("Not Found", { status: 404 });
+  });
+  const follow = async () => (await followNavigation(await fetchLinkedFiles(params("https://raw.githubusercontent.com/o/r/main/src/zcl_app.clas.abap")))).map((f) => f.name);
+
+  const reads = (n) => Array.from({ length: n }, (_, i) => `SELECT * FROM zt${i} INTO TABLE @DATA(t${i}).`).join("\n");
+  answers(`CLASS zcl_app DEFINITION PUBLIC.\nENDCLASS.\n${reads(3)}\nNEW zcl_detail( ). z2ui5_if_smp_x=>a.`, () => true);
+  const three = await follow();
+  assert.ok(three.includes("zcl_detail.clas.abap"), three.join());
+  assert.ok(three.includes("z2ui5_if_smp_x.intf.abap"), "an interface under a prefix is asked for as one");
+
+  // Past six objects nothing more is asked for, rather than all but the last few.
+  forgetOrigins();
+  answers(`CLASS zcl_app DEFINITION PUBLIC.\nENDCLASS.\n${reads(6)}\n${Array.from({ length: 9 }, (_, i) => `NEW zcl_d${i}( ).`).join(" ")}`, () => true);
+  const six = await follow();
+  assert.deepEqual(six.filter((n) => n.endsWith(".clas.abap")), []);
+  assert.equal(six.length, 12);
 });

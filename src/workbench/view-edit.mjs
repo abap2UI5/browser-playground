@@ -169,7 +169,9 @@ function parse(text) {
 // it arrives as a new element written from its text - and its event became
 // the literal `.eB()`, its binding the string `{/NAME}`: a Save that worked
 // and an app whose button raised nothing. A new element carrying one of these
-// renderings is refused rather than frozen into a string.
+// renderings is refused rather than frozen into a string. Not over
+// `b = abap_true`, which renders as the `true` it means: one
+// `enabled="true"` in the chain refused every new control that said the same.
 let rendered = new Set();
 const renderedKey = (name, value) => `${name}\u0000${value}`;
 function renderedNonLiterals(was, node) {
@@ -177,7 +179,7 @@ function renderedNonLiterals(was, node) {
   const walk = (el, n) => {
     if (!el || !n) return;
     for (const attr of n.attrs ?? []) {
-      if (attr.literal !== undefined || !el.hasAttribute(attr.name)) continue;
+      if (attr.literal !== undefined || /^abap_(?:true|false)$/i.test(attr.raw) || !el.hasAttribute(attr.name)) continue;
       out.add(renderedKey(attr.name, el.getAttribute(attr.name)));
     }
     const kids = [...el.children];
@@ -203,7 +205,15 @@ function merge(wanted, was, node) {
   // tags. A view that wants text says `<Text text="…"/>`, which is also what
   // the reconstruction shows - so text here is something the editor typed and
   // this has to refuse rather than drop.
+  // A comment the same: no call for one, and a control commented out is a
+  // control taken out of the ABAP, its binds and events with it.
   for (const child of wanted.childNodes) {
+    if (child.nodeType === 8) {
+      return no(
+        `\`${wanted.tagName}\` has an XML comment inside it. The builder writes none, so what is in it would be lost. ` +
+          "Put the note in the ABAP, or take the comment out.",
+      );
+    }
     if ((child.nodeType === 3 || child.nodeType === 4) && child.nodeValue.trim() !== "") {
       return no(`\`${wanted.tagName}\` has text inside it. The builder writes attributes, not text between tags.`);
     }

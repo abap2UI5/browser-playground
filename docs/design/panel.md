@@ -104,7 +104,7 @@ refusals below.
 What it will not do it says instead of guessing: a view built with a LOOP or an
 IF, a control name held in a variable, two views in one method, the same
 attribute set twice on one control, text between two tags (the builder sets
-attributes; it has no call for a text node), a value with a line break in it.
+attributes; it has no call for a text node), an XML comment, a value with a line break in it.
 The button is disabled with that sentence as its title. Two more are refused
 at Save, because only the edit decides them: a change that needs the full
 rewrite while a chain variable is used later in the method (the rewrite is one

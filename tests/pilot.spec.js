@@ -445,6 +445,25 @@ test("several apps side by side: the Pilot opens one beside, works in both, and 
   await expect(page.frameLocator("#app").getByText("Hello Blue!")).toBeVisible();
 });
 
+test("an app closed while it is still starting does not hold the agent up", async ({ page }) => {
+  // The second app's document never arrives, as on a dead connection.
+  await page.route(/app\/index\.html\?.*pilot=2/, () => {});
+  const requests = await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "You closed it." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open the value help sample beside");
+  await page.locator(".pilot-tab-close").click({ timeout: 30000 });
+  await expect(page.locator(".pilot-tab")).toHaveCount(1);
+  // Not the thirty seconds an app is given to start, and not as a failed start.
+  await expect(page.locator(".pilot-assistant").last()).toContainText("You closed it.", { timeout: 10000 });
+  const result = requests[1].body.messages.at(-1).content[0];
+  expect(result.is_error).toBe(true);
+  expect(result.content).toContain("was closed before it started");
+});
+
 test("an app the agent was fetching when the reader pressed Stop is not opened after it", async ({ page }) => {
   const cls = "z2ui5_cl_smpc_app_001";
   let arrive = () => {};

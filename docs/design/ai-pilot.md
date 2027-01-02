@@ -169,7 +169,9 @@ them, so `pilotRan( )` reloads every other tab on the new Run number, or
 closes one whose class left the files - and the Pilot's `run` waits until
 every tab has started again before it reads a screen. A step parked for a
 frame that a Run replaced is refused with it, and never handed to the new
-document's app start (`offerFrameBridge( )` in `agent-hooks.mjs`). A pick in the samples browser goes to
+document's app start (`offerFrameBridge( )` in `agent-hooks.mjs`). A tab the
+reader closes while its app is starting ends the wait for it at once
+(`started( )`). A pick in the samples browser goes to
 the Pilot on this page (`pilotPicked( )`): in place of the app on screen, or
 beside after the strip's **+ App**, and a catalogue row of a sample the page
 carries opens that copy instead of fetching it; a saved draft is a pick like

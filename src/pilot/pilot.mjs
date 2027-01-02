@@ -193,7 +193,9 @@ function loadFrame(tab) {
 // the app "did not start within 30 seconds", the dump itself lost.
 async function started(tab, versionBefore) {
   const until = performance.now() + 30000;
-  while (performance.now() < until) {
+  // Closed by the reader meanwhile: nothing is coming, and the wait over it
+  // kept the agent from its next step for the rest of the thirty seconds.
+  while (performance.now() < until && tabs.includes(tab)) {
     let rendering;
     try {
       rendering = frameApi(tab)?.busy() !== false;
@@ -237,11 +239,15 @@ async function openApp(files, { beside = false, tab: target } = {}) {
     el.stage.querySelector(".app-frame").append(frame);
     tab = addTab(id, frame, cls);
   }
+  const closed = { started: false, status: `the tab of ${cls.toUpperCase()} was closed before it started` };
+  // Closed while its next app was being compiled.
+  if (!tabs.includes(tab)) return closed;
   tab.cls = cls;
   const before = tab.mirror.version;
   loadFrame(tab);
   showTab(tab.id);
   if (!(await started(tab, before))) {
+    if (!tabs.includes(tab)) return closed;
     const error = tab.mirror.error;
     return { started: false, status: error ? `${cls.toUpperCase()} did not start - ${error}` : `${cls.toUpperCase()} did not start within 30 seconds` };
   }

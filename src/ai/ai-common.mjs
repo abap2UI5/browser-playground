@@ -385,10 +385,15 @@ export async function runTurnLoop({ provider, messages, total, ui, speed, reques
     // valid one - a file one method short, an act one value fewer.
     const full = message.stop_reason === "model_context_window_exceeded";
     const cut = message.stop_reason === "max_tokens" || full;
-    messages.push({ role: "assistant", content: message.content });
+    // An answer can be empty - a turn ended right after the tool results, or
+    // cut before its first word - but a message in the history cannot: the
+    // API refuses every later request over it, until New chat.
+    const content = message.content.filter((b) => b.type !== "text" || b.text !== "");
+    messages.push({ role: "assistant", content: content.length > 0 ? content : [{ type: "text", text: "(No answer.)" }] });
     if (uses.length === 0) {
       if (full) ui.notice(CONTEXT_FULL);
       else if (cut) ui.notice("The answer was cut off - it ran out of room.");
+      else if (!content.some((b) => b.type === "text")) ui.notice(`The model ended without an answer - say "go on", or ask again.`);
       return;
     }
     if (full && fullText) {

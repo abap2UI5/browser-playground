@@ -735,6 +735,25 @@ test("on a phone the app and the chat take turns, the chat first, under the view
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
 });
 
+test("on a phone the strip of apps shows the tab of the app on screen", async ({ page }) => {
+  await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "Three are open." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.pilot-view[data-view="chat"]').click();
+  await say(page, "Open the value help sample twice beside");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Three are open.", { timeout: 90000 });
+  // The chat is forward again; the app, brought back, is the third.
+  await page.locator('.pilot-view[data-view="app"]').click();
+  await expect(page.locator('.pilot-tab[data-tab="3"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('.pilot-tab[data-tab="3"]')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".pilot-tab-close").last()).toBeInViewport({ ratio: 0.99 });
+});
+
 test("mobile toolbar shares the menus and restores desktop controls", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await openPilot(page);

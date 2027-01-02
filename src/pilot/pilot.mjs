@@ -331,6 +331,20 @@ function renderTabs() {
     const same = buttons.find((b) => !b.disabled && b.className === at.className && b.dataset.tab === at.dataset.tab && b.dataset.close === at.dataset.close);
     (same ?? buttons.find((b) => b.dataset.tab === visible))?.focus();
   }
+  tabInView();
+}
+
+// The strip scrolls where the apps do not fit beside each other - on a phone
+// from the second on: the tab of the app on screen is kept in it, with its x.
+function tabInView() {
+  const tab = el.tabs.querySelector('[aria-pressed="true"]');
+  if (!tab) return;
+  const strip = el.tabs.getBoundingClientRect();
+  const next = tab.nextElementSibling;
+  const end = (next?.classList.contains("pilot-tab-close") ? next : tab).getBoundingClientRect().right;
+  const start = tab.getBoundingClientRect().left;
+  if (end > strip.right) el.tabs.scrollLeft += end - strip.right + 8;
+  else if (start < strip.left) el.tabs.scrollLeft += start - strip.left - 8;
 }
 
 // ---------------------------------------------------------------- the page
@@ -610,6 +624,8 @@ function setView(view) {
   const next = view === "chat" ? "chat" : "app";
   document.body.dataset.view = next;
   for (const button of el.views) button.setAttribute("aria-selected", String(button.dataset.view === next));
+  // A strip that was not on screen has not scrolled.
+  if (next === "app") tabInView();
 }
 
 function setSees(open, chosen = false) {

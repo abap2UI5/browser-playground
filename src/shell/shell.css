@@ -735,6 +735,8 @@ iframe {
   box-shadow: 0 4px 16px rgba(0, 0, 0, .16); overflow: auto;
 }
 .insight-more-menu[hidden] { display: none; }
+/* A short window with the panel open: the pane cuts off what stands higher. */
+@media (max-height: 460px) { .insight-more-menu { max-height: 6.5rem; } }
 .insight-more-menu > button { text-align: left; padding: .3rem .6rem; border: 0; background: none; border-radius: 5px; font: inherit; color: var(--fg); cursor: pointer; }
 .insight-more-menu > button:hover, .insight-more-menu > button:focus-visible { background: var(--bg-sunken); }
 
@@ -1587,9 +1589,6 @@ button.insight-row {
   .examples-head { flex-wrap: wrap; }
   .examples-count { display: none; }
 }
-
-/* ------------------------------------------------------------------- chat */
-
 /* On a phone the class name left the sentence beside it ten pixels at 320:
    the title and the sentence wrap instead, and the class goes below. */
 @media (max-width: 600px) {
@@ -1597,6 +1596,9 @@ button.insight-row {
   .example-title, .example-note { white-space: normal; }
   .example-note { flex-basis: 100%; }
 }
+
+/* ------------------------------------------------------------------- chat */
+
 /* The AI chat lives in the AI Studio - see "The AI Studio" at the end of
    this file for the layout it is drawn in. */
 

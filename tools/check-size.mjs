@@ -69,8 +69,10 @@ const TRANSFERRED = [
    * draft a link or another tab writes over, the picks before the last
    * (files-ui.mjs, persistence.mjs, drafts.mjs), 0.6 KB together: all of it
    * has to have happened by the time the next keystroke is stored, so none
-   * of it can wait for a chunk. */
-  { file: "assets/shell.mjs", limit: 0.0425 * MB, note: "the shell itself, on every page" },
+   * of it can wait for a chunk. 0.044 MB with the round of fixes that came
+   * with it (view edit, the menus' keys, links that bring a superclass): no
+   * module joined the entry, twenty of them grew by 50 to 900 bytes. */
+  { file: "assets/shell.mjs", limit: 0.044 * MB, note: "the shell itself, on every page" },
   /* The stylesheets, apart on purpose: shell.css is on every page and
    * Monaco's only where an editor is drawn (index.html's inline script links
    * it; monacoCssPlugin in tools/esbuild-plugins.mjs keeps it out of

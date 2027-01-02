@@ -183,6 +183,7 @@ export function startRuntime() {
   let restarted;
   const restart = () => {
     worker.terminate();
+    for (const fn of debugListeners) fn({ event: "restarted" });
     const fresh = new Worker(new URL(SCRIPT, document.baseURI), { type: "module" });
     worker = fresh;
     restarted = new Promise((resolve, reject) => {
@@ -192,6 +193,14 @@ export function startRuntime() {
           // A fresh worker knows no breakpoints: what the page last told the
           // old one is told again, before anything can run in it.
           for (const [cmd, args] of sticky) fresh.postMessage({ debug: true, id: -1, cmd, args });
+          // The hold a Stop asks for is for this worker's first roundtrip
+          // and no later one's: kept, every restart after the first Stop ran
+          // through the breakpoints in the app's start.
+          const options = sticky.get("options");
+          if (options?.suspend !== undefined) {
+            const { suspend, ...kept } = options;
+            sticky.set("options", kept);
+          }
           resolve();
           return;
         }

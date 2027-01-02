@@ -103,6 +103,13 @@ export function runWhenFree() {
   return waitingRun;
 }
 
+/** Run, asked for by the reader: one under way is started from the text as it
+ *  was, so a change made since is run after it rather than left unsaid. The
+ *  text it is already running is not run twice. */
+export function runAsked() {
+  return running && JSON.stringify(getFiles()) !== lastRunText ? runWhenFree() : run();
+}
+
 // The same lock run( ) holds, for work that changes the classes without being
 // a Run - the AI Pilot's further apps (agent-hooks.mjs): waits out a run
 // under way, keeps the next one out until `work` is done.

@@ -485,6 +485,21 @@ test("a loop that never ends is stopped, and the next Run works again", async ({
   await expect(control(page, "txtOut")).toContainText("after the loop");
 });
 
+// Run only answered "one is under way" and returned: code changed during a run
+// and run with Ctrl+Enter left the app from before the change on screen under
+// "running". All in one go in the page, so the run is under way for certain.
+test("Ctrl+Enter during a run, on changed code, runs the change after it", async ({ page }) => {
+  await open(page);
+  await setSource(page, app("First Version", "out = `first`."));
+  await page.evaluate((source) => {
+    document.getElementById("run").click();
+    window.monaco.editor.getEditors()[0].getModel().setValue(source);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+  }, app("Second Version", "out = `second`."));
+  await expect(control(page, "txtOut")).toContainText("second", { timeout: 60000 });
+  await expect(page.locator("#status")).toHaveText("running");
+});
+
 // Two samples picked while a run is still starting both wait for it, and the
 // editor holds the second by the time it ends. Each used to run then, so the
 // second sample was started twice - the second time under a reader who had

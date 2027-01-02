@@ -60,7 +60,7 @@ import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
 import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
-import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runAsked, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
 import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
@@ -455,7 +455,7 @@ async function boot() {
   // the log, is exactly what the reader has to be looking at.
   // Not when the app's start stopped at a breakpoint: then the code is what
   // there is to look at (debug.mjs brings it forward).
-  const runAndShow = () => run().then((started) => started && !debugPaused() && tabs.show("right"));
+  const runAndShow = () => runAsked().then((started) => started && !debugPaused() && tabs.show("right"));
 
   runButton.addEventListener("click", runAndShow);
   undoButton.addEventListener("click", () => {

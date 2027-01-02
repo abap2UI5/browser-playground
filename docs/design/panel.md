@@ -317,8 +317,10 @@ value. `roundtrip()` in `src/runtime/index.mjs` returns what WRITE put into
 `abap.context.console` as `console` beside the answer and empties it every
 time; `resetDatabase()` clears it on every Run, so a WRITE in a class
 constructor (run while the classes are defined, before the first roundtrip)
-is lost. The output lives on the roundtrips, so it is bounded with them and a
-Run starts it afresh. The badge (`#console-count`) is a count, not a dot: the
+is lost. One roundtrip keeps the first 500,000 characters and says how many
+more there were (`browser-console.mjs`): a million-line loop froze the page.
+The output lives on the roundtrips, so it is bounded with them and a Run
+starts it afresh. The badge (`#console-count`) is a count, not a dot: the
 output is the app talking, not something gone wrong, and it never takes the
 panel the way a Log entry does - the Log stays quiet.
 

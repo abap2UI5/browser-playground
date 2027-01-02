@@ -315,8 +315,10 @@ export function updateFiles(files) {
     }
   }
 
+  let changed = false;
   for (const name of [...held.keys()]) {
     if (!wanted.has(name)) {
+      changed = true;
       removeFile(registry, name);
       held.delete(name);
       versions.delete(name);
@@ -347,7 +349,25 @@ export function updateFiles(files) {
     else if (moved.has(file.name)) versions.delete(file.name);
   }
 
+  if (changed || moved.size > 0) recheckAll();
   registry.parse();
+}
+
+// abaplint keeps what it found in an object until THAT object changes, and
+// what is wrong with one file is often in another: `zcl_b=>hello( )` written
+// before zcl_b was added stayed "Class zcl_b not found" - an error, so Run
+// stayed blocked - until somebody typed in the class that was right all
+// along, and a method renamed in one class left its callers clean. So any
+// change puts all of the reader's objects up for a new check; the corpus
+// depends on none of them and is left alone. What is dropped is what was
+// worked out from other objects - the findings, and a class's own definition
+// with the types it took from elsewhere. setDirty( ) would do it too and parse
+// every unchanged file again, half of the cost with six large classes open.
+function recheckAll() {
+  for (const object of /** @type {any[]} */ (userObjects())) {
+    object.syntaxResult = undefined;
+    object.setDefinition?.(undefined);
+  }
 }
 
 // Everything abaplint has to say about the user's files, in one run of the
@@ -443,6 +463,7 @@ export function applyAbaplintFixes(files) {
       .filter(Boolean));
     if (edits.length === 0) break;
     abaplint.Edits.applyEditList(registry, edits);
+    recheckAll();
     registry.parse();
     touched += edits.length;
   }

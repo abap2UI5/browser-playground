@@ -431,9 +431,19 @@ function orderedModels() {
 
 export const getSource = (name) => modelFor(name)?.getValue();
 
+// Where the reader was in each file - caret, scroll, folds - for when they
+// come back to it: setModel( ) alone opens a file at its first line, so a
+// look at the second file lost the place in the first.
+const viewStates = new WeakMap();
+
 export function openFile(name) {
   const model = modelFor(name);
-  if (model) editor.setModel(model);
+  const shown = editor.getModel();
+  if (!model || model === shown) return;
+  if (shown) viewStates.set(shown, editor.saveViewState());
+  editor.setModel(model);
+  const kept = viewStates.get(model);
+  if (kept) editor.restoreViewState(kept);
 }
 
 // Called whenever a different file is on screen, whoever put it there - the
@@ -497,6 +507,7 @@ export function setFiles(files) {
     const kept = modelFor(file.name);
     if (kept) {
       headerFolded.delete(kept);
+      viewStates.delete(kept);
       writeSource(file.name, file.source);
     } else createModel(file);
   }

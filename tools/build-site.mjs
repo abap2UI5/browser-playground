@@ -422,6 +422,11 @@ await writeFirstRun({ dist: DIST, samplesDir: BUILD_SAMPLES, log });
 // one of the four that answers with it.
 async function buildPage() {
   return esbuild.build({
+    // esbuild names every module in its metafile relative to this folder, and
+    // everything below - and check-size.mjs after it - looks for
+    // `src/shell/main.mjs`: started from another one, the build stopped on a
+    // stylesheet "Monaco's chunk" did not import.
+    absWorkingDir: ROOT,
     entryPoints: [
       { in: path.join(SHELL, "main.mjs"), out: "shell" },
       { in: path.join(ROOT, "src", "pilot", "pilot.css"), out: "pilot" },
@@ -556,6 +561,7 @@ async function buildMonacoCss() {
     process.exit(1);
   }
   const css = await esbuild.build({
+    absWorkingDir: ROOT,
     stdin: {
       contents: files.map((f) => `@import ${JSON.stringify(f)};`).join("\n"),
       resolveDir: ROOT,

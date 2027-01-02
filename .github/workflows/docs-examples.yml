@@ -47,8 +47,6 @@ jobs:
           node docs-site/scripts/list-runnable.mjs --json > "$RUNNER_TEMP/runnable.json"
           node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).length + ' examples')" "$RUNNER_TEMP/runnable.json"
 
-      - run: npx playwright install --with-deps chromium
-
       - name: Open each example in the playground
         env:
           RUNNABLE_JSON: ${{ runner.temp }}/runnable.json

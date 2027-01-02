@@ -114,6 +114,17 @@ test("read, written and read again: the house layout is a fixed point", () => {
   assert.deepEqual(layoutFindings(once), []);
 });
 
+test("a chain held in FINAL( ) reads and writes as one held in DATA( )", () => {
+  const source = SOURCE.replaceAll("DATA(", "FINAL(");
+  const chain = readViewChain(source);
+  assert.equal(chain.ok, true, chain.why);
+  assert.equal(chain.assignment, "FINAL(view) = ");
+  assert.deepEqual(chain.usedAfter, []);
+  const once = splice(source, chain, write(chain));
+  assert.ok(once.includes("    FINAL(view) = z2ui5_cl_ui5_view_builder=>factory("));
+  assert.equal(readViewChain(once).ok, true);
+});
+
 test("a CRLF file gets its chain back in CRLF", () => {
   const crlf = SOURCE.replaceAll("\n", "\r\n");
   const chain = readViewChain(crlf);

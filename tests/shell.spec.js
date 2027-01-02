@@ -195,6 +195,24 @@ test("Ctrl+S keeps the files as a draft, instead of offering to save the page", 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts") ?? "[]").length)).toBe(1);
 });
 
+// AltGr is Ctrl and Alt together on Windows, and Ctrl+Shift+S is the
+// browser's own screenshot: neither is this page's Ctrl+S or Ctrl+Enter.
+test("AltGr+Enter does not run, AltGr+S and Ctrl+Shift+S keep no draft", async ({ page }) => {
+  await open(page);
+  await page.locator("#splitter").focus();
+  const said = await page.evaluate(() => {
+    const status = document.getElementById("status");
+    const before = status.textContent;
+    const taken = [["Enter", { altKey: true }], ["s", { altKey: true }], ["S", { shiftKey: true }]].map(([key, more]) => {
+      const e = new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true, ...more });
+      document.activeElement.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    return { taken, same: status.textContent === before, drafts: localStorage.getItem("abap2ui5-playground:drafts") };
+  });
+  expect(said).toEqual({ taken: [false, false, false], same: true, drafts: null });
+});
+
 test("Auto runs the edit by itself, and hands Run back when it is switched off", async ({ page }) => {
   await open(page);
   const auto = page.locator("#autorun");

@@ -510,9 +510,11 @@ async function boot() {
   // Not from inside a dialog: Ctrl+S in the Share dialog's textarea, or
   // Ctrl+Enter in the samples browser's search, would act behind the modal
   // the reader is looking at.
+  // Nor with Alt, which is AltGr on Windows (Ctrl and Alt together), nor
+  // Ctrl+Shift+S, which is the browser's own screenshot in Firefox and Edge.
   document.addEventListener("keydown", (e) => {
-    if (!(e.metaKey || e.ctrlKey)) return;
-    const save = e.key === "s" || e.key === "S";
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const save = (e.key === "s" || e.key === "S") && !e.shiftKey;
     if (e.key !== "Enter" && !save) return;
     if (e.target instanceof Element && e.target.closest("dialog")) {
       if (save) e.preventDefault();

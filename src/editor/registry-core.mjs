@@ -631,9 +631,14 @@ function untab(source) {
   return out;
 }
 
+//
+// Under LF, whatever the file came with: the fixes write their own line
+// breaks as LF, so a CRLF file came back with both and never compared equal -
+// every press of Format said it had formatted it once more, and the blank
+// lines the rules fold stayed. The file's own ending goes back on at the end.
 export function formatFiles(files) {
   const reg = new abaplint.Registry(formatConfig());
-  for (const file of files) addFile(reg, { ...file, source: untab(file.source) });
+  for (const file of files) addFile(reg, { ...file, source: untab(file.source.replace(/\r\n/g, "\n")) });
   reg.parse();
 
   for (let round = 0; round < 3; round++) {
@@ -650,8 +655,10 @@ export function formatFiles(files) {
 
   const out = [];
   for (const file of files) {
-    const source = reg.getFileByName(uriFor(file.name))?.getRaw();
-    if (source !== undefined && source !== file.source) out.push({ name: file.name, source });
+    const printed = reg.getFileByName(uriFor(file.name))?.getRaw();
+    if (printed === undefined) continue;
+    const source = file.source.includes("\r\n") ? printed.replace(/\r?\n/g, "\r\n") : printed;
+    if (source !== file.source) out.push({ name: file.name, source });
   }
   return { formatted: out.length, files: out };
 }

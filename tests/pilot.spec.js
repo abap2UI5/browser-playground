@@ -464,6 +464,23 @@ test("an app closed while it is still starting does not hold the agent up", asyn
   expect(result.content).toContain("was closed before it started");
 });
 
+test("the keyboard focus stays in the strip of apps when a tab is pressed or closed", async ({ page }) => {
+  await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "Opened." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open the value help sample beside");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Opened.", { timeout: 60000 });
+  await page.locator('.pilot-tab[data-tab="1"]').press("Enter");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toBeFocused();
+  await page.locator(".pilot-tab-close").press("Enter");
+  await expect(page.locator(".pilot-tab")).toHaveCount(1);
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toBeFocused();
+});
+
 test("an app the agent was fetching when the reader pressed Stop is not opened after it", async ({ page }) => {
   const cls = "z2ui5_cl_smpc_app_001";
   let arrive = () => {};

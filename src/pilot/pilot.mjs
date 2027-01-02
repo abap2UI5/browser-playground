@@ -283,6 +283,11 @@ function renderTabs() {
   const key = JSON.stringify([visible, tabs.map((tab) => [tab.id, tab.mirror?.state.app || tab.cls])]);
   if (key === tabsDrawn && el.tabs.childElementCount > 0) return;
   tabsDrawn = key;
+  // The keyboard focus is on a button the strip is about to replace - the tab
+  // just pressed, the x just pressed: it goes to the same button of the new
+  // strip, or to the app on screen when that one is gone. Dropped to the body,
+  // the next Tab started at the top of the page again.
+  const at = el.tabs.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
   const buttons = [];
   for (const tab of tabs) {
     const button = document.createElement("button");
@@ -302,6 +307,7 @@ function renderTabs() {
       close.type = "button";
       close.className = "pilot-tab-close";
       close.title = `Close app ${tab.id}`;
+      close.dataset.close = tab.id;
       close.setAttribute("aria-label", `Close app ${tab.id}`);
       close.textContent = "×";
       close.addEventListener("click", () => closeTab(tab.id));
@@ -321,6 +327,10 @@ function renderTabs() {
   });
   buttons.push(add);
   el.tabs.replaceChildren(...buttons);
+  if (at) {
+    const same = buttons.find((b) => !b.disabled && b.className === at.className && b.dataset.tab === at.dataset.tab && b.dataset.close === at.dataset.close);
+    (same ?? buttons.find((b) => b.dataset.tab === visible))?.focus();
+  }
 }
 
 // ---------------------------------------------------------------- the page

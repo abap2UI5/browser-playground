@@ -21,11 +21,32 @@ import { installDebugger } from "./debug.mjs";
 installDebugger(globalThis.abap);
 
 // A fresh database: the empty image again (db-setup.mjs), and in it the
-// user's own tables with the rows they start with (createUserTables( ) below).
+// user's own tables with the rows they start with (createUserTables( ) below) -
+// and a fresh session around it (freshSession( )).
 export async function resetDatabase() {
   await reopenEmpty();
+  freshSession();
   created.clear();
   await createUserTables();
+}
+
+// What a user session holds beside the database, empty again. A Run is a new
+// session, and this used to outlive it:
+//   - the handler of a stateful app (set_session_stateful( )): the host keeps it
+//     between requests, and the next Run's app - any app - was started inside
+//     the session of the one before, without the rollbacks a stateless app gets;
+//   - EXPORT TO MEMORY / SHARED BUFFER / DATABASE indx, SET PARAMETER and
+//     ON CHANGE OF, which the runtime keeps on its context;
+//   - the message and the counters in SY.
+function freshSession() {
+  const abap = globalThis.abap;
+  abap.Classes["Z2UI5_CL_UI5_HTTP_HANDLER"]?.so_sticky_handler?.clear?.();
+  const context = abap.context;
+  for (const store of [context.dataClusters, context.userParameters, context.onChange]) store?.clear?.();
+  const sy = abap.builtin.sy.get();
+  for (const field of ["msgid", "msgty", "msgno", "msgv1", "msgv2", "msgv3", "msgv4", "subrc", "tabix", "index", "dbcnt"]) {
+    sy[field]?.clear?.();
+  }
 }
 
 // One roundtrip. Takes and returns exactly what travels over HTTP on a real

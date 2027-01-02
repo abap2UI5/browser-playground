@@ -2702,11 +2702,4 @@ html[data-page] body:not(.is-studio, .is-pilot, .is-embedded, .is-app-only, .has
     color: HighlightText;
     border-color: Highlight;
   }
-  /* Buttons that read as words in a sentence ("Add your API key", "Use a
-     model on your own machine") are told from the sentence by their colour
-     alone - and a button's text and the page's are one colour here. */
-  .chat-local-open,
-  .pilot-local-open,
-  .chat-key-open,
-  .pilot-key-open { text-decoration: underline; }
 }

@@ -177,7 +177,7 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
     local.className = `${prefix}-local`;
     const key = document.createElement("button");
     key.type = "button";
-    key.className = `ghost ${prefix}-key-open`;
+    key.className = `link-button ${prefix}-key-open`;
     key.textContent = "Add your API key";
     key.addEventListener("click", () => {
       showKeyForm(true);
@@ -185,7 +185,7 @@ export function createChatRoom({ prefix, el, onBusy, onStartOver, showWelcome, r
     });
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `ghost ${prefix}-local-open`;
+    button.className = `link-button ${prefix}-local-open`;
     button.textContent = "Use a model on your own machine";
     button.addEventListener("click", offerLocalModel);
     local.append(key, " - kept for this visit only, never stored. Or ", button,

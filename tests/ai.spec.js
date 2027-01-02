@@ -479,6 +479,8 @@ test("without a key the welcome offers a model on the reader's own machine", asy
   await expect(page.locator(".chat-welcome h2")).toBeInViewport();
   await expect(page.locator(".chat-key-open")).toBeInViewport();
   await expect(page.locator(".chat-local-open")).toBeInViewport();
+  // The way in looks like one: not the sentence's own colour and no underline.
+  for (const way of [".chat-key-open", ".chat-local-open"]) await expect(page.locator(way)).toHaveCSS("text-decoration-line", "underline");
   await expect(page.locator(".chat-watch")).toBeInViewport();
   await page.locator(".chat-key-open").click();
   await expect(page.locator("#chat-key")).toBeVisible();

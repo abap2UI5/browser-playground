@@ -29,6 +29,24 @@ test("a seed file that is not JSON says so at the line it broke on", () => {
   assert.match(problems[0].message, /^This is not JSON/);
 });
 
+test("the slips JSON.parse gives no position for are found at their line as well", () => {
+  // V8 says "Unexpected token 'x', ... is not valid JSON" and no position for
+  // these, and every one of them was reported on line 1.
+  const at = (text) => parseSeed(text).problems.map((p) => [p.line, p.column]);
+  const row = '[\n  { "id": "A" },\n';
+  assert.deepEqual(at(`${row}  { "id": x }\n]`), [[3, 11]]);
+  assert.deepEqual(at(`${row}  { "id": 'B' }\n]`), [[3, 11]]);
+  assert.deepEqual(at(`${row}]`), [[3, 1]]);
+  assert.deepEqual(at(`${row}  { "id": "B"\n`), [[4, 1]]);
+  assert.deepEqual(at(`${row}  { "id": "B" }\n] ]`), [[4, 3]]);
+  assert.deepEqual(at(`${row}  { "id": "say \\x" }\n]`), [[3, 11]]);
+});
+
+test("a number with more digits than JavaScript holds keeps them", () => {
+  const { rows } = parseSeed('[{ "id": 12345678901234567890, "amount": -1234567890123456.78, "price": 899.0, "n": 0.1 }]');
+  assert.deepEqual(rows, [{ ID: "12345678901234567890", AMOUNT: "-1234567890123456.78", PRICE: 899, N: 0.1 }]);
+});
+
 test("a seed file of the wrong shape names the row", () => {
   assert.match(parseSeed('{ "id": "A" }').problems[0].message, /JSON array/);
   const { problems } = parseSeed('[\n  { "id": "A" },\n  "B",\n  {\n    "id": { "x": 1 }\n  }\n]');

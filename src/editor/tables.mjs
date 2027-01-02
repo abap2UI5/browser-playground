@@ -54,9 +54,9 @@ export function parseSeed(text) {
   if (text.trim() === "") return { rows: [], problems };
   let data;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text, /** @type {any} */ (asWritten));
   } catch (e) {
-    const { line, column } = jsonErrorAt(text, e);
+    const { line, column } = jsonErrorAt(text);
     return { rows: [], problems: [{ line, column, message: `This is not JSON: ${jsonMessage(e)}` }] };
   }
   if (!Array.isArray(data)) {
@@ -121,17 +121,69 @@ function rowLines(text) {
   return out;
 }
 
-// Where JSON.parse gave up. V8 says "at position N" (and newer ones "line L
-// column C"); either is turned into a line, and without one it is line 1.
-function jsonErrorAt(text, e) {
-  const message = String(e?.message ?? "");
-  const lc = /line (\d+) column (\d+)/.exec(message);
-  if (lc) return { line: Number(lc[1]), column: Number(lc[2]) };
-  const pos = /position (\d+)/.exec(message);
-  if (!pos) return { line: 1, column: 1 };
-  const before = text.slice(0, Number(pos[1])).split("\n");
+// Where the text stops being JSON, found by reading it. Not read off the
+// error: V8 names a position for a missing comma and none at all for the
+// commonest slips - `'B'` for "B", `x` for a value, the comma after the last
+// row - and Safari never names one, so those were all reported on line 1.
+function jsonErrorAt(text) {
+  const before = text.slice(0, jsonBreaksAt(text)).split("\n");
   return { line: before.length, column: before[before.length - 1].length + 1 };
 }
+
+// eslint-disable-next-line no-control-regex -- a raw control character is what ends a JSON string wrongly
+const JSON_TOKEN = /[[\]{},:]|"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+function jsonBreaksAt(text) {
+  /** @type {string[]} */
+  const open = [];
+  // What may come next: a value, a key, the ":" after one, or what ends a value.
+  let want = "value";
+  // Right behind the opening bracket, where the closing one may follow.
+  let fresh = false;
+  let i = 0;
+  for (;;) {
+    while (" \t\r\n".includes(text[i] ?? "x")) i++;
+    JSON_TOKEN.lastIndex = i;
+    const token = JSON_TOKEN.exec(text)?.[0];
+    if (token === undefined) return i;
+    const closes = token === (open[open.length - 1] === "{" ? "}" : "]") && open.length > 0;
+    if (closes && (want === "end" || fresh)) {
+      open.pop();
+      want = "end";
+      fresh = false;
+    } else if (want === "end") {
+      if (token !== "," || open.length === 0) return i;
+      want = open[open.length - 1] === "{" ? "key" : "value";
+    } else if (want === "colon") {
+      if (token !== ":") return i;
+      want = "value";
+    } else if (want === "key") {
+      if (token[0] !== '"') return i;
+      want = "colon";
+      fresh = false;
+    } else if (token === "[" || token === "{") {
+      open.push(token);
+      want = token === "{" ? "key" : "value";
+      fresh = true;
+    } else {
+      if ("]},:".includes(token)) return i;
+      want = "end";
+      fresh = false;
+    }
+    i += token.length;
+  }
+}
+
+// A number longer than a JavaScript number can hold, as it was written: a
+// nineteen-digit INT8 or an account number in a CHAR field was rounded to
+// seventeen digits on the way in, and nothing said so. As text it is
+// converted under ABAP's rules like any other. (A browser whose JSON.parse
+// does not hand the source over - before Safari 18.4, Firefox 135 - rounds
+// as it always did.)
+const LONG_NUMBER = /^-?\d+(?:\.\d+)?$/;
+const asWritten = (_key, value, context) => {
+  const written = typeof value === "number" ? context?.source : undefined;
+  return written !== undefined && LONG_NUMBER.test(written) && written.replace(/\D/g, "").length > 15 ? written : value;
+};
 
 const jsonMessage = (e) => String(e?.message ?? e).replace(/\s*\(line \d+ column \d+\)$/, "").replace(/^JSON\.parse: /, "");
 

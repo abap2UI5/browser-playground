@@ -16,14 +16,14 @@
 //
 // The key is the reader's own Anthropic API key. It is held in this page's
 // memory for as long as the page is open, and sent to api.anthropic.com and
-// nowhere else. It is NOT kept in localStorage any more: the playground runs
-// ABAP from any link it is handed, and on the playground's own page the app
-// frame is this same origin (page.mjs, frameIsolated) - a view's core:HTML
-// there can read this origin's localStorage. A key stored there was one
-// shared link away from somebody else's account. On this page the frame is
-// on an opaque origin and talks to the page only by message
-// (frame-link.mjs): an app here reaches neither the key form nor the key. A key typed again per visit is the
-// price; one that was stored by an earlier version is removed on load. An embedded playground never shows the chat at all: a demo in
+// nowhere else. It is NOT kept in localStorage: an earlier version did, when
+// any link's app ran on this same origin and could read it there, which put
+// a stored key one shared link away from somebody else's account. Now the app
+// frame is on an opaque origin here (page.mjs, frameIsolated), and on the
+// playground for every stranger's link (linked-code.mjs) - and a key that is
+// not stored is still the one nothing can find. A key typed again per visit is
+// the price; one that was stored by an earlier version is removed on load. An
+// embedded playground never shows the chat at all: a demo in
 // somebody's documentation page is not where a reader types a key.
 import { isUntouchedStarter } from "./ai-starter.mjs";
 import { listenForFileDrops } from "./attach-ui.mjs";

@@ -12,7 +12,7 @@ import { seedFileOf } from "../editor/tables.mjs";
 import { isSample, loadSampleFiles, sampleById } from "../editor/samples.mjs";
 import { fetchLinkedFiles, followNavigation, forgetOrigins } from "../share/deep-link.mjs";
 import { render as renderFiles } from "./files-ui.mjs";
-import { keepOtherTabs, keepReplaced, sameFiles } from "./drafts.mjs";
+import { isLinkedDraft, keepOtherTabs, keepReplaced, sameFiles } from "./drafts.mjs";
 import { keepsDrafts } from "../shell/page.mjs";
 import { holdLinkedCode, holdsLinkedCode } from "./linked-code.mjs";
 import { unseenDraft, writeDraft } from "./persistence.mjs";
@@ -97,7 +97,7 @@ let refused = false;
 function keepUnseen(current) {
   const unseen = unseenDraft();
   if (!unseen || sameFiles(unseen.files, current) || sameFiles(unseen.files, openedFiles() ?? [])) return;
-  const name = unseen.otherTab ? keepOtherTabs(unseen.files) : keepReplaced(unseen.files);
+  const name = unseen.otherTab ? keepOtherTabs(unseen.files, unseen.linked) : keepReplaced(unseen.files, unseen.linked);
   if (name && !unseen.otherTab) setStatus(`your earlier draft is kept in Samples, under Drafts, as "${name}"`);
 }
 
@@ -132,8 +132,9 @@ export function replaceWith(files, { asOpened = true } = {}) {
     openingAsOpened = false;
   }
   opened = asOpened ? JSON.stringify(getFiles()) : undefined;
-  // A link's code is gone with its files - unless an Undo brings it back.
-  if (asOpened && !undoable) holdLinkedCode(false);
+  // A link's code is gone with its files - all of them: one file still open
+  // has its history, and an Undo there brings the link's text back.
+  if (asOpened && !before.some((f) => files.some((n) => n.name === f.name))) holdLinkedCode(false);
   openedChanged?.();
   renderFiles();
   if (!hadDraft) return undefined;
@@ -193,10 +194,10 @@ export async function loadSample(id, tabs) {
 
 // A named draft, chosen in the samples browser - the same move as a sample,
 // with the same word about the draft it replaced.
-export async function loadDraft(files, tabs) {
+export async function loadDraft(draft, tabs) {
   let checked;
   try {
-    checked = checkFileSet(files);
+    checked = checkFileSet(draft.files);
   } catch (e) {
     setStatus("the draft could not be opened", true);
     showOutput("Drafts", String(e.message || e));
@@ -205,6 +206,8 @@ export async function loadDraft(files, tabs) {
   latestPick++;
   forgetOrigins();
   const kept = replaceWith(checked);
+  // A link's code kept as a draft is still a link's.
+  if (isLinkedDraft(draft)) holdLinkedCode(true);
   await runPicked(kept, tabs);
 }
 

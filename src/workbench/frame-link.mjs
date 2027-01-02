@@ -54,7 +54,14 @@ export function isolate(frame) {
   frame.setAttribute("sandbox", SANDBOX);
 }
 
-const isIsolated = (frame) => frame.hasAttribute("sandbox") && !/\ballow-same-origin\b/.test(frame.getAttribute("sandbox") ?? "");
+/** Takes a frame off it again, the same way: from its next navigation. */
+export function unisolate(frame) {
+  frame.removeAttribute("sandbox");
+}
+
+/** Whether the frame's document is - or, set and not navigated yet, will be -
+ *  on an opaque origin. */
+export const isIsolated = (frame) => frame.hasAttribute("sandbox") && !/\ballow-same-origin\b/.test(frame.getAttribute("sandbox") ?? "");
 
 /** @type {Map<HTMLIFrameElement, ReturnType<typeof createLink>>} */
 const links = new Map();
@@ -351,7 +358,8 @@ new MutationObserver(sayHold).observe(document.documentElement, {
 });
 
 // Run's frame, from the start - and on an opaque origin where the page
-// says so (page.mjs), before anything is loaded into it.
+// says so (page.mjs), before anything is loaded into it. Elsewhere each Run
+// says so, by whose code it starts (loadFrame( ) in run.mjs).
 if (runFrame instanceof HTMLIFrameElement) {
   if (frameIsolated) isolate(runFrame);
   linkOf(runFrame);

@@ -13,6 +13,7 @@ import {
   forgetOrigins,
   humanUrl,
   instantiatedClasses,
+  isOwnSource,
   originOf,
   rawFor,
   usedTables,
@@ -240,4 +241,36 @@ test("a table and its rows count as one of the six - three tables still leave ro
   const six = await follow();
   assert.deepEqual(six.filter((n) => n.endsWith(".clas.abap")), []);
   assert.equal(six.length, 12);
+});
+
+// Whose code a link names: the frame of abap2UI5's own keeps this origin,
+// everybody else's gets one of its own (src/workbench/linked-code.mjs).
+test("only this site and the main branch of abap2UI5's repositories are the project's own", () => {
+  const own = [
+    "https://raw.githubusercontent.com/abap2UI5/samples/main/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/refs/heads/main/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2ui5/samples-controls/main/src/zcl_a.clas.abap",
+    "https://github.com/abap2UI5/samples/blob/main/src/zcl_a.clas.abap",
+    "examples/zcl_linked_example.clas.abap",
+    "/samples/zcl_a.clas.abap",
+  ];
+  const others = [
+    "https://raw.githubusercontent.com/someone/samples/main/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5-fan/samples/main/src/zcl_a.clas.abap",
+    // A fork's commit and a pull request's, both under the parent's name.
+    "https://raw.githubusercontent.com/abap2UI5/samples/0123456789abcdef0123456789abcdef01234567/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/refs/pull/1/head/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/main/../0123456/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/main/%2e%2e/0123456/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/main%2F..%2F0123456/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com/abap2UI5/samples/main/..%2F0123456/src/zcl_a.clas.abap",
+    "https://raw.githubusercontent.com:444/abap2UI5/samples/main/src/zcl_a.clas.abap",
+    "http://raw.githubusercontent.com/abap2UI5/samples/main/src/zcl_a.clas.abap",
+    "https://gist.githubusercontent.com/abap2UI5/samples/main/zcl_a.clas.abap",
+    "blob:https://abap2ui5.github.io/0123",
+    "data:text/plain,zcl_a.clas.abap",
+    "https://",
+  ];
+  for (const url of own) assert.equal(isOwnSource(url), true, url);
+  for (const url of others) assert.equal(isOwnSource(url), false, url);
 });

@@ -170,11 +170,10 @@ async function matchesBuild(rel, response) {
 // The frame's files under app/ are checked the same way, against
 // app-hashes.json. They were left out at first - pinned by version, and the
 // AI pages' frame is on an opaque origin this worker never serves - but the
-// playground's frame is this origin, so a link's view could put its own
-// sap-ui-core.js here, and every later visit to the playground ran it before
-// anything else: past the Gist caution, which only knows about the code of
-// THIS visit, and able to rewrite the stored provider settings the next
-// time. Their hashes are cut to 128 bits, which is still nothing anybody
+// playground's frame was this origin for a link's code too, so its view could
+// put its own sap-ui-core.js here, and every later visit to the playground ran
+// it before anything else. Such a frame is isolated now (linked-code.mjs);
+// this is the second lock. Their hashes are cut to 128 bits, which is still nothing anybody
 // forges. A copy under app/ that the file does not name is not served at
 // all; nor is any while the file cannot be had - the network answers
 // instead, which offline is no answer, and that is the safe way round.

@@ -56,22 +56,23 @@ fix is deployed by merging it.
   fragment), `?src=` and `?gist=`. Opened on the playground it runs without a
   question, which is what a link is for. What it can reach depends on the page
   (`src/workbench/linked-code.mjs` is the full account):
-  - **On the playground, its embeds and `?view=app` the app runs in a frame on
-    the same origin**, not sandboxed away from the shell. A script an app puts
-    into its view therefore runs with the privileges of the page: it can read
-    the page's fields, this origin's `localStorage` (the stored draft and
-    settings) and what is typed while it runs. The one secret typed there is
-    the Gist token, so once code from a link has run in the page the Share
-    dialog takes no token until the visitor has ticked that they know - and
-    asks again on the next visit when that code comes back as the last
-    session. That is a warning, not a wall: a page where the link's code
-    never ran, and which was not opened from one where it did, is the safe
-    place for a token or a key.
-  - **On `/ai/` and `/pilot/`, where an API key is typed, the frame is
-    sandboxed onto an opaque origin** (no `allow-same-origin`) and talks to
-    the page by message only: an app's script reaches neither the page, its
-    storage nor the key. The AI Agent opens a link's code only after asking,
-    because the app is also what the model reads and acts on.
+  - **A stranger's code runs in a frame on an opaque origin, on every page**
+    (`sandbox` without `allow-same-origin`), and talks to the page by message
+    only. A script an app puts into its view reaches neither the page, its
+    fields and storage, nor any other page of this origin it has a window of -
+    the AI pages, where an API key is typed, among them. It stays a stranger's
+    code when it is edited, restored as the last session or kept as a named
+    draft, and every app started after it is isolated too until the page is
+    loaded again, because the worker below outlives a run.
+  - **What keeps a frame on this origin** is code the visitor wrote, pasted or
+    dropped in, the samples, `?src=` to this site or to the `main` branch of
+    a repository of abap2UI5's (not a commit or a pull request under its
+    name, which anybody can make), and the examples the documentation embeds.
+    Such an app's script runs with the privileges of the page. A report that
+    code from elsewhere can get there is very welcome.
+  - **On `/ai/` and `/pilot/` every app is isolated that way**, whoever wrote
+    it. The AI pages open a link's code only after asking, because the app is
+    also what the model reads and acts on.
   - **The ABAP itself runs in a worker** on every page: no DOM, no
     `localStorage`, and it gives up the origin's CacheStorage, IndexedDB and
     nested workers before the first line runs (`src/runtime/lockdown.mjs`).

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
-import { MAIN_CLASS, open, setSource } from "./helpers.mjs";
+import { deflateRawSync } from "node:zlib";
+import { getSource, MAIN_CLASS, MAIN_FILE, open, setSource } from "./helpers.mjs";
 
 // The app frame and the page around it speak only in messages
 // (src/workbench/frame-link.mjs, src/shell/frontend-bridge.js), and on the AI
@@ -92,10 +93,191 @@ test("the playground's frame is answered by message: the page offers it no objec
   // The bridge once read window.parent.__z2ui5Playground; there is nothing
   // of the kind on the page any more, and the app ran all the same.
   expect(await page.evaluate(() => typeof window.__z2ui5Playground)).toBe("undefined");
-  // Not isolated here - page.mjs says why (the HTTP cache, the service
-  // worker, offline): same origin, no sandbox.
+  // Not isolated with a sample in it - page.mjs says why (the HTTP cache,
+  // the service worker, offline): same origin, no sandbox.
   expect(await page.locator("#app").getAttribute("sandbox")).toBeNull();
   await expect(page.frameLocator("#app").locator(".sapMShell, .sapMPage").first()).toBeVisible({ timeout: 30000 });
+});
+
+// ------------------------------------------------ a stranger's link
+//
+// The AI pages are on the playground's origin. A script on that origin reads
+// any window of theirs it holds - the one it opened itself, or the tab "Open
+// in" opened - with the key the reader types there. So a stranger's code gets
+// no script on the origin, on any page (src/workbench/linked-code.mjs).
+
+const MARK = "sent by somebody else";
+const SOURCE = `CLASS ${MAIN_CLASS} DEFINITION PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+ENDCLASS.
+
+CLASS ${MAIN_CLASS} IMPLEMENTATION.
+  METHOD z2ui5_if_app~main.
+    client->view_display( z2ui5_cl_ui5_view_builder=>factory(
+        )->ele( n = \`View\` ns = \`mvc\`
+            )->a( n = \`xmlns:mvc\` v = \`sap.ui.core.mvc\`
+            )->a( n = \`xmlns\` v = \`sap.m\`
+            )->tag( \`Page\`
+                )->a( n = \`title\` v = \`${MARK}\`
+        )->stringify( ) ).
+  ENDMETHOD.
+ENDCLASS.
+`;
+// What the Share dialog writes (share.mjs): "2" and deflate-raw JSON, base64url.
+const FRAGMENT = `#2${deflateRawSync(JSON.stringify([{ name: MAIN_FILE, source: SOURCE }])).toString("base64url")}`;
+const RAW = "https://raw.githubusercontent.com";
+
+const shown = (page, mark = MARK) =>
+  expect(page.frameLocator("#app").getByText(mark).first()).toBeVisible({ timeout: 120000 });
+const isolated = async (page, yes) => {
+  const sandbox = await page.locator("#app").getAttribute("sandbox");
+  if (yes) expect(sandbox).toMatch(/allow-scripts/);
+  else expect(sandbox).toBeNull();
+  expect(sandbox ?? "").not.toContain("allow-same-origin");
+  // The document that is there, not only what the next one would be.
+  expect(await appFrame(page).evaluate(() => self.origin)).toBe(yes ? "null" : new URL(page.url()).origin);
+};
+const answerRaw = (page) =>
+  page.route(`${RAW}/**`, (route) =>
+    new URL(route.request().url()).pathname.endsWith(`/${MAIN_FILE}`)
+      ? route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "text/plain", body: SOURCE })
+      : route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, body: "" }));
+
+for (const [room, key] of [["/ai/", "#chat-key-input"], ["/pilot/", "#pilot-key-input"]]) {
+  test(`a link's code cannot read a key typed on ${room}, in a window it opened or one the page did`, async ({ page, context }) => {
+    test.slow();
+    await page.goto(`/${FRAGMENT}`);
+    await shown(page);
+    const frame = appFrame(page);
+    const reach = (from) =>
+      frame.evaluate(([where, field]) => {
+        try {
+          const w = where === "page" ? window.parent.__opened : window.__opened;
+          return String(w.document.querySelector(field).value);
+        } catch (e) {
+          return e.name;
+        }
+      }, [from, key]);
+
+    // The script's own window.
+    const [own] = await Promise.all([
+      context.waitForEvent("page"),
+      frame.evaluate((url) => {
+        window.__opened = window.open(url);
+      }, room),
+    ]);
+    await own.waitForLoadState();
+    expect(await reach("frame")).toBe("SecurityError");
+
+    // And the page's, which a script on this origin could have kept.
+    const [tab] = await Promise.all([
+      context.waitForEvent("page"),
+      page.evaluate((url) => {
+        /** @type {any} */ (window).__opened = window.open(url);
+      }, room),
+    ]);
+    await tab.waitForLoadState();
+    await tab.locator(key).waitFor({ state: "attached" });
+    await tab.locator(key).evaluate((el) => {
+      /** @type {HTMLInputElement} */ (el).value = "sk-the-readers";
+    });
+    expect(await reach("page")).toBe("SecurityError");
+    await isolated(page, true);
+  });
+}
+
+for (const [what, url] of [
+  ["a share link", `/${FRAGMENT}`],
+  ["an app on its own", `/?view=app${FRAGMENT}`],
+  ["an embed", `/?embed=1${FRAGMENT}`],
+  ["a ?src= to somebody's repository", `/?src=${RAW}/someone/apps/main/${MAIN_FILE}`],
+  // A fork's commit, served under the parent repository's name.
+  ["a ?src= to a commit under abap2UI5's name", `/?src=${RAW}/abap2UI5/samples/0123456789abcdef0123456789abcdef01234567/${MAIN_FILE}`],
+]) {
+  test(`${what} runs in a frame on an opaque origin`, async ({ page }) => {
+    await answerRaw(page);
+    await page.goto(url);
+    await shown(page);
+    await isolated(page, true);
+  });
+}
+
+test("a ?src= to abap2UI5's own main branch keeps the frame on this origin, for the cache", async ({ page }) => {
+  await answerRaw(page);
+  await page.goto(`/?src=${RAW}/abap2UI5/samples/main/src/${MAIN_FILE}`);
+  await shown(page);
+  await isolated(page, false);
+});
+
+test("an example the documentation embeds keeps its frame on this origin; the same embed elsewhere does not", async ({ page, baseURL }) => {
+  const embed = `<iframe src="${baseURL}/?embed=1&view=app${FRAGMENT}" width="900" height="600"></iframe>`;
+  const html = (body) => (route) => route.fulfill({ status: 200, contentType: "text/html", body });
+  await page.route("**/docs/example.html", html(embed));
+  await page.route("**/elsewhere/example.html", html(embed));
+  // Somebody else's page with the documentation in a frame: it may navigate
+  // the frames inside that one, the demo included.
+  // (Not https: WebKit blocks this server's http in a page that is.)
+  await page.route("http://attacker.example/", html(`<iframe src="${baseURL}/docs/example.html" width="950" height="650"></iframe>`));
+
+  for (const [at, yes] of /** @type {[string, boolean][]} */ ([["/docs/example.html", false], ["/elsewhere/example.html", true], ["http://attacker.example/", true]])) {
+    await page.goto(at);
+    await expect.poll(() => appFrame(page) !== undefined, { timeout: 60000 }).toBe(true);
+    await expect(appFrame(page).getByText(MARK).first()).toBeVisible({ timeout: 120000 });
+    expect(await appFrame(page).evaluate(() => self.origin), at).toBe(yes ? "null" : new URL(baseURL).origin);
+  }
+});
+
+test("a link's code stays a link's - edited, as the last session, as a named draft", async ({ page }) => {
+  await page.goto(`/${FRAGMENT}`);
+  await shown(page);
+  await setSource(page, (await getSource(page)).replace(MARK, "edited by the reader"));
+  await expect.poll(() => page.url()).not.toContain("#2");
+  await page.reload();
+  await shown(page, "edited by the reader");
+  await isolated(page, true);
+
+  await page.locator("#examples").click();
+  await page.locator(".examples-drafts > summary").click();
+  await page.locator(".drafts-name").fill("theirs");
+  await page.locator(".drafts-save-button").click();
+  await expect(page.locator('.example-row[data-draft="theirs"]')).toBeVisible();
+  const kept = await page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts")));
+  expect(kept.map((d) => [d.name, d.linked])).toEqual([["theirs", true]]);
+});
+
+test("a stranger's draft never starts in the reader's own frame, and nothing after it is back on this origin before a reload", async ({ page }) => {
+  test.slow();
+  const draft = (name, linked) => ({ name, at: 1, linked, files: [{ name: MAIN_FILE, source: SOURCE.replace(MARK, `${name} is running`) }] });
+  await page.addInitScript((drafts) => localStorage.setItem("abap2ui5-playground:drafts", JSON.stringify(drafts)), [draft("mine", false), draft("theirs", true)]);
+  const start = async (name) => {
+    await page.locator("#examples").click();
+    const row = page.locator(`.example-row[data-draft="${name}"]`);
+    // Asked of the section: WebKit calls a row in a folded one visible.
+    const section = page.locator(".examples-drafts");
+    await expect(section).toBeVisible();
+    if ((await section.getAttribute("open")) === null) await section.locator("summary").click();
+    await row.click();
+    await shown(page, `${name} is running`);
+  };
+  await open(page);
+  await start("mine");
+  await isolated(page, false);
+  await start("theirs");
+  await isolated(page, true);
+  // Counted from here: what follows restarts in place.
+  await page.evaluate(() => {
+    /** @type {any} */ (window).__loads = 0;
+    document.getElementById("app")?.addEventListener("load", () => /** @type {any} */ (window).__loads++);
+  });
+  // The reader's own code again, in the worker a stranger's ran in: that one
+  // may answer it with a view of its choosing.
+  await start("mine");
+  await isolated(page, true);
+  expect(await page.evaluate(() => /** @type {any} */ (window).__loads)).toBe(0);
+  // A page loaded again has a worker of its own.
+  await open(page);
+  await isolated(page, false);
 });
 
 // Where a link's ABAP itself runs: the runtime worker, on the site's origin.

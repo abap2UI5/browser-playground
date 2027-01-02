@@ -74,23 +74,22 @@ export const catalogueQuery = (() => {
 // its tabs.
 export const frame = /** @type {HTMLIFrameElement} */ (document.getElementById("app"));
 
-// Whether the app frames of this page run on an OPAQUE origin - an iframe
+// Whether EVERY app frame of this page runs on an OPAQUE origin - an iframe
 // sandbox without allow-same-origin (src/workbench/frame-link.mjs) - so that an
 // app's own script cannot reach into this page. On the AI Studio's and the
-// AI Pilot's pages: that is where the reader's API key is typed and held,
-// and where a link's code (the Pilot's) runs beside it.
+// AI Pilot's pages: that is where the reader's API key is typed and held.
 //
-// Not on the playground, the embeds and ?view=app, and for a measured
-// reason: a document on an opaque origin gets no HTTP cache in Chromium
-// (its requests carry a one-off network isolation key) and is controlled by
-// no service worker. The frame's first load - UI5's core, the library
-// preloads, the theme, the fonts - was then downloaded in full for every
-// frame document on every visit (served by tools/serve.mjs with a ten-minute
-// max-age, a reload of an isolated frame asked the server for all of it
-// again, a frame that is not isolated for none of it), warm-up.mjs warmed a
-// cache the frame could not read, and the installed playground could not
-// start an app offline at all. A documentation page with five embedded demos
-// would download UI5 five times. Those pages hold no key; the playground's
-// one secret, the Gist token, is behind the question linked-code.mjs asks.
-// The bridge speaks the same messages either way, so this is the one switch.
+// On the playground, the embeds and ?view=app it is decided Run by Run
+// (loadFrame( ) in run.mjs): isolated for code a stranger's link brought
+// (linked-code.mjs), not for the reader's own, the samples and the
+// documentation's demos, and for a measured reason: a document on an opaque
+// origin gets no HTTP cache in Chromium (its requests carry a one-off network
+// isolation key) and is controlled by no service worker. The frame's first
+// load - UI5's core, the library preloads, the theme, the fonts, 2.2 MB
+// compressed - is then downloaded for every frame document on every visit
+// (measured 2027-01-02; nothing of it on a repeat visit where the frame is not
+// isolated), warm-up.mjs warms a cache the frame cannot read, and the
+// installed playground cannot start such an app offline. A documentation page
+// with five demos would download UI5 five times.
+// The bridge speaks the same messages either way.
 export const frameIsolated = aiPage || pilotPage;

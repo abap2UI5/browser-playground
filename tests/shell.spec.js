@@ -824,8 +824,6 @@ test("the Share dialog offers an embed block, a markdown fence and an abapGit zi
   await expect(section.getByRole("button", { name: "Copy" })).not.toBeInViewport();
   await page.setViewportSize(size);
   await expect(dialog).toBeVisible();
-  // The sample ran, not a link's code: the Gist section asks nothing first.
-  await expect(page.locator("#share-gist-caution")).toHaveCount(0);
   await expect(page.locator("#share-gist-token")).toBeEnabled();
 
   // The link is the first box and is what the address bar now shows.
@@ -977,12 +975,9 @@ test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes
   });
   await openShare(page);
   await expect(page.locator("#share-dialog")).toBeVisible();
-  // The gist's code ran in this page, so it could read a token typed here:
-  // the field waits for the reader to say they trust the link.
-  await expect(page.locator("#share-gist-caution")).toContainText("Code from a link ran in this page");
-  await expect(page.locator("#share-gist-token")).toBeDisabled();
-  await expect(page.locator("#share-gist")).toBeDisabled();
-  await page.locator("#share-gist-trust").check();
+  // The gist's code runs in a frame that cannot read a token typed here
+  // (tests/isolation.spec.js), so the field asks nothing first.
+  await expect(page.locator("#app")).toHaveAttribute("sandbox", /allow-scripts/);
   await expect(page.locator("#share-gist-token")).toBeEnabled();
   await page.locator("#share-gist").click();
   await expect(page.locator("#share-gist-said")).toHaveText("a GitHub token is needed");
@@ -997,12 +992,6 @@ test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }));
   expect(stored).not.toContain("github_pat_test");
 
-  // Said once per visit: the next open asks nothing again.
-  await page.keyboard.press("Escape");
-  await openShare(page);
-  await expect(page.locator("#share-dialog")).toBeVisible();
-  await expect(page.locator("#share-gist-caution")).toHaveCount(0);
-  await expect(page.locator("#share-gist-token")).toBeEnabled();
   await page.keyboard.press("Escape");
 
   // One edit makes the link's code the stored draft and takes ?gist= out of
@@ -1012,9 +1001,7 @@ test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes
   await page.reload();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   expect(await getSource(page)).toContain("opened and edited");
-  await openShare(page);
-  await expect(page.locator("#share-gist-caution")).toContainText("Code from a link ran in this page");
-  await expect(page.locator("#share-gist-token")).toBeDisabled();
+  await expect(page.locator("#app")).toHaveAttribute("sandbox", /allow-scripts/);
 });
 
 // A long status used to wrap the bar at desk width, and the editor moved down

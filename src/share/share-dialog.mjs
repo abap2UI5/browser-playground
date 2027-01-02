@@ -17,7 +17,6 @@ import { abapGitZip, download, endingInOneNewline } from "./export.mjs";
 import { createGist, tokenRefused } from "./gist.mjs";
 import { pilotSection } from "./hand-off.mjs";
 import { layoutEditorSection } from "./layout-editor.mjs";
-import { linkedCodeRan } from "../workbench/linked-code.mjs";
 import { copyToClipboard } from "./share.mjs";
 import { closeOnBackdrop, setStatus } from "../shell/ui.mjs";
 
@@ -248,14 +247,6 @@ function gistSection(files) {
   status.setAttribute("role", "status");
   row.append(token, button, status);
 
-  // Code from a link has run in this page (linked-code.mjs): it could read a
-  // token typed here as easily as the reader can. Not refused - the reader
-  // may know the link is their own - but not taken silently either: the
-  // field and the button wait for a tick under a sentence saying why, and
-  // what to do instead. Once per visit. Code the reader wrote, a named draft
-  // or a sample never see this; the last session does, when a link brought it.
-  const caution = gistCaution([token, button]);
-
   const link = document.createElement("textarea");
   link.className = "config-text share-text";
   link.id = "share-gist-link";
@@ -296,34 +287,6 @@ function gistSection(files) {
     }
   });
 
-  wrap.append(head, blurb, ...(caution ? [caution] : []), row, link);
+  wrap.append(head, blurb, row, link);
   return wrap;
-}
-
-// Set once the reader ticked the box below - for the visit, like the token.
-let linkedAcknowledged = false;
-
-// The warning and its box, with `controls` disabled until the box is ticked;
-// nothing when no link's code has run here or the reader already said yes.
-function gistCaution(controls) {
-  if (!linkedCodeRan() || linkedAcknowledged) return undefined;
-  const box = document.createElement("div");
-  box.className = "share-caution";
-  box.id = "share-gist-caution";
-  const said = document.createElement("p");
-  said.textContent =
-    "Code from a link ran in this page. It runs with the page's own rights and could read a token typed here. " +
-    "If you are not sure of it, put the files into a gist on github.com yourself - Export has them as a zip.";
-  const label = document.createElement("label");
-  const tick = document.createElement("input");
-  tick.type = "checkbox";
-  tick.id = "share-gist-trust";
-  label.append(tick, " I trust where this link came from - use my token here");
-  for (const control of controls) control.disabled = true;
-  tick.addEventListener("change", () => {
-    linkedAcknowledged = tick.checked;
-    for (const control of controls) control.disabled = !tick.checked;
-  });
-  box.append(said, label);
-  return box;
 }

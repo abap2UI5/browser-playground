@@ -6,13 +6,15 @@
 // different things:
 //
 //   - the APP FRAME, where the app's frontend runs - a view's core:HTML with
-//     a script in it, anything the app loads. On the AI Studio's and the AI
-//     Pilot's pages the frame is on an opaque origin and talks to the page
-//     only by message (frame-link.mjs, page.mjs's frameIsolated): it reads
-//     nothing of this page, its storage or its fetch. On the playground, its
-//     embeds and ?view=app it is this same origin with no sandbox (page.mjs
-//     says why), and such a script can read this page's fields and memory,
-//     this origin's localStorage, and patch the page's fetch;
+//     a script in it, anything the app loads. For code a link brought the
+//     frame is on an opaque origin and talks to the page only by message
+//     (frame-link.mjs): it reads nothing of this page, its storage or its
+//     fetch, nor of any other page of this origin it has a window of. On the
+//     AI pages that holds for every app (page.mjs, frameIsolated); on the
+//     playground, its embeds and ?view=app each Run decides it by whose code
+//     it starts (loadFrame( ) in run.mjs, holdsLinkedCode( ) below), and the
+//     reader's own code and the samples keep a frame on this origin, for the
+//     cache (page.mjs has the figures);
 //   - the RUNTIME WORKER, where the ABAP itself runs - transpiled to
 //     JavaScript, `WRITE '@KERNEL …'` included - on every page. A worker has
 //     no DOM and no localStorage, and nothing of the page's memory reaches it
@@ -37,31 +39,40 @@
 //     will be sent whenever that is not the provider's own default, and the
 //     stored value is only read back as an http(s) URL.
 //
-// So where a link's code and a secret meet, the reader is asked first. On
-// the AI Pilot's page - which opens share links and ?src= beside its key -
-// the code is opened only once they said so (`#linked-dialog` in index.html,
-// confirmLinkedCode( ) below). Neither the frame nor the worker reaches the
-// key there any more; what is left is that the app is what the model reads
-// and acts on - an app written to mislead Claude can steer what it does in
-// that chat (open, run, type into its apps), and the reader should know
-// whose app that is before handing it the controls. The AI App Builder's page
-// asks the same, for the same reason - its model runs the app and reads what
-// it shows (`inspect`) - when the playground or the layout editor hands it a
-// class (Export, Open in: a share fragment, hand-off.mjs). On the playground,
-// a link opens and runs with no question - that is what nine links in ten
-// are for - and the question moves to the one place a secret is typed: once
-// code from a link has run here (markLinkedCodeRan( ), called by run( ) in
-// run.mjs), the Gist section takes no token until the reader has ticked
-// that they know (share-dialog.mjs) - there the frame is this origin, and
-// reaches the token as it is typed. A link's code restored as the last
-// session is still a link's code (holdLinkedCode( )). Code the reader wrote, a
-// named draft, a sample and the catalogue's classes ask nothing. The AI Studio opens a share link
-// and nothing else: no ?src=, no gist.
+// Until the playground isolated a link's code too, that code ran on the origin
+// the AI pages are on. Any window of /ai/ it held - the tab "Open in" opens,
+// or one it opened itself - was then a document it could read, the key field
+// included, and clearing that tab's `opener` only cuts the other direction.
+// No header of ours can say otherwise (GitHub Pages sends none of our own);
+// what closes it is that no stranger's script runs on this origin at all.
 //
-// None of this is a wall where the frame is this origin - code that runs in
-// it can rewrite the page that warns about it. It is the reader being told,
-// at the moment it matters, that a page this code never ran in is the safe
-// place for a secret.
+// The link that is not a stranger's keeps the frame on this origin: ?src= to
+// this site or to the main branch of a repository of abap2UI5's (isOwnSource( )
+// in deep-link.mjs), and an example the documentation embeds
+// (framedByTheDocs( ) below) - a demo there would otherwise download UI5 again
+// each time. Everything else a link brings is a stranger's, a share link of
+// the reader's own included: nothing in it says who wrote it. It stays one
+// edited, as the last session (LINKED_KEY in persistence.mjs) and as a named
+// draft (drafts.mjs), until other files take its place.
+//
+// The AI pages ask before they open a link's code all the same
+// (`#linked-dialog` in index.html, confirmLinkedCode( ) below): the app is
+// what the model there reads and acts on, and one written to mislead Claude
+// can steer what it does in that chat, so the reader should know whose app it
+// is first. The AI Agent's page opens share links and ?src=; the AI App
+// Builder's a share link the playground or the layout editor hands it (Export,
+// Open in, hand-off.mjs) - no ?src=, no gist. On the playground a link opens
+// and runs with no question, which is what links are for.
+//
+// And once such code has run, every app after it in this page is isolated too,
+// until the page is loaded again (markLinkedCodeRan( ) below): the runtime
+// worker goes on living from Run to Run, and ABAP with a `WRITE '@KERNEL …'` in
+// it can rewrite how that worker answers - the next app's view, for one, with a
+// script in it, for a frame that would be back on this origin.
+//
+// What this does not cover is code the reader takes over by hand - pasted
+// into the editor, or a file they drop in. That is their own code here, as it
+// is in any editor.
 export function confirmLinkedCode(what, { cancel = "Open the sample instead" } = {}) {
   const dialog = /** @type {HTMLDialogElement | null} */ (document.getElementById("linked-dialog"));
   if (!dialog || typeof dialog.showModal !== "function") return Promise.resolve(false);
@@ -75,23 +86,37 @@ export function confirmLinkedCode(what, { cancel = "Open the sample instead" } =
   });
 }
 
-// Whether code a link brought has run in this page - for the visit, whatever
-// is in the editor now: a script it started may still be listening after the
-// files were replaced.
+// Whether a stranger's code has run in this page - for the visit, whatever is
+// in the editor now.
 let linkedCodeHasRun = false;
-
 export function markLinkedCodeRan() {
   linkedCodeHasRun = true;
 }
-
 export const linkedCodeRan = () => linkedCodeHasRun;
 
-// Whether the files in the editor came by a link, edited or not - what a Run
-// of them is asked about, and what is kept beside the draft (persistence.mjs).
-// One keystroke makes a link's code the stored draft and takes the link out
-// of the address bar, and the next visit ran the same code as "your last
-// session" on a page that took a token without a word. Undone by opening
-// something else over it (replaceWith( ) in file-sets.mjs).
+// Whether the page is an example of the documentation's: framed by a page under
+// /docs/ on this origin, with no other origin anywhere above it. Every frame
+// up the chain is asked, because a page may navigate the frames inside the
+// ones it holds: a stranger's page with the documentation in a frame could put
+// its own code into the demo there.
+export function framedByTheDocs() {
+  if (window.parent === window) return false;
+  try {
+    for (let w = window.parent; ; w = w.parent) {
+      // Throws for a window of another origin, an opaque one included.
+      if (w.location.origin !== window.location.origin) return false;
+      if (w === w.parent) break;
+    }
+    return window.parent.location.pathname.startsWith("/docs/");
+  } catch {
+    return false;
+  }
+}
+
+// Whether the files in the editor came by a stranger's link, edited or not -
+// what decides the origin a Run of them gets, and what is kept beside the
+// draft (persistence.mjs). Undone by opening something else over it
+// (replaceWith( ) in file-sets.mjs).
 let linkedCodeOpen = false;
 export const holdLinkedCode = (yes) => {
   linkedCodeOpen = yes;

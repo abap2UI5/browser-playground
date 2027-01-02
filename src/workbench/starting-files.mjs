@@ -6,20 +6,15 @@
 // up.
 import { checkFileSet, MAIN_FILE } from "../editor/files.mjs";
 import { DEFAULT_FILES, DEFAULT_SAMPLE } from "../editor/samples.mjs";
-import { fetchLinkedFiles, followNavigation, linkedSources, REPOSITORY_HOSTS, setOrigin } from "../share/deep-link.mjs";
+import { fetchLinkedFiles, followNavigation, isOwnSource, linkedSources, REPOSITORY_HOSTS, setOrigin } from "../share/deep-link.mjs";
 import { fetchGist, gistIdFrom } from "../share/gist.mjs";
-import { confirmLinkedCode } from "./linked-code.mjs";
+import { confirmLinkedCode, framedByTheDocs } from "./linked-code.mjs";
 import { aiPage, embedded, params, pilotPage } from "../shell/page.mjs";
 import { readSession } from "./persistence.mjs";
 import { readStoredJson } from "../shell/storage.mjs";
 import { AI_STORAGE_KEY } from "../shell/agent-hooks.mjs";
 import { filesFromLocation } from "../share/share.mjs";
 import { AI_FILE, AI_STARTER } from "../ai/ai-starter.mjs";
-
-// The answers of startingFiles( ) that are somebody else's code - from here
-// on a run of them makes the page no place for a secret (linked-code.mjs).
-// "a shared link", "a link", "a gist".
-export const fromALink = (from) => /link$|gist$/.test(from);
 
 // The one answer that is the reader's own work rather than something opened.
 export const FROM_LAST_SESSION = "your last session";
@@ -57,7 +52,7 @@ async function studioStartingFiles() {
   }
   const what = `A link with ${files.length === 1 ? files[0].name : `${files.length} files, ${files[0].name} first`}, to build on here.` +
     (readStoredJson(AI_STORAGE_KEY) ? " Your last build stays in this browser - the welcome offers it back." : "");
-  if (await confirmLinkedCode(what, { cancel: "Start on the empty class" })) return { files, from: "a shared link" };
+  if (await confirmLinkedCode(what, { cancel: "Start on the empty class" })) return { files, from: "a shared link", linked: true };
   return { ...starter, declined: true };
 }
 
@@ -66,8 +61,9 @@ async function studioStartingFiles() {
 // the sample is the fallback. An embedded playground never restores a draft -
 // it shows what the page that embedded it asked for.
 //
-// Answers { files, from, openFile, linked } - `linked` when a restored draft is
-// code a link brought (persistence.mjs) - and beside them what boot( ) says once
+// Answers { files, from, openFile, linked } - `linked` when they are code a
+// stranger's link may have brought, just now or before they were stored
+// (linked-code.mjs says what follows from it) - and beside them what boot( ) says once
 // the page is far enough along to have somewhere to say it: `failure`, when a
 // ?src= link could not be followed or the code in a shared link could not be
 // read, and `declined`, when the Pilot's reader said no to a link's code.
@@ -93,7 +89,7 @@ export async function startingFiles() {
     if (shared) {
       const files = checkFileSet(shared);
       if (await trusted(`A shared link with ${files.length === 1 ? files[0].name : `${files.length} files, ${files[0].name} first`}.`)) {
-        return { files, from: "a shared link" };
+        return { files, from: "a shared link", linked: !framedByTheDocs() };
       }
       return sample();
     }
@@ -119,7 +115,7 @@ export async function startingFiles() {
       // classes it instantiates are looked for next to it and opened too, so a
       // link to a sample that navigates somewhere actually navigates.
       const alongside = await followNavigation(linked);
-      return { files: checkFileSet([...linked, ...alongside]), from: "a link" };
+      return { files: checkFileSet([...linked, ...alongside]), from: "a link", linked: !linkedSources(params).every(isOwnSource) };
     } catch (e) {
       failure = e;
     }
@@ -136,7 +132,7 @@ export async function startingFiles() {
       if (!id) throw new Error(`${params.get("gist")} is not a gist id.`);
       const files = checkFileSet(await fetchGist(id));
       for (const f of files) setOrigin(f.name, `https://gist.github.com/${id}`);
-      return { files, from: "a gist" };
+      return { files, from: "a gist", linked: true };
     } catch (e) {
       failure = e;
     }

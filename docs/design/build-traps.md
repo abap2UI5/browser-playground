@@ -843,9 +843,10 @@ it shaped.
 1. **An opaque-origin iframe is uncacheable in Chromium** (measured). Its
    requests are keyed on a one-off network isolation key, so nothing it
    fetches is served from - or stays in - the HTTP cache the page primed, and
-   no service worker controls it. That is why the isolation stops at the two
-   AI pages, why `boot()` skips the warm-up there (`frameIsolated`), and why
-   their frame is online-only ([load-time.md](load-time.md)).
+   no service worker controls it. That is why only the AI pages
+   isolate every app and the playground a stranger's alone, why `boot()` skips
+   the warm-up for both, and why such a frame is online-only
+   ([load-time.md](load-time.md)).
 2. **`localStorage`, `sessionStorage` and `document.cookie` THROW there** (a
    `SecurityError` on access), and UI5 and an app's code read them where they
    do not expect that. `Window.localStorage` is a configurable accessor, so
@@ -879,12 +880,24 @@ it shaped.
    `sw.js`) - 70-210 ms of WebCrypto for ~20 MB, off the page's thread.
 8. **The frame's files are the same hole.** Leaving the UI5 tree under
    `app/` unchecked because "only the frame loads it" missed that the
-   playground's frame is this origin: a link's view could write its own
+   playground's frame was this origin: a link's view could write its own
    `sap-ui-core.js` into the cache and run first on every later visit.
    The hashes live in `app-hashes.json` beside the worker (6,030 files is
    0.6 MB - too much to parse at every start of the worker), named in it by
    its own hash, so a forged copy of the file is refused like a forged
    script (`tests/worker.spec.js`).
+
+9. **Cutting `opener` cuts one direction.** "Open in" opened `/pilot/` with
+   `tab.opener = null`, and the page that opened it kept the handle
+   `window.open` had answered - a same-origin document, key field and all, to
+   any script on the playground; one that opens its own window needs no
+   hand-over. The header against it (`Cross-Origin-Opener-Policy`) is not
+   ours to send from GitHub Pages, and one from the service worker would miss
+   the first visit. What holds is that a stranger's code has no script on the
+   origin ([runtime.md](runtime.md)).
+10. **An owner in a raw GitHub URL is not whose code it is.** GitHub serves a
+   fork's commit under the parent repository's name by its SHA, so
+   `isOwnSource( )` takes the `main` branch and nothing else.
 
 ### Findings from the guides, Compare and the layout editor hand-over
 

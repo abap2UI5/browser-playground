@@ -882,7 +882,7 @@ function row(entry) {
   button.append(line, second);
   button.addEventListener("click", () => {
     dialog.close();
-    if (entry.draft !== undefined) callbacks.openDraft(entry.draft.files);
+    if (entry.draft !== undefined) callbacks.openDraft(entry.draft);
     else if (entry.sampleId !== undefined) callbacks.openSample(entry.sampleId);
     else callbacks.openLinked(entry.url);
   });

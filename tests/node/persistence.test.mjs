@@ -54,12 +54,12 @@ test("a stored draft this page never showed is found before it is written over",
   const theirs = [{ name: "zcl_app.clas.abap", source: "an hour's work" }];
   storage.setItem(DRAFT_KEY, JSON.stringify(theirs));
   // A link was opened over it: nothing read, nothing written yet.
-  expect(unseenDraft()).toEqual({ files: theirs, otherTab: false });
+  expect(unseenDraft()).toEqual({ files: theirs, otherTab: false, linked: false });
   writeDraft(FILES);
   expect(unseenDraft()).toBeUndefined();
   // Another tab stores its own.
   storage.setItem(DRAFT_KEY, JSON.stringify(theirs));
-  expect(unseenDraft()).toEqual({ files: theirs, otherTab: true });
+  expect(unseenDraft()).toEqual({ files: theirs, otherTab: true, linked: false });
   // Restored, it is this page's.
   readDraft();
   expect(unseenDraft()).toBeUndefined();
@@ -74,7 +74,7 @@ test("a reload is the tab's own work, a new visit what was stored last", () => {
     expect(readSession({ again: false }).files).toEqual(theirs);
     expect(readSession({ again: true }).files).toEqual(FILES);
     // The other tab's is still the one that would be lost by the next write.
-    expect(unseenDraft()).toEqual({ files: theirs, otherTab: true });
+    expect(unseenDraft()).toEqual({ files: theirs, otherTab: true, linked: false });
     // Whether a link brought it is the tab's own answer too: another tab that
     // stored its reader's own code does not clear this one's.
     writeDraft(FILES, true);

@@ -98,7 +98,7 @@ Each group names the design doc that explains it. Keep them true.
 
 **Runtime** ([runtime.md](docs/design/runtime.md))
 - The frame POSTs to its own URL (component data `endpoint: "index.html"`, `ownsPage: true`; `COMPONENT_DATA` in the bridge, compared by the build). The bridge intercepts by origin and pathname only.
-- Frame and page exchange messages only, never reach into each other's window. Nothing secret goes to a frame. On `/ai/` and `/pilot/` the frame is sandboxed without `allow-same-origin`.
+- Frame and page exchange messages only, never reach into each other's window. Nothing secret goes to a frame. The frame is sandboxed without `allow-same-origin` on `/ai/` and `/pilot/`, and on every page for code a stranger's link brought (`linked-code.mjs`): a new way to open code says whose it is (`holdLinkedCode( )`).
 - Every message name is in `src/protocol/channels.mjs`; `tests/node/channels.test.mjs` reads both ends of each channel against it.
 - The runtime worker imports `lockdown.mjs` first.
 - The workbench and both AI pages carry `playgroundPolicy()` (`tools/html.mjs`): no `unsafe-eval`, scripts by hash; a new host goes into the policy or `tests/csp.spec.js` fails.

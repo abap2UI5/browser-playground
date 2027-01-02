@@ -59,7 +59,12 @@ test("a draft saved under a name comes back another day, and can be deleted", as
   await page.locator(".drafts-save-button").click();
   await expect(page.locator("#examples-body")).toContainText("Give the draft a name");
 
-  // Deleted where it is listed.
+  // Deleted where it is listed - and one click back, if that was a mistake.
+  await page.locator('[aria-label="Delete the draft my greeting"]').click();
+  await expect(row).toHaveCount(0);
+  await page.getByRole("button", { name: "Put back my greeting" }).click();
+  await expect(row).toBeVisible();
+  await expect(page.getByRole("button", { name: "Put back my greeting" })).toHaveCount(0);
   await page.locator('[aria-label="Delete the draft my greeting"]').click();
   await expect(row).toHaveCount(0);
   await expect(page.locator("#examples-body")).toContainText("Nothing saved yet");

@@ -73,7 +73,7 @@ import { setUpUi5Floor } from "../workbench/ui5-floor.mjs";
 // The end of every bar (family.mjs): Export, full screen, the ABAP release.
 import { setUpExportMenu, setUpFullScreen } from "./export-menu.mjs";
 import { setUpReleaseSelects } from "../workbench/release-select.mjs";
-import { saveDraft } from "../workbench/drafts.mjs";
+import { draftNameProblem, saveDraft } from "../workbench/drafts.mjs";
 import { setUpHelp } from "./help.mjs";
 import { setUpPalette } from "./palette-commands.mjs";
 
@@ -757,7 +757,9 @@ function keepAsDraft() {
   }
   const files = getFiles();
   const name = files[0].name.replace(/\.clas\.abap$/i, "").toUpperCase();
-  if (saveDraft(name, files)) sayBriefly(`kept as draft ${name} - Drafts in the Samples dialog`);
+  const problem = draftNameProblem(name);
+  if (problem) setStatus(problem, true);
+  else if (saveDraft(name, files)) sayBriefly(`kept as draft ${name} - Drafts in the Samples dialog`);
   else setStatus("this browser refused to keep the draft", true);
 }
 

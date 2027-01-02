@@ -48,7 +48,7 @@ import { githubUrlOf, rawUrlOf } from "../shell/catalogue-urls.mjs";
  * here was the same twelve lines, ready to disagree on "1.9" against "1.71". */
 import { cmpVersion } from "../shell/ui5-libs.mjs";
 import { foldCase, termsOf, matchesTerms } from "../family/search-terms.mjs";
-import { deleteDraft, draftNameProblem, listDrafts, saveDraft } from "./drafts.mjs";
+import { deleteDraft, draftNameProblem, listDrafts, restoreDraft, saveDraft } from "./drafts.mjs";
 import { WORDS } from "../family/family.mjs";
 import { readStoredJson, writeStoredJson } from "../shell/storage.mjs";
 import { closeOnBackdrop } from "../shell/ui.mjs";
@@ -321,7 +321,7 @@ function buildDraftsGroup() {
     blurb:
       entries.length === 0
         ? "Nothing saved yet. Name what is in the editor and save it here to come back to it another day."
-        : "Saved in this browser. Opening one replaces what is in the editor - the current draft stays one Undo away.",
+        : "Saved in this browser. Opening one replaces what is in the editor - your work there stays one Undo away, or is kept in this list.",
     entries,
   };
 }
@@ -337,7 +337,7 @@ let draftsOpen = false;
 function draftsSection(group, entries, searching, naming) {
   const section = document.createElement("details");
   section.className = "examples-drafts";
-  section.open = draftsOpen || naming || (searching && entries.length > 0);
+  section.open = draftsOpen || naming || deleted !== undefined || (searching && entries.length > 0);
   const summary = document.createElement("summary");
   const head = document.createElement("h3");
   head.className = "examples-group";
@@ -373,6 +373,10 @@ function draftsSection(group, entries, searching, naming) {
 // the row with it - a name being typed while the index was still on its way
 // was emptied when it arrived, and the rest of it typed into nothing.
 let draftName = "";
+// The draft deleted last, while this dialog is open: one click deletes it, so
+// one click has to bring it back - its files are in the editor only if it was
+// the one being worked on.
+let deleted;
 
 // The row that saves what is in the editor: a name, and Save. Enter in the
 // input saves too, and it is not inside the dialog's form on purpose -
@@ -412,6 +416,7 @@ function saveRow() {
       return;
     }
     draftsCache = undefined;
+    deleted = undefined;
     draftName = "";
     render();
     // The button that was pressed is gone with the redraw; the focus goes
@@ -426,6 +431,24 @@ function saveRow() {
     }
   });
   row.append(input, button, said);
+  if (deleted) {
+    const back = document.createElement("button");
+    back.type = "button";
+    back.className = "ghost drafts-put-back";
+    back.textContent = `Put back ${deleted.name}`;
+    back.addEventListener("click", () => {
+      if (!restoreDraft(deleted)) {
+        said.className = "config-said is-error";
+        said.textContent = "This browser would not store it.";
+        return;
+      }
+      deleted = undefined;
+      draftsCache = undefined;
+      render();
+      body.querySelector(".drafts-save input")?.focus();
+    });
+    row.append(back);
+  }
   return row;
 }
 
@@ -629,6 +652,7 @@ export function openExamples(options = {}) {
   draftName = "";
   // Read afresh on every open: another tab may have saved one meanwhile.
   draftsCache = undefined;
+  deleted = undefined;
   if (!started || (indexMissing && !loading)) {
     started = true;
     loading = true;
@@ -698,7 +722,7 @@ function render() {
   const drafts = draftsGroup();
   const draftHits = drafts.entries.filter((e) => passes(e) && hit(e));
   const bare = terms.length === 0 && picks.control === "" && picks.library === "" && picks.release === "";
-  if (draftHits.length > 0 || bare) frag.append(draftsSection(drafts, draftHits, terms.length > 0, naming !== null));
+  if (draftHits.length > 0 || bare || deleted) frag.append(draftsSection(drafts, draftHits, terms.length > 0, naming !== null));
 
   for (const group of [builtInGroup(), ...loadedGroups]) {
     total += group.entries.length;
@@ -864,9 +888,8 @@ function row(entry) {
   });
   item.append(button);
 
-  // A draft can be deleted where it is listed. One click, no question: the
-  // list is the reader's own, and a draft deleted by mistake is a Save away
-  // while its files are still in the editor.
+  // A draft can be deleted where it is listed. One click, no question:
+  // the row above the list offers it back (`deleted`).
   if (entry.draft !== undefined) {
     const remove = document.createElement("button");
     remove.type = "button";
@@ -875,7 +898,7 @@ function row(entry) {
     remove.title = `Delete the draft ${entry.draft.name}`;
     remove.setAttribute("aria-label", `Delete the draft ${entry.draft.name}`);
     remove.addEventListener("click", () => {
-      deleteDraft(entry.draft.name);
+      if (deleteDraft(entry.draft.name)) deleted = entry.draft;
       draftsCache = undefined;
       render();
       body.querySelector(".drafts-save input")?.focus();

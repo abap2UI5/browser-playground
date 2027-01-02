@@ -141,7 +141,8 @@ in is disposed with its file and Undo cannot reach it. `replaceWith()` in
 `file-sets.mjs` works out which happened, and where Undo cannot reach the work
 it keeps it in the Drafts list (`keepReplaced( )` in `drafts.mjs`: under the
 name it is already saved as when it is one of the drafts unchanged, otherwise
-in the one slot "Before the last pick"). The status line, after the run, says
+as "Before the last pick", the four kept there before moving on to "(2)" to
+"(5)"). The status line, after the run, says
 the true one — *running - your draft is one Undo away*, or *running - your
 draft is kept in Samples, under Drafts, as "…"*. Only where storage
 refuses the list does it fall back to *comes back if you reload*, which the

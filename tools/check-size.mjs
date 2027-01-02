@@ -257,7 +257,7 @@ console.log("\nwhat an app-only page downloads of it:");
       if (!external && kind === "import-statement" && outputs[to]) stack.push(to);
     }
   }
-  const carriesMonaco = (out) => Object.keys(outputs[out].inputs).some((i) => i.startsWith("node_modules/monaco-editor/"));
+  const carriesMonaco = (out) => Object.keys(outputs[out].inputs).some((i) => i.includes("node_modules/monaco-editor/"));
   /* And its stylesheet: esbuild gives a dynamically imported chunk's CSS to
    * the entry, so this is the one place that would silently come back. */
   const shellCss = fs.readFileSync(path.join(DIST, "assets", "shell.css"), "utf8");
@@ -268,7 +268,9 @@ console.log("\nwhat an app-only page downloads of it:");
   const leaked = [...reached].filter(carriesMonaco);
   const monaco = Object.keys(outputs).find((o) => outputs[o].entryPoint === "src/editor/monaco-editor.mjs");
   const appOnlyBytes = [...reached].reduce((n, o) => n + gzipped(path.join(ROOT, o)), 0);
-  const ok = leaked.length === 0 && monaco !== undefined && !reached.has(monaco);
+  /* Monaco's chunk has to carry Monaco, or the line above looks for a name
+   * nothing has any more and finds no leak in anything. */
+  const ok = leaked.length === 0 && monaco !== undefined && carriesMonaco(monaco) && !reached.has(monaco);
   if (!ok) failed = true;
   console.log(
     `  ${ok ? "ok     " : "OVER   "} the entry and its static imports carry no Monaco` +

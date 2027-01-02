@@ -197,6 +197,13 @@ wrapping the handler's `main_end_save` and `snapshot( )` in
 `src/runtime/app-state.mjs`. The panel's Console and State tabs show them -
 see [panel.md](panel.md).
 
+`resetDatabase()` also empties what a user session holds beside the database
+(`freshSession( )` in `index.mjs`): the handler of a stateful app, `EXPORT TO
+MEMORY`/`DATABASE`, `SET PARAMETER`, the message in SY. A Run after a stateful
+app used to start inside that app's session.
+ABAP memory and the message in SY go before every roundtrip too, unless the
+app is stateful: on a system they end with the request.
+
 ## The page's Content-Security-Policy
 
 The workbench, `ai/` and `pilot/` are published with a `<meta>` policy

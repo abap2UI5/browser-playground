@@ -194,14 +194,25 @@ function writeAppHashes() {
 // and a chat needs the network to do anything anyway. So the precache is
 // what the page bundle reaches WITHOUT crossing into one of those two - read
 // off esbuild's own module graph rather than off the file names.
-function precachedChunks(metafile) {
-  /* The two AI conversations, and since the rooms around them became chunks
-     of their own (src/ai/chat.mjs, src/pilot/pilot.mjs - imported by
-     main.mjs on their pages alone), those rooms too: a visitor who never
-     opens either page has no use for them. */
-  const ON_USE_ENTRIES = /^src\/shell\/(?:ai-agent|pilot-agent|chat|pilot)\.mjs$/;
+/* The two AI conversations, and since the rooms around them became chunks of
+   their own (imported by main.mjs on their pages alone), those rooms too: a
+   visitor who never opens either page has no use for them. By path, and the
+   build stops on one the graph does not have: as a pattern over src/shell/
+   this went on matching nothing when the modules moved to src/ai/ and
+   src/pilot/, and every visitor downloaded the SDK again. */
+export const ON_USE_ENTRIES = ["src/ai/ai-agent.mjs", "src/ai/chat.mjs", "src/pilot/pilot-agent.mjs", "src/pilot/pilot.mjs"];
+
+export function precachedChunks(metafile) {
   const outputs = metafile.outputs;
   const shell = Object.keys(outputs).find((o) => outputs[o].entryPoint === "src/shell/main.mjs");
+  const entries = new Set(Object.values(outputs).map((o) => o.entryPoint));
+  const gone = ON_USE_ENTRIES.filter((entry) => !entries.has(entry));
+  if (gone.length > 0) {
+    throw new Error(
+      `build-site: ${gone.join(", ")} is no chunk of the page bundle any more - name its new path in ON_USE_ENTRIES ` +
+        "(tools/service-worker.mjs), or the service worker downloads the AI pages for every visitor.",
+    );
+  }
   const reached = new Set();
   const stack = [shell];
   while (stack.length > 0) {
@@ -210,7 +221,7 @@ function precachedChunks(metafile) {
     reached.add(output);
     for (const { path: to, kind, external } of outputs[output]?.imports ?? []) {
       if (external || !outputs[to]) continue;
-      if (kind === "dynamic-import" && ON_USE_ENTRIES.test(outputs[to].entryPoint ?? "")) continue;
+      if (kind === "dynamic-import" && ON_USE_ENTRIES.includes(outputs[to].entryPoint ?? "")) continue;
       stack.push(to);
     }
   }

@@ -63,6 +63,11 @@ export function withoutComments(source) {
   return out;
 }
 
+// The source with its comments and its literals blanked, character for
+// character: for a reader that cuts it at full stops and commas, which a
+// literal may hold as well.
+export const codeOnly = (source) => maskSource(source).mask;
+
 function maskSource(source) {
   const mask = source.split("");
   const strings = [];
@@ -314,7 +319,7 @@ export function readViewChain(source) {
   // Looked for up to the end of the method rather than the end of the file: a
   // local `page` in some other method is a different variable, and finding it
   // there refused a view that nothing after its chain touches.
-  const kept = /DATA\(\s*(\w+)\s*\)|^\s*(\w+)\s*=/i.exec(assignment ?? "");
+  const kept = /(?:DATA|FINAL)\(\s*(\w+)\s*\)|^\s*(\w+)\s*=/i.exec(assignment ?? "");
   const keptName = (kept?.[1] ?? kept?.[2] ?? "").toLowerCase();
   const methodEnd = /\bENDMETHOD\b/i.exec(mask.slice(regionEnd));
   const after = mask.slice(regionEnd, methodEnd ? regionEnd + methodEnd.index : mask.length);
@@ -336,15 +341,15 @@ export function readViewChain(source) {
   };
 }
 
-// `DATA(view) = z2ui5_cl_ui5_view_builder=>factory(` and the three other ways
-// a chain statement can begin. Returns where the statement's own text starts
+// `DATA(view) = z2ui5_cl_ui5_view_builder=>factory(` and the other ways a chain
+// statement can begin - `FINAL(view) = …` (ABAP 7.57) is the same one. Returns where the statement's own text starts
 // (the assignment is kept verbatim), where the calls begin, which variable the
 // chain hangs off, and which one it binds.
 function parseHead(text) {
-  const m = /^(\s*)((?:DATA\(\s*\w+\s*\)|\w+)\s*=\s*)?(z2ui5_cl_ui5_view_builder=>factory|[a-z_]\w*)/i.exec(text);
+  const m = /^(\s*)((?:(?:DATA|FINAL)\(\s*\w+\s*\)|\w+)\s*=\s*)?(z2ui5_cl_ui5_view_builder=>factory|[a-z_]\w*)/i.exec(text);
   if (!m) return undefined;
   const [, lead, assign = "", target] = m;
-  const declared = /DATA\(\s*(\w+)\s*\)/i.exec(assign)?.[1]?.toLowerCase() ?? /^(\w+)\s*=/.exec(assign)?.[1]?.toLowerCase();
+  const declared = /(?:DATA|FINAL)\(\s*(\w+)\s*\)/i.exec(assign)?.[1]?.toLowerCase() ?? /^(\w+)\s*=/.exec(assign)?.[1]?.toLowerCase();
   const isFactory = target.toLowerCase() === FACTORY;
   // A statement that is not a chain at all - a CASE, an assignment to a
   // structure - has no `(` or `->` where one has to be.

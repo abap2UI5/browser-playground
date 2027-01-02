@@ -1,3 +1,4 @@
+// @ts-check
 /* What the playground changes about the abap2UI5 frontend.
  *
  * The frontend talks to its backend by POSTing JSON to its own URL and reading
@@ -196,10 +197,10 @@
   var nativeFocus = HTMLElement.prototype.focus;
   HTMLElement.prototype.focus = function () {
     if (holdFocus && !document.hasFocus()) return;
-    return nativeFocus.apply(this, arguments);
+    return nativeFocus.apply(this, /** @type {any} */ (arguments));
   };
 
-  window.fetch = async function (input, init) {
+  window.fetch = async function (/** @type {any} */ input, init) {
     var method = ((init && init.method) || (input && input.method) || "GET").toUpperCase();
     var href = typeof input === "string" ? input : input.url;
     var url = new URL(href, window.location.href);
@@ -254,6 +255,7 @@
   //                         An app's first answer is rendered without the
   //                         frontend ever saying busy, so a frame whose main
   //                         view is not there yet counts as busy too (reported)
+  /** @returns {any} */
   function frontend() {
     var require_ = window.sap && sap.ui && sap.ui.require;
     if (!require_) return null;
@@ -293,11 +295,12 @@
   window.addEventListener("drop", function (e) {
     if (e.defaultPrevented || !isFileDrag(e) || !takesFiles) return;
     e.preventDefault();
-    post({ type: "drop", files: Array.prototype.slice.call(e.dataTransfer.files) });
+    post({ type: "drop", files: Array.prototype.slice.call(/** @type {DataTransfer} */ (e.dataTransfer).files) });
   });
 
   // The topmost view that is open - the one whose model a request of the
   // Pilot's carries, as the frontend's own event from it would.
+  /** @returns {any} */
   function topSlot(f) {
     var keys = ["POPOVER", "POPUP", "MAIN"];
     for (var i = 0; i < keys.length; i++) {
@@ -315,6 +318,7 @@
   // Pilot ever typed stayed "changed": put back over the backend's answer
   // after every roundtrip (a field the app cleared after ADD still showed
   // the value), and sent again with the reader's next click.
+  /** @type {any} */
   var carried = null;
   function carry(model, path) {
     if (!carried || carried.model !== model) carried = { model: model, paths: {} };
@@ -437,6 +441,7 @@
   // in the time of its first roundtrip. Resolves when the new component
   // exists; rejects when it could not be created, and the page then falls
   // back to the reload.
+  /** @type {Promise<any> | null} */
   var restarting = null;
   // ComponentSupport's container, by the id the <div data-id> gave it, once
   // it is in the page - null until then.
@@ -772,6 +777,7 @@
     var require_ = window.sap && sap.ui && sap.ui.require;
     var Element_ = require_ && require_("sap/ui/core/Element");
     if (!Element_) return null;
+    /** @type {any} */
     var control = null;
     if (typeof Element_.closestTo === "function") control = Element_.closestTo(target);
     for (var el = target; !control && el && el !== document; el = el.parentNode) {

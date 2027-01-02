@@ -62,9 +62,9 @@ incomprehensible runtime error:
    stub whose `randomUUID` *exists* and throws breaks that fallback. Every
    roundtrip draws a draft id through it. The fix:
    `src/runtime/node-crypto-shim.mjs` implements `randomUUID`/`randomBytes` for
-   real over WebCrypto and throws only for `createHash`/`createHmac`
-   (synchronous hashing does not exist in a browser — and abap2UI5 does not use
-   it).
+   real over WebCrypto, and computes `createHash`/`createHmac` itself
+   (WebCrypto hashes only asynchronously) for the six algorithms
+   `cl_abap_message_digest` names, MD5 to SHA-512; any other one throws.
 
 Further Node modules (`zlib`, `http`, `https`, `net`, `tls`, `fs`, `path`,
 `url`, `util`) are imported by open-abap-core classes that abap2UI5 never

@@ -95,21 +95,18 @@ of each line. Each step is still its own script and still runnable by name
    three sample repositories and joins them into `dist/samples/apps.json`, the
    index behind the catalogue page and the examples dialog. Then, from that
    same index and before it is written, `tools/sample-pages.mjs` writes what it
-   implies: one static page per sample under `dist/samples/<class>/`, the full
+   implies: a redirect per sample under `dist/samples/<class>/`, one for the full
    list at `dist/samples/all/`, `dist/samples/sample.css` and
-   `dist/sitemap.xml` - see "A page per sample" in
-   [sample-catalogue.md](sample-catalogue.md). Those pages print the
-   ABAP itself, which `tools/sample-sources.mjs` fetches one tarball per ref
-   (a dozen requests for 770 classes, not one each) and `tools/abap-highlight.mjs`
-   colours here rather than in the reader's browser. The one step that
+   `dist/sitemap.xml` - see "Now: the catalogue is a site of its own" in
+   [sample-catalogue.md](sample-catalogue.md). The one step that
    talks to the network at build time, and the one whose failure is survivable
-   by design - a catalogue or a tarball that does not arrive costs what it
+   by design - a catalogue that does not arrive costs what it
    carried and never the build; see [sample-catalogue.md](sample-catalogue.md) for what
    degrades and why the index is built rather than fetched by the page.
    It keeps a stamp of its own (`catalogue.stamp`, like `app.stamp`): over
-   the index as it will be written (`built` left out), the ABAP the pages
-   print, `SITE`, and the bytes of the seven tools (`build-catalogue`,
-   `sample-pages`, `sample-frame`, `not-found-page`, `sample-sources`,
+   the index as it will be written (`built` left out), `SITE`,
+   and the bytes of the six tools (`build-catalogue`,
+   `sample-pages`, `sample-frame`, `not-found-page`,
    `abap-highlight`, `html`) and four shared files (`ui5-libs.mjs`,
    `ui5-libraries.mjs`, `theme-boot.mjs`, `src/catalogue/sample.css`)
    that lay the pages out - and when none of it moved the 804 pages and

@@ -48,6 +48,20 @@ test("the palette filters, moves with the arrows, and Enter runs what is chosen"
   await expect(page.locator("#cmdk")).toBeHidden();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 
+  // Nothing found is said, and Enter on it leaves the palette open. Nor does
+  // the Enter that confirms an input method's candidate choose a command.
+  await page.locator("#status").click();
+  await page.keyboard.press("Control+k");
+  await input.fill("xyzzy");
+  await expect(items).toHaveText(['No command matches "xyzzy"']);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#cmdk")).toBeVisible();
+  await input.fill("help");
+  await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(page.locator("#cmdk")).toBeVisible();
+  await page.keyboard.press("Escape");
+
   // Run, by its name.
   await page.locator("#status").click();
   await page.keyboard.press("Control+k");

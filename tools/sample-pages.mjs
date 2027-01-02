@@ -123,7 +123,7 @@ export function writeSamplePages(index, distDir, { rows, skipped }) {
 
   /* The sitemap: the pages of this deployment. The samples are the other
    * site's to list. */
-  const urls = [SITE, `${SITE}ai/`, `${SITE}pilot/`];
+  const urls = [SITE, `${SITE}ai/`, `${SITE}pilot/`, `${SITE}embed/`];
   fs.writeFileSync(
     path.join(distDir, "sitemap.xml"),
     `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n`
@@ -143,7 +143,9 @@ export function writeSamplePages(index, distDir, { rows, skipped }) {
 > runs on an SAP system, with the UI5 the real system would render it with.
 
 The playground is at ${SITE}. It needs a browser with WebAssembly and
-ES2022 modules; nothing is installed and nothing leaves the browser.
+ES2022 modules. Nothing is installed, and the code typed into it stays in
+the browser: the page fetches what a link names, writes a gist only when
+asked to with a token, and only the two AI pages below talk to a model.
 
 ## Opening a class by URL
 
@@ -157,6 +159,20 @@ ES2022 modules; nothing is installed and nothing leaves the browser.
 - A link made with the Share button carries the source itself, in the URL
   fragment: one version character, \`2\`, then base64url of the files as a
   JSON array, deflate-raw compressed. Nothing of it reaches a server.
+- \`${SITE}?gist=<id>\` opens the files of a GitHub gist, read without a
+  token - the Share dialog writes one on request, with the reader's own.
+
+## The two AI pages
+
+- [${SITE}ai/](${SITE}ai/), the AI App Builder: describe an app, and a model
+  writes it as an abap2UI5 class, runs it here and fixes what the checks
+  find; the result is downloaded as a repository for abapGit.
+- [${SITE}pilot/](${SITE}pilot/), the AI Agent: an app runs on the page and a
+  model operates it - reads the screen, fills the fields, presses the
+  buttons.
+
+Both need a model the reader brings: an API key typed into the page and
+kept for that visit only, or a model running on the reader's own machine.
 
 ## Putting a running example on a page of your own
 
@@ -168,8 +184,10 @@ ES2022 modules; nothing is installed and nothing leaves the browser.
 \`data-src\` takes one URL or several (the first is the app), \`data-code\`
 carries ABAP that lives only in that page, \`data-view="app"\` hides the
 editor, \`data-height\` sets the starting height and \`data-label\` the button
-text. A page that swaps content without reloading calls
-\`window.abap2ui5Embed.setUp()\` after each navigation.
+text; \`data-readonly\`, \`data-lines\`, \`data-debug\`, \`data-auto\` and
+\`data-reset\` are listed, beside live examples, at
+[${SITE}embed/](${SITE}embed/). A page that swaps content without reloading
+calls \`window.abap2ui5Embed.setUp()\` after each navigation.
 
 ## The samples
 

@@ -1,3 +1,4 @@
+// @ts-check
 // The debugger's half in the runtime worker: `abap.dbg`, which the debug
 // build of the reader's classes calls (src/editor/instrument.mjs writes the
 // calls), and the commands the page sends while a program is stopped.
@@ -36,6 +37,7 @@ let breakOnRaise = false;
 // BREAK-POINT in the app's start would stop the restart again. "roundtrip"
 // holds until the next roundtrip has ended: the app's start, which comes
 // after the classes are defined, the tests and the database reset.
+/** @type {boolean | "roundtrip"} */
 let suspended = false;
 // Whether the statement BREAK-POINT stops. Not on a page with no debugger
 // to continue it - the AI App Builder's, where only its own tool sets
@@ -52,6 +54,7 @@ const rearm = () => {
 /** @type {Frame[]} the reader's methods running now, outermost first */
 const stack = [];
 /** @type {{ resolve: () => void, frame: Frame } | undefined} */
+/** @type {{ resolve: (value?: any) => void, frame: any } | undefined} */
 let paused;
 
 // A program that runs for a long time only reads its messages - a Pause, a
@@ -63,14 +66,14 @@ let lastYield = 0;
 const YIELD_MS = 100;
 const yieldDue = () => inWorker && performance.now() - lastYield > YIELD_MS;
 const nextTask = () =>
-  new Promise((resolve) => {
+  /** @type {Promise<void>} */ (new Promise((resolve) => {
     const channel = new MessageChannel();
     channel.port1.onmessage = () => {
       channel.port1.close();
       resolve();
     };
     channel.port2.postMessage(0);
-  });
+  }));
 
 // ------------------------------------------------------------------ frames
 

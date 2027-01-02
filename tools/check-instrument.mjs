@@ -103,6 +103,13 @@ for (const o of output.objects) {
 }
 
 console.log(`check-instrument: ${objects} objects, ${methods} methods, ${statements} stoppable lines, in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+// A pass over nothing is no pass: @abaplint/transpiler 2.15 left the registry
+// unparsed, every object came out uninstrumented, and this said so in the
+// line above and exited 0.
+if (objects === 0 || statements === 0) {
+  console.error("check-instrument: nothing was instrumented - the transpiler's output or the registry changed shape");
+  process.exit(1);
+}
 if (failed.length > 0) {
   for (const f of failed.slice(0, 20)) console.error(`  ${f}`);
   console.error(`check-instrument: ${failed.length} object(s) would run without breakpoints`);

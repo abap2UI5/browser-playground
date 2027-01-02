@@ -142,6 +142,14 @@ export function createMirror({ onChange = () => {} } = {}) {
  * attribute whole, a table's cells as { T_TAB: { __delta: { <row>: {…} } } },
  * nested tables the same way) applied to the model it was sent from - the
  * popup's while one is open, else the page's.
+ *
+ * The request is the app's own text - any script in the frame can send one -
+ * and JSON.parse makes `__proto__` a key like any other. So only what the
+ * model itself holds is walked into, never what it inherits: `target[name]`
+ * on a row that is an array was Array.prototype, its row "__proto__"
+ * Object.prototype, and what the app wrote there every object of this page
+ * read - the SDK's client took its `baseURL` from it, and the reader's key
+ * with it.
  */
 function withDelta(state, delta) {
   const key = state.slots.POPUP && state.models.POPUP ? "POPUP" : "MAIN";
@@ -149,11 +157,12 @@ function withDelta(state, delta) {
   if (!model) return state;
   const data = JSON.parse(JSON.stringify(model.data ?? {}));
   const merge = (target, patch) => {
-    for (const [name, value] of Object.entries(patch)) {
+    for (const [name, value] of Object.entries(patch ?? {})) {
+      if (name === "__proto__") continue;
       if (value && typeof value === "object" && !Array.isArray(value) && value.__delta) {
-        if (!Array.isArray(target[name])) continue;
+        if (!Object.hasOwn(target, name) || !Array.isArray(target[name])) continue;
         for (const [row, cells] of Object.entries(value.__delta)) {
-          if (target[name][row] && typeof target[name][row] === "object") merge(target[name][row], cells);
+          if (Object.hasOwn(target[name], row) && target[name][row] && typeof target[name][row] === "object") merge(target[name][row], cells);
         }
       } else {
         target[name] = JSON.parse(JSON.stringify(value));
@@ -385,8 +394,13 @@ export function createOperator({ app, mirror, ui = {}, halted = () => false }) {
     }
   }
 
-  async function act({ values, event, row, args, maxRows }) {
+  // `over` says whether the turn this act belongs to is over: Stop, and the
+  // next message after it, which an act still waiting is no part of either.
+  async function act({ values, event, row, args, maxRows, over = halted }) {
     const id = await current();
+    // Stop pressed while the app was still busy and the screen waited for:
+    // the act went on to press its button once the app had settled.
+    if (over()) throw new AgentError("stopped by the person before this step - nothing was typed or pressed");
     const before = client.describe(id, { maxRows });
     const hasValues = values && typeof values === "object" && Object.keys(values).length > 0;
     const hasEvent = event !== undefined && event !== null && event !== "";
@@ -418,7 +432,7 @@ export function createOperator({ app, mirror, ui = {}, halted = () => false }) {
       const typedAt = mirror.version;
       await pause(450);
       // Stop pressed while the values went in: the press does not follow.
-      if (halted()) throw new AgentError("stopped by the person before the press - the values are typed, nothing was sent");
+      if (over()) throw new AgentError("stopped by the person before the press - the values are typed, nothing was sent");
       // A click of the reader's meanwhile: the press would go out on the
       // screen before it.
       if (mirror.version !== typedAt) throw new AgentError("the screen changed while the values went in (the person used the app) - nothing was pressed");

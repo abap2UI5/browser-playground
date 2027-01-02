@@ -104,7 +104,7 @@ refusals below.
 What it will not do it says instead of guessing: a view built with a LOOP or an
 IF, a control name held in a variable, two views in one method, the same
 attribute set twice on one control, text between two tags (the builder sets
-attributes; it has no call for a text node), a value with a line break in it.
+attributes; it has no call for a text node), an XML comment, a value with a line break in it.
 The button is disabled with that sentence as its title. Two more are refused
 at Save, because only the edit decides them: a change that needs the full
 rewrite while a chain variable is used later in the method (the rewrite is one
@@ -176,7 +176,7 @@ The rest of the concept's loop, on the same sheet:
   page, stops picking.
 - **Bind instead of type** (step 3, `bind-options.mjs`): next to each
   property, the app's public attributes (`publicAttributes( )`, read off the
-  class definition; references left out) as one `_bind` each - a binding
+  class definition; references and structures left out) as one `_bind` each - a binding
   writes back what is typed, and the `_bind_edit` the sheet offered beside
   it until abap2UI5 1.150.0 is gone from the client - in the shape the chain
   already calls the client by (`clientOf( )`). The value goes to
@@ -187,7 +187,9 @@ The rest of the concept's loop, on the same sheet:
   writes `client->_event( \`NAME\` )` and, after the chain,
   `withEventArm( )` puts an empty `ELSEIF client->check_on_event( \`NAME\` ).`
   before the ENDIF of main( )'s dispatching IF, at its indentation, past
-  nested IFs; an event handled already gets none, and a main( ) without such
+  nested IFs - in front of an ELSE and of a bare `check_on_event( )` arm,
+  which takes every event; an event handled already, by an arm or a WHEN,
+  gets none, and a main( ) without such
   an IF is told in the status line what to add.
 - **The palette** (step 5): `PALETTE`, sap.m controls 1.71 has that show
   something on their own, added after the picked control under its parent -
@@ -317,8 +319,10 @@ value. `roundtrip()` in `src/runtime/index.mjs` returns what WRITE put into
 `abap.context.console` as `console` beside the answer and empties it every
 time; `resetDatabase()` clears it on every Run, so a WRITE in a class
 constructor (run while the classes are defined, before the first roundtrip)
-is lost. The output lives on the roundtrips, so it is bounded with them and a
-Run starts it afresh. The badge (`#console-count`) is a count, not a dot: the
+is lost. One roundtrip keeps the first 500,000 characters and says how many
+more there were (`browser-console.mjs`): a million-line loop froze the page.
+The output lives on the roundtrips, so it is bounded with them and a Run
+starts it afresh. The badge (`#console-count`) is a count, not a dot: the
 output is the app talking, not something gone wrong, and it never takes the
 panel the way a Log entry does - the Log stays quiet.
 

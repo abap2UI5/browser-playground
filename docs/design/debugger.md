@@ -202,7 +202,8 @@ the last visit is in the worker before the app's first roundtrip.
   by a thrown error: a `CATCH` would catch it, a `CLEANUP` would run the
   reader's code, and the framework would write a dump. Then the app is
   started again (`runWhenFree( )`), with every stop **held until that start's
-  first roundtrip has ended** (`options({ suspend: "roundtrip" })`): a
+  first roundtrip has ended** (`options({ suspend: "roundtrip" })`, for that
+  one worker - the replay into a later one leaves it out): a
   `BREAK-POINT` in the app's start would otherwise stop the restart at once,
   and Stop would never get the reader an app. A Run that ends a stop starts
   the app itself, so it asks for no restart (`stop({ rerun: false })`).

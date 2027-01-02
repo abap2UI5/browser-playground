@@ -31,12 +31,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The pages as they are published today. list-runnable.mjs reads the
       # markdown and the Run button's own rules (docs/.vitepress/playground.mjs)
       # and needs nothing installed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           repository: abap2UI5/docs
           path: docs-site
 
@@ -46,8 +49,6 @@ jobs:
         run: |
           node docs-site/scripts/list-runnable.mjs --json > "$RUNNER_TEMP/runnable.json"
           node -e "console.log(JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8')).length + ' examples')" "$RUNNER_TEMP/runnable.json"
-
-      - run: npx playwright install --with-deps chromium
 
       - name: Open each example in the playground
         env:

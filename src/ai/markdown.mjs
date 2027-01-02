@@ -90,7 +90,8 @@ function parse(text) {
     if (/^\s*\|?.*\|.*$/.test(line) && /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(lines[i + 1] ?? "")) {
       endParagraph();
       endList();
-      const cells = (row) => row.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => c.trim());
+      const columns = splitRow(line).length;
+      const cells = (row) => splitRow(row, columns);
       const table = document.createElement("table");
       const thead = document.createElement("thead");
       thead.append(element("tr", cells(line).map((c) => element("th", inline(c)))));
@@ -102,6 +103,13 @@ function parse(text) {
       i -= 1;
       table.append(tbody);
       blocks.push(table);
+      continue;
+    }
+    // A rule between two parts of an answer, not a paragraph of dashes.
+    if (/^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line)) {
+      endParagraph();
+      endList();
+      blocks.push(document.createElement("hr"));
       continue;
     }
     const item = /^\s*(?:([-*])|(\d+)\.)\s+(.*)$/.exec(line);
@@ -144,6 +152,19 @@ function parse(text) {
   return { blocks, settled, from };
 }
 
+// A table row's cells. `\|` is a pipe in a cell, as in GitHub's markdown; and
+// where the pipes alone do not come to the header's columns, the ones inside
+// `code` are text too - an ABAP string template in a cell, `|{ name }|`, which
+// the models write unescaped and which tore the row apart.
+function splitRow(row, columns) {
+  const bare = row.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const split = (pattern) => bare.split(pattern).map((c) => c.trim().replace(/\\\|/g, "|"));
+  const cells = split(/(?<!\\)\|/);
+  if (columns === undefined || cells.length === columns) return cells;
+  const outside = split(/(?<!\\)\|(?=(?:[^`]*`[^`]*`)*[^`]*$)/);
+  return outside.length === columns ? outside : cells;
+}
+
 function element(tag, children) {
   const el = document.createElement(tag);
   el.append(...children);
@@ -152,23 +173,25 @@ function element(tag, children) {
 
 // `code`, **bold**, *italic* or _italic_ (the underscores only between
 // non-word characters: zcl_app_main is a name, not an emphasis), and https
-// links. Bold may hold an asterisk (**a*b**): the shortest closing wins.
-const INLINE = /(`[^`]+`|\*\*.+?\*\*|\*[^*\s][^*]*\*|(?<![\w])_[^_\s][^_]*_(?![\w])|\[[^\]]+\]\(https:\/\/[^\s)]+\))/;
+// links. Bold may hold an asterisk (**a*b**): the shortest closing wins. What
+// stands inside bold, italic or a link's label is read the same way: a class
+// name in bold (**`zcl_app`**) showed its backticks, a bold link its brackets.
+const INLINE = /(`[^`]+`|\*\*.+?\*\*(?!\*)|\*[^*\s][^*]*\*|(?<![\w])_[^_\s][^_]*_(?![\w])|\[[^\]]+\]\(https:\/\/(?:[^\s()]|\([^\s()]*\))+\))/;
 function inline(text) {
   const nodes = [];
   for (const part of text.split(INLINE)) {
     if (part === "") continue;
-    const link = /^\[([^\]]+)\]\((https:\/\/[^\s)]+)\)$/.exec(part);
+    const link = /^\[([^\]]+)\]\((https:\/\/(?:[^\s()]|\([^\s()]*\))+)\)$/.exec(part);
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) {
       nodes.push(element("code", [part.slice(1, -1)]));
     } else if (part.startsWith("**") && part.endsWith("**") && part.length > 4) {
-      nodes.push(element("strong", [part.slice(2, -2)]));
+      nodes.push(element("strong", inline(part.slice(2, -2))));
     } else if (((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) && part.length > 2) {
-      nodes.push(element("em", [part.slice(1, -1)]));
+      nodes.push(element("em", inline(part.slice(1, -1))));
     } else if (link) {
       // Only https, opened beside, and never a handle on this page: the
       // address is text the model wrote.
-      const a = element("a", [link[1]]);
+      const a = element("a", inline(link[1]));
       a.href = link[2];
       a.target = "_blank";
       a.rel = "noopener noreferrer";

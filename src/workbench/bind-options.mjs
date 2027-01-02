@@ -8,7 +8,7 @@
 // abap2UI5/abap2UI5): bind instead of type. Read off the text, as
 // deep-link.mjs reads a class's neighbours - no registry, no worker - and
 // pure, so tests/node holds it.
-import { withoutComments } from "./chain-read.mjs";
+import { codeOnly, withoutComments } from "./chain-read.mjs";
 
 /** @typedef {{ name: string, type: string, table: boolean }} Attribute */
 
@@ -16,28 +16,38 @@ import { withoutComments } from "./chain-read.mjs";
  * The public instance attributes of the first class defined in `source`, in
  * the order they are declared: `DATA x TYPE …` and the chained `DATA: a TYPE
  * …, b TYPE …`. CLASS-DATA is left out (it binds the same, but the guide
- * never does it), and so is everything after PROTECTED or PRIVATE SECTION.
+ * never does it), and so is everything after PROTECTED or PRIVATE SECTION, a
+ * reference, and a structure: neither it nor the components of a `BEGIN OF`
+ * block, which are no attributes of their own, is a value a property shows.
  * @param {string} source
  * @returns {Attribute[]}
  */
 export function publicAttributes(source) {
-  const code = withoutComments(source);
-  const definition = /\bCLASS\s+\w+\s+DEFINITION\b[\s\S]*?\bENDCLASS\s*\./i.exec(code)?.[0];
+  const code = codeOnly(source);
+  const definition = /\bCLASS\s+\w+\s+DEFINITION\b(?!\s+(?:DEFERRED|LOAD)\b)[\s\S]*?\bENDCLASS\s*\./i.exec(code)?.[0];
   if (!definition) return [];
   const publicPart = /\bPUBLIC\s+SECTION\s*\.([\s\S]*?)(?:\b(?:PROTECTED|PRIVATE)\s+SECTION\s*\.|\bENDCLASS\s*\.)/i.exec(definition)?.[1] ?? "";
+  const structures = new Set([...code.matchAll(/\bBEGIN\s+OF\s+(\w+)/gi)].map((m) => m[1].toLowerCase()));
+  const tables = new Set([...code.matchAll(/(\w+)\s+TYPE\s+(?:(?:STANDARD|SORTED|HASHED)\s+)?TABLE\s+OF\b/gi)].map((m) => m[1].toLowerCase()));
   const out = [];
+  let inBlock = 0;
   // Statement by statement: a chained DATA is one statement with commas.
   for (const statement of publicPart.split(".")) {
-    const m = /^\s*DATA\s*(:?)\s*([\s\S]*)$/i.exec(statement);
+    const m = /^\s*DATA\b\s*(:?)\s*([\s\S]*)$/i.exec(statement);
     if (!m) continue;
     const parts = m[1] === ":" ? m[2].split(",") : [m[2]];
     for (const part of parts) {
-      const d = /^\s*([a-z_]\w*)\s+(TYPE|LIKE)\s+([\s\S]+?)\s*$/i.exec(part);
+      if (/^\s*BEGIN\s+OF\b/i.test(part)) inBlock += 1;
+      else if (/^\s*END\s+OF\b/i.test(part)) inBlock -= 1;
+      if (inBlock > 0) continue;
+      const d = /^\s*([a-z_]\w*)(?:\(\s*\d+\s*\))?\s+(TYPE|LIKE)\s+([\s\S]+?)\s*$/i.exec(part);
       if (!d) continue;
-      const type = d[3].replace(/\s+/g, " ").replace(/\s+READ-ONLY$/i, "");
+      const type = d[3].replace(/\s+/g, " ").replace(/\s+READ-ONLY\b/i, "").replace(/\s+VALUE\s.*$/i, "");
       // REF TO is an object, not a value to show; a binding needs data.
-      if (/^REF\s+TO\b/i.test(type)) continue;
-      out.push({ name: d[1].toLowerCase(), type, table: /\bTABLE\s+OF\b|^t{1,2}_|_t(ab)?$/i.test(type) || /^(STANDARD|SORTED|HASHED)\b/i.test(type) });
+      if (/^REF\s+TO\b/i.test(type) || /^(?:\w+=>)?ty_s_/i.test(type) || structures.has(type.toLowerCase())) continue;
+      const table =
+        /\bTABLE\s+OF\b|^(?:\w+=>)?(?:ty_)?tt?_|_t(ab)?$/i.test(type) || /^(STANDARD|SORTED|HASHED)\b/i.test(type) || tables.has(type.toLowerCase());
+      out.push({ name: d[1].toLowerCase(), type, table });
     }
   }
   return out;
@@ -67,6 +77,9 @@ export const bindingAbap = (client, attribute) => `${client}->_bind( ${attribute
 // against, upper case by the framework's own habit.
 export const EVENT_NAME = /^[A-Z][A-Z0-9_]{0,29}$/;
 
+// An arm that takes every event: check_on_event( ) with no name in it.
+const EVERY_EVENT = /^\s*(?:ELSE)?IF\b.*->check_on_event\(\s*\)/i;
+
 /** The ABAP that raises `event`. */
 export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
 
@@ -75,8 +88,12 @@ export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
  * `ELSEIF <client>->check_on_event( \`EVENT\` ).` before the ENDIF of the IF
  * that dispatches on check_on_init / check_on_event / check_on_navigated -
  * the lifecycle chain's own place, at its indentation, with an empty line
- * for the developer to fill. Nothing when the arm is there already; a
- * sentence when there is no such IF to put it in.
+ * for the developer to fill. In front of an ELSE, behind which no ELSEIF may
+ * stand, and of an arm on check_on_event( ) without a name, which takes every
+ * event: behind that one the new arm was never reached, and
+ * `ELSEIF client->check_on_event( ). on_event( ).` is the shape most apps
+ * have. Nothing when the event is handled already, by an arm or by a WHEN of
+ * such an on_event( ); a sentence when there is no such IF to put it in.
  * @param {string} source
  * @param {string} client
  * @param {string} event
@@ -84,7 +101,11 @@ export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
  */
 export function withEventArm(source, client, event) {
   const code = withoutComments(source);
-  const handled = new RegExp(`check_on_event\\(\\s*\`${event}\`\\s*\\)`, "i");
+  const name = `[\`']${event}[\`']`;
+  const handled = new RegExp(
+    `check_on_event\\(\\s*(?:val\\s*=\\s*)?${name}\\s*\\)|^[ \\t]*WHEN\\s+(?:[^.]*?\\bOR\\s+)?${name}|get_event\\(\\s*\\)\\s*(?:=|EQ)\\s*${name}`,
+    "im",
+  );
   if (handled.test(code)) return { ok: true, source };
   const main = /METHOD\s+z2ui5_if_app~main\s*\.([\s\S]*?)\bENDMETHOD\s*\./i.exec(code);
   const why = `Add an arm for ${event} to main( ) yourself: ELSEIF ${client}->check_on_event( \`${event}\` ).`;
@@ -93,6 +114,7 @@ export function withEventArm(source, client, event) {
   const body = main[1];
   // The dispatching IF: the first line of main( ) that tests check_on_*.
   const lines = body.split("\n");
+  const written = source.slice(bodyStart, bodyStart + body.length).split("\n");
   let offset = 0;
   let depth = -1;
   let ifIndent;
@@ -103,6 +125,8 @@ export function withEventArm(source, client, event) {
     if (ifIndent === undefined) {
       const m = /^(\s*)IF\s+.*->check_on_(?:init|event|navigated)\b/i.exec(line);
       if (m) {
+        // An IF that takes every event itself leaves no place in front of it.
+        if (EVERY_EVENT.test(line)) return { ok: false, why };
         ifIndent = m[1];
         depth = 0;
       }
@@ -110,15 +134,17 @@ export function withEventArm(source, client, event) {
     }
     // Nested IFs inside the arms are skipped by counting.
     if (/^\s*IF\b/i.test(line)) depth += 1;
-    else if (/^\s*ENDIF\s*\./i.test(line)) {
-      if (depth === 0) {
-        const eol = source.includes("\r\n") ? "\r\n" : "\n";
-        const at = bodyStart + lineStart;
-        const arm = `${ifIndent}ELSEIF ${client}->check_on_event( \`${event}\` ).${eol}${eol}`;
-        return { ok: true, source: source.slice(0, at) + arm + source.slice(at) };
+    else if (depth === 0 && (/^\s*(?:ENDIF|ELSE)\s*\./i.test(line) || EVERY_EVENT.test(line))) {
+      const eol = source.includes("\r\n") ? "\r\n" : "\n";
+      // Comments directly over the arm this goes in front of stay with it.
+      let at = bodyStart + lineStart;
+      for (let over = i - 1; over >= 0 && lines[over].trim() === "" && written[over].trim() !== ""; over--) {
+        if (written[over].search(/\S/) > ifIndent.length) break;
+        at -= written[over].length + 1;
       }
-      depth -= 1;
-    }
+      const arm = `${ifIndent}ELSEIF ${client}->check_on_event( \`${event}\` ).${eol}${eol}`;
+      return { ok: true, source: source.slice(0, at) + arm + source.slice(at) };
+    } else if (/^\s*ENDIF\s*\./i.test(line)) depth -= 1;
   }
   return { ok: false, why };
 }

@@ -195,6 +195,24 @@ test("Ctrl+S keeps the files as a draft, instead of offering to save the page", 
   await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts") ?? "[]").length)).toBe(1);
 });
 
+// AltGr is Ctrl and Alt together on Windows, and Ctrl+Shift+S is the
+// browser's own screenshot: neither is this page's Ctrl+S or Ctrl+Enter.
+test("AltGr+Enter does not run, AltGr+S and Ctrl+Shift+S keep no draft", async ({ page }) => {
+  await open(page);
+  await page.locator("#splitter").focus();
+  const said = await page.evaluate(() => {
+    const status = document.getElementById("status");
+    const before = status.textContent;
+    const taken = [["Enter", { altKey: true }], ["s", { altKey: true }], ["S", { shiftKey: true }]].map(([key, more]) => {
+      const e = new KeyboardEvent("keydown", { key, ctrlKey: true, bubbles: true, cancelable: true, ...more });
+      document.activeElement.dispatchEvent(e);
+      return e.defaultPrevented;
+    });
+    return { taken, same: status.textContent === before, drafts: localStorage.getItem("abap2ui5-playground:drafts") };
+  });
+  expect(said).toEqual({ taken: [false, false, false], same: true, drafts: null });
+});
+
 test("Auto runs the edit by itself, and hands Run back when it is switched off", async ({ page }) => {
   await open(page);
   const auto = page.locator("#autorun");
@@ -408,6 +426,55 @@ test("the splitter moves the divide and remembers it", async ({ page }) => {
   expect(Math.abs((await width()) - after)).toBeLessThan(20);
 });
 
+test("the splitter answers Home and End, and leaves Alt+Left to the browser", async ({ page }) => {
+  await open(page);
+  const splitter = page.locator("#splitter");
+  await splitter.focus();
+  await page.keyboard.press("Home");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "20");
+  await page.keyboard.press("End");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "80");
+  await page.keyboard.press("ArrowLeft");
+  await expect(splitter).toHaveAttribute("aria-valuenow", "78");
+  const taken = await splitter.evaluate((el) => {
+    const e = new KeyboardEvent("keydown", { key: "ArrowLeft", altKey: true, bubbles: true, cancelable: true });
+    el.dispatchEvent(e);
+    return e.defaultPrevented;
+  });
+  expect(taken, "Alt+Left is Back").toBe(false);
+  await expect(splitter).toHaveAttribute("aria-valuenow", "78");
+});
+
+// Chosen from with the keyboard, a menu that closed with the focus in it
+// dropped the reader to <body> - the start of the page - and so did the
+// dialog it had opened, when that closed.
+test("the bar's menus give the keyboard its place back, and Export answers the arrows", async ({ page, context, browserName }) => {
+  await allowClipboard(context, browserName);
+  await open(page);
+  const summary = page.locator("#export > summary");
+  await summary.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#export-zip")).toBeFocused();
+  await page.keyboard.press("ArrowUp");
+  await expect(page.locator("#export-share-embed")).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator("#export-copy-abap")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#status")).toContainText("the ABAP is in the clipboard");
+  await expect(summary).toBeFocused();
+
+  const more = page.locator("#toolbar-more");
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await page.locator("#about").focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#about-dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#about-dialog")).toBeHidden();
+  await expect(more).toBeFocused();
+});
+
 test("a narrow window shows tabs instead of a split", async ({ page }) => {
   await page.setViewportSize({ width: 480, height: 800 });
   await open(page);
@@ -422,6 +489,13 @@ test("a narrow window shows tabs instead of a split", async ({ page }) => {
   await page.locator(".tab", { hasText: "App" }).click();
   await expect(page.locator("#pane-right")).toBeVisible();
   await expect(page.locator("#pane-left")).toBeHidden();
+
+  // And by the arrows, as a tablist answers them.
+  await page.locator("#tab-right").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#tab-left")).toBeFocused();
+  await expect(page.locator("#pane-left")).toBeVisible();
+  await expect(page.locator("#pane-right")).toBeHidden();
 });
 
 test("on a phone Run brings the app forward - unless there is no app to bring", async ({ page }) => {
@@ -591,6 +665,19 @@ test.describe("on a 360px phone", () => {
   });
 });
 
+test("on a short window the bar's menu scrolls to its last entry", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await open(page);
+  await page.locator("#toolbar-more").click();
+  await page.locator("#toolbar-menu .export-menu > summary").click();
+  // By the wheel, as a reader would: scrollIntoView moves a page that no
+  // reader can scroll.
+  const menu = await page.locator("#toolbar-menu").boundingBox();
+  await page.mouse.move(menu.x + 30, menu.y + 30);
+  await page.mouse.wheel(0, 2000);
+  await expect(page.locator("#theme")).toBeInViewport({ ratio: 1 });
+});
+
 test("both panes stay visible when a wide window gets narrow and wide again", async ({ page }) => {
   await open(page);
   await page.setViewportSize({ width: 480, height: 800 });
@@ -730,6 +817,12 @@ test("the Share dialog offers an embed block, a markdown fence and an abapGit zi
   await open(page);
   await openShare(page);
   const dialog = page.locator("#share-dialog");
+  // A short window: no Copy on screen before the heading that says what of.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 640, height: 400 });
+  const section = dialog.locator(".share-section", { has: page.getByRole("heading", { name: "Embed in a page" }) });
+  await expect(section.getByRole("button", { name: "Copy" })).not.toBeInViewport();
+  await page.setViewportSize(size);
   await expect(dialog).toBeVisible();
   // The sample ran, not a link's code: the Gist section asks nothing first.
   await expect(page.locator("#share-gist-caution")).toHaveCount(0);
@@ -743,6 +836,11 @@ test("the Share dialog offers an embed block, a markdown fence and an abapGit zi
   expect(embed).toContain('class="abap2ui5-demo"');
   expect(embed).toContain("data-code=");
   expect(embed).toContain("/embed/abap2ui5-embed.js");
+  // Pasted into a markdown page it has to survive: HTML ends there at the
+  // first blank line. And the class read back out of it is the class.
+  expect(embed).not.toMatch(/\n[ \t]*\n/);
+  const inline = await page.evaluate((html) => new DOMParser().parseFromString(html, "text/html").querySelector("div").dataset.code, embed);
+  expect(inline).toBe(await getSource(page));
   // The markdown fence is the class as a documentation page would print it.
   const markdown = await boxes.nth(2).inputValue();
   expect(markdown.startsWith("```abap\n")).toBe(true);
@@ -807,6 +905,32 @@ test("the file that was on screen comes back with the draft, and a link still ou
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
   await expect(page.locator(".file-tab", { hasText: tests })).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem("abap2ui5-playground:files"))).toBe(draft);
+
+  // Changed, the linked class is the draft - and the one it was opened over
+  // is in the list, with a word about it, instead of gone.
+  const linked = "zcl_linked_example.clas.abap";
+  await setSource(page, `${await getSource(page, linked)}\n* mine now`, linked);
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("abap2ui5-playground:files"))).toContain("mine now");
+  const drafts = await page.evaluate(() => JSON.parse(localStorage.getItem("abap2ui5-playground:drafts") ?? "[]"));
+  expect(drafts.map((d) => [d.name, d.files])).toEqual([["Before the last pick", JSON.parse(draft)]]);
+});
+
+test("a refused clipboard is asked the older way, from inside the dialog too", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "reads the clipboard back");
+  await allowClipboard(context, browserName);
+  // What a frame without allow="clipboard-write" and a page on plain http meet.
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError"));
+  });
+  await open(page);
+  await openShare(page);
+  await expect(page.locator("#share-dialog")).toBeVisible();
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  const button = page.getByRole("button", { name: "Copy: Markdown" });
+  await button.click();
+  await expect(button.locator("+ .config-said")).toHaveText("copied");
+  expect(await copied()).toContain(`CLASS ${MAIN_CLASS} DEFINITION`);
+  await expect(button).toBeFocused();
 });
 
 test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes one with a token it never stores", async ({ page, context, browserName }) => {
@@ -879,6 +1003,18 @@ test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes
   await expect(page.locator("#share-dialog")).toBeVisible();
   await expect(page.locator("#share-gist-caution")).toHaveCount(0);
   await expect(page.locator("#share-gist-token")).toBeEnabled();
+  await page.keyboard.press("Escape");
+
+  // One edit makes the link's code the stored draft and takes ?gist= out of
+  // the address bar. Restored, it runs again - and is still a link's code.
+  await setSource(page, (await getSource(page)).replace("opened from a gist", "opened and edited"));
+  await expect.poll(() => page.url()).not.toContain("gist=");
+  await page.reload();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+  expect(await getSource(page)).toContain("opened and edited");
+  await openShare(page);
+  await expect(page.locator("#share-gist-caution")).toContainText("Code from a link ran in this page");
+  await expect(page.locator("#share-gist-token")).toBeDisabled();
 });
 
 // A long status used to wrap the bar at desk width, and the editor moved down

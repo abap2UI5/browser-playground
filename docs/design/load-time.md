@@ -18,6 +18,27 @@ may want, which is the third trap below. The budget for `samples/apps.json` name
 how many samples it indexes, read from the built file itself rather than
 hard-coded.
 
+**What the registry's megabyte is made of, and why its budget keeps moving.**
+The line for `editor/*.mjs` went 0.85 → 0.88 → 0.92 → 0.96 → 1.04 MB between
+2026-12-01 and 2027-01-01, every step an abaplint bump. Measured over
+`registry.mjs` at abaplint 2.120.156 (esbuild's metafile, 3.95 MB minified):
+abaplint's ABAP parser 36.8%, its **rules 30.6%** (some 290 modules, 1.21 MB), the
+transpiler 15.9%, its object types 5.1%, the CDS, BDEF and DDL parsers
+together 2.2%. So the growth is the rules: a release adds a handful, and all
+of them ship, because Config → abaplint offers every rule by name
+(`allRuleNames()`). Two ways to take some out were measured and not taken.
+The rules' documentation - `extendedInformation`, `badExample`,
+`goodExample`, `shortDescription`, which nothing here shows - is 163 KB of
+source and 49 KB compressed, under 5% of the budget and about one bump's
+growth; taking it out means rewriting abaplint's modules by pattern in an
+esbuild plugin, a load-bearing text edit of somebody else's code for one
+month's headroom. The rules that can never fire on what the playground holds
+(CDS, RAP, selection screens, dynpros, SICF, message classes: 22 files) are
+about 86 KB of the rules' minified source, some 6% of them. What would change the
+curve is abaplint loading its rules on demand, which is a change over there.
+Until then a bump that crosses the line moves it, in the same commit, with
+the number.
+
 Measured on a built `dist/`, localhost, Chromium, from opening the page to
 "running": 3.8 s before the round of changes that produced the shape below,
 3.4 s after; with a 4x CPU throttle, 17.5 s → 14.6 s. What is left is the
@@ -425,3 +446,42 @@ storage blocked — again, the embedded playground's normal case — the *access
 itself* throws. `setUpSplitter()` reads the stored split in `boot()` before the
 try/catch that reports a startup failure, so that throw left the page on
 "starting…" with every control disabled and nothing said.
+
+**A start that failed stays said** (`startFailedWith( )` and `progress( )` in
+`main.mjs`). The runtime and the registry start side by side, and with
+`startAhead` the first app does not wait for the registry - so a runtime that
+would not start was reported while the registry was still parsing, and the
+registry went on writing its progress over the line: "the playground could
+not start" for a second, then "checking the sources… 40%", and at the end
+"loading the ABAP runtime…", for good. The reason was in the panel; the
+status line above it said to wait. The test that held the message
+(`tests/site.spec.js`) saw the second it stood and passed; the
+one beside it now holds the corpus back until the failure is on screen and
+reads the line after the parse. The start's own progress is said through
+`progress( )`, which says nothing once the start has failed.
+
+**An AI page arrives as itself** ("Arriving on an AI page" in `shell.css`).
+`ai/` and `pilot/` are the playground's document, and until their room had
+opened they showed it: "Playground" in the bar with Samples, Run and Auto,
+an empty editor, "The ABAP on the left is compiled in this browser" - for
+half a second to a second and a half on a desk, as long as the line takes
+anywhere else - and then every box moved. Measured with a
+`layout-shift` observer, 2027-01: the AI Agent 0.166 (0.159 on a phone),
+over the 0.1 a page should stay under; the AI App Builder escaped the number
+only because its panes fade in. Now the mark, "abap2UI5" and the status line
+are all an AI page shows until `is-studio` or `is-pilot` is on the body (or
+`is-embedded` / `is-app-only`, where no room opens, or `has-trouble`, where
+the workbench's panel is what says why): 0.003 and 0.026, and 0 on the AI
+App Builder. Without scripts at all, every page says so (`<noscript>`)
+instead of reading "starting…" for ever.
+
+**So do an embed, the app alone and the workbench itself.** The same
+observer, 2027-01: `?embed=1` painted the workbench and then took the brand,
+the chips and the panel away (0.115 at 800px, 0.179 on a phone),
+`?embed=1&view=app` its bar and its editor (0.146), and the workbench's panel
+went from its full height to one line, or to its strip on a phone (0.010 and
+0.040). Now an inline script sets `is-embedded` and `is-app-only` at the top
+of the body, and the panel is in the markup as it stands when it has nothing
+to say (`is-empty`, one blank line): all of them under 0.003. The embed page
+(`embed/index.html`) keeps each button's room until the loader has put it in:
+0.041 on a phone, now 0.

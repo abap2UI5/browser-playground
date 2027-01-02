@@ -35,6 +35,7 @@ import { fileURLToPath } from "url";
 import { UI5_LIBRARIES, UI5_VERSION } from "../src/shell/ui5-libraries.mjs";
 import { cmpVersion, isCarried, isSapui5Only, libraryOf } from "../src/shell/ui5-libs.mjs";
 import { isBranch, isSampleFile } from "../src/shell/catalogue-urls.mjs";
+import { fetchText } from "./fetch-text.mjs";
 import { SITE, prepareSamplePages, writeSamplePages } from "./sample-pages.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -119,19 +120,15 @@ async function fetchJson(repo, name) {
     }
   }
   try {
-    /* Bounded, like every other fetch in tools/: a raw.githubusercontent.com
-       that answers nothing is a build that sits at this line for the whole
-       of the runner's thirty minutes. */
-    const response = await fetch(url, { signal: AbortSignal.timeout(30_000) });
-    // Thrown rather than returned, so a 5xx or a 429 reaches the stale-cache
-    // fallback below like an answer that never came.
-    if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-    const text = await response.text();
+    /* Bounded and asked again (tools/fetch-text.mjs); what still fails is
+       thrown and reaches the stale-cache fallback below. */
+    const text = await fetchText(url);
     const data = JSON.parse(text);
     fs.mkdirSync(CACHE, { recursive: true });
     fs.writeFileSync(cached, text);
     return data;
-  } catch {
+  } catch (err) {
+    log(`${repo}/${name}: ${err.message}`);
     /* Offline, refused, or an answer that is not JSON. A stale cache beats
      * nothing at all - the page would rather be a day old than empty. */
     if (fs.existsSync(cached)) {
@@ -387,12 +384,7 @@ const index = {
  * on every entry it made a page for: which entries get one is its rule (a
  * class name that is a class name, a source URL that is https), and the
  * catalogue page and the dialog link to what it actually wrote rather than
- * repeating that rule and drifting from it.
- *
- * It is also the second thing in this build that talks to the network: the
- * pages print the ABAP itself, and tools/sample-sources.mjs fetches it one
- * tarball per ref. That fetch degrades exactly like the six above - a ref that
- * does not arrive costs its samples their code block and nothing else. */
+ * repeating that rule and drifting from it. */
 const pages = await prepareSamplePages(index);
 
 /* A STAMP, LIKE app.stamp: the pages are 804 files and 54 MB, and they were
@@ -414,8 +406,7 @@ const stamp = crypto.createHash("sha256");
 stamp.update(JSON.stringify({ ...index, built: undefined }));
 stamp.update(SITE);
 for (const row of pages.rows) stamp.update(`${row.raw}\0${row.code ?? ""}\0`);
-for (const tool of ["build-catalogue.mjs", "sample-pages.mjs", "sample-frame.mjs", "not-found-page.mjs", "sample-sources.mjs",
-                    "abap-highlight.mjs", "html.mjs"]) {
+for (const tool of ["build-catalogue.mjs", "sample-pages.mjs", "sample-frame.mjs", "not-found-page.mjs", "abap-highlight.mjs", "html.mjs"]) {
   stamp.update(fs.readFileSync(path.join(ROOT, "tools", tool)));
 }
 for (const shared of ["shell/ui5-libs.mjs", "shell/ui5-libraries.mjs", "family/theme-boot.mjs", "family/family.mjs", "catalogue/sample.css"]) {

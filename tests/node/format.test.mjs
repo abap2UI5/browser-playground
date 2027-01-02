@@ -64,6 +64,16 @@ test("padding in front of an = stays: it is how the house lines assignments up",
   assert.equal(format(block), block);
 });
 
+test("a CRLF file is formatted like an LF one, keeps its line ending, and is then done", () => {
+  // The fixes write LF: the file came back with both endings, so every press
+  // of Format found it changed again.
+  const messy = classWith(["name = client.   ", "name = client. name = client.", "", "", "", "", "name = client  ."]);
+  const crlf = (text) => text.replace(/\n/g, "\r\n");
+  const out = format(crlf(messy));
+  assert.equal(out, crlf(format(messy)));
+  assert.equal(format(out), out);
+});
+
 test("aligned declarations come back as they were", () => {
   const source = classWith(["name = client."]);
   assert.match(source, /DATA name {3}TYPE string\./);

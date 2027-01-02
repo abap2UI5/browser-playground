@@ -71,7 +71,11 @@ export function mountSearch(host) {
   /* ---- the button in the bar, drawn as the field it opens ---- */
   const button = el("button", "search-button");
   button.type = "button";
-  button.setAttribute("aria-label", "Search the documentation and the samples");
+  /* Named by what it shows ("Search / Ctrl K"), said in full as its
+     description: an aria-label that does not contain the visible text fails
+     WCAG 2.5.3 (axe's label-content-name-mismatch) - a reader who speaks the
+     word on the button to a voice control reaches nothing. */
+  button.title = "Search the documentation and the samples";
   button.innerHTML = GLYPH;
   /* BOTH KEYS, ON THE BOX ITSELF. The panel's foot has always said "/ or ⌘K
      from anywhere" - and it says it to a reader who has already found the

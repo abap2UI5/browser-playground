@@ -151,6 +151,28 @@ test("the toggle folds the panel away, and the choice survives a reload", async 
   await expect(page.locator("#insight-body")).toBeVisible();
 });
 
+// Held before the bundle: what the document alone draws is the panel as it
+// stands once it is set up, so the editor above it does not jump.
+test.describe("before the page's script has arrived", () => {
+  for (const [where, width] of [["at a desk", 1280], ["on a phone", 390]]) {
+    test(`${where} the panel is as tall as it is after`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      let release;
+      const held = new Promise((done) => { release = done; });
+      await page.route("**/assets/shell.mjs", async (route) => { await held; await route.continue(); });
+      await page.goto("/", { waitUntil: "commit" });
+      const panel = page.locator("#insight");
+      await expect(panel).toBeVisible();
+      const before = (await panel.boundingBox()).height;
+      release();
+      // The panel's own first redraw takes the markup's line away.
+      await expect(page.locator(".insight-first")).toHaveCount(0);
+      const after = (await panel.boundingBox()).height;
+      expect(Math.abs(before - after), `${before} before, ${after} after`).toBeLessThan(2);
+    });
+  }
+});
+
 test("on a phone the panel starts folded away, and a failure still opens it", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 760 });
   await open(page);
@@ -775,6 +797,16 @@ test("a view behind More opens in the strip when something opens it, and More li
   await expect(page.locator("#insight-more-menu [data-show]")).toHaveText(["Outline", "Tests", "State", "Console", "Log", "Config"]);
   await page.keyboard.press("Escape");
   await expect(page.locator("#insight-more-menu")).toBeHidden();
+
+  // A short window (a desktop at 200%) with the panel open: the pane cuts off
+  // what stands above it, so the menu is no taller and every entry is reached.
+  await page.setViewportSize({ width: 640, height: 400 });
+  await openPanelTab(page, "view");
+  await page.locator("#insight-more").click();
+  await expect(page.locator('#insight-more-menu [data-show="outline"]')).toBeInViewport({ ratio: 0.9 });
+  await page.locator('#insight-more-menu [data-show="outline"]').click({ timeout: 5000 });
+  await expect(page.locator('[data-insight="outline"]')).toHaveClass(/is-active/);
+  await page.setViewportSize({ width: 390, height: 844 });
 
   // A failure opens the Log, which then stands in the strip.
   await setSource(page, (await getSource(page)).replaceAll(MAIN_CLASS, "zcl_renamed"));

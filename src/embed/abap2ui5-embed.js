@@ -1,3 +1,4 @@
+// @ts-check
 // Live abap2UI5 demos in a documentation page.
 //
 // Drop this script into a page and mark up a demo as an empty element:
@@ -36,6 +37,8 @@
 //                breakpoints, BREAK-POINT, stepping, the variables. Off by
 //                default - without it a BREAK-POINT in the example does not
 //                stop. Ignored with data-view="app".
+//   data-auto    "1" to start the demo with the page instead of behind a
+//                button - for the page that is only about this one demo.
 //   data-reset   present to show a "Reset example" button under the demo once
 //                the reader has changed the code; it puts the page's code back
 //                (the change stays a Ctrl+Z away) and runs it.
@@ -61,7 +64,7 @@
   const SOURCE = "abap2ui5-playground";
   // This script's name on the one message it sends INTO a frame (Reset).
   const HOST = "abap2ui5-embed";
-  const script = document.currentScript;
+  const script = /** @type {HTMLScriptElement | null} */ (document.currentScript);
 
   // The playground lives wherever this file was served from - so a fork that
   // publishes its own copy gets its own playground without editing anything.
@@ -141,7 +144,7 @@
     // under the argument-count limit spreading the whole array would hit.
     const parts = [];
     for (let i = 0; i < deflated.length; i += 0x8000) {
-      parts.push(String.fromCharCode.apply(null, deflated.subarray(i, i + 0x8000)));
+      parts.push(String.fromCharCode.apply(null, /** @type {any} */ (deflated.subarray(i, i + 0x8000))));
     }
     return "2" + btoa(parts.join("")).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
@@ -156,7 +159,18 @@
       // malformed data-origin), and a block marked mounted with its button
       // still showing would be a button that does nothing from then on.
       delete el.dataset.mounted;
-      throw e;
+      // Said where the reader is looking, under a button that can be pressed
+      // again. Thrown on, it was an unhandled rejection in a console nobody
+      // had open: the button was pressed and nothing happened, or - with
+      // data-auto - the block stayed empty.
+      placeholder(el);
+      const note = document.createElement("p");
+      note.className = "abap2ui5-demo-error";
+      note.setAttribute("role", "alert");
+      note.style.cssText = "margin:.4rem;font:inherit";
+      note.textContent = `This example could not be started: ${e && e.message ? e.message : e}`;
+      el.append(note);
+      console.error(e);
     }
   }
 
@@ -221,7 +235,10 @@
       // is whatever the page decided the editor deserves, and no message from
       // inside improves on that.
       if (appOnly && data.type === "height" && Number.isFinite(data.height)) {
-        frame.style.height = `${Math.max(120, Math.min(1200, data.height))}px`;
+        // 1200 at most, so an app cannot run away with the page - unless the
+        // page itself gave it more: a data-height of 1500 was cut to 1200 by
+        // the first app taller than that.
+        frame.style.height = `${Math.max(120, Math.min(Math.max(1200, height), data.height))}px`;
       }
       if (data.type === "edited" && typeof data.edited === "boolean") {
         if (reset) reset.hidden = !data.edited;

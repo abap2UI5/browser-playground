@@ -215,6 +215,14 @@
 <!-- __MODULEPRELOADS__ -->
 </head>
 <body>
+<!-- An embed and ?view=app are not the playground's page, and the styles know
+     it by these two classes. main.mjs says it too, once the bundle is up; said
+     only there, the first paint was the workbench - bar, panes, panel - which
+     then went away in front of the reader (page.mjs has the same two rules). -->
+<script>
+  if (/[?&]embed=1(&|$)/.test(location.search)) document.body.classList.add("is-embedded");
+  if (/[?&]view=(app|full)(&|$)/.test(location.search)) document.body.classList.add("is-app-only");
+</script>
 
 <template id="project-menu">
   <nav class="tool-menu" aria-label="abap2UI5 projects">__PROJECT_LINKS__</nav>
@@ -236,6 +244,12 @@
      On a phone it is one row: the controls marked data-overflow move into
      the menu behind the last button, #toolbar-more (setUpToolbarMenu( ) in
      src/shell/layout.mjs). -->
+<!-- WITHOUT JAVASCRIPT the page is its own markup and nothing else: a bar
+     whose buttons do nothing and a status line that says "starting…" for as
+     long as anybody cares to wait. A browser with scripts switched off, or
+     an extension or a policy that blocks them here, is told what is missing
+     instead. -->
+<noscript><p class="noscript" role="alert">This page needs JavaScript: the ABAP is compiled to JavaScript and runs in your browser, so there is nothing to show without it. Allow scripts for this site and reload.</p></noscript>
 <div class="toolbar" role="region" aria-label="Workbench">
   <!-- ONE ROW, as the AI App Builder's and the AI Agent's bars: the mark and
        "abap2UI5" go home, the tool's name in the accent is the menu of the
@@ -440,7 +454,7 @@
        (the tool menu behind the tool's name) rather than opening
        it over its own work. -->
   <header class="studio-bar" id="studio-bar" hidden>
-    <span class="studio-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="studio-brand-name">abap2UI5</span></a>
+    <span class="studio-brand"><a href="https://abap2ui5.github.io/" target="_self" title="To abap2UI5's home page"><img src="favicon.png" alt="" width="20" height="20"><span class="studio-brand-name">abap2UI5</span></a>
       <details class="tool-switch" data-tool="ai"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI App Builder</summary></details></span>
     <div class="studio-stages pill-tabs" role="tablist" aria-label="What the stage shows">
       <button type="button" role="tab" data-stage="chat" class="studio-stage pill-tab only-narrow" aria-selected="false">Chat</button>
@@ -469,7 +483,7 @@
        Claude operates the running app and the reader steers in the chat.
        Hidden everywhere else. -->
   <header class="pilot-bar" id="pilot-bar" hidden>
-    <span class="pilot-brand"><a href="https://abap2ui5.github.io/" target="_self"><img src="favicon.png" alt="" width="20" height="20"><span class="pilot-brand-name">abap2UI5</span></a>
+    <span class="pilot-brand"><a href="https://abap2ui5.github.io/" target="_self" title="To abap2UI5's home page"><img src="favicon.png" alt="" width="20" height="20"><span class="pilot-brand-name">abap2UI5</span></a>
       <details class="tool-switch" data-tool="pilot"><summary class="tool-switch-name" title="Switch abap2UI5 project">AI Agent</summary></details></span>
     <span class="pilot-app" title="The app on screen - Claude operates this one">
       <i class="pilot-live" aria-hidden="true"></i><span id="pilot-app-name">starting…</span>
@@ -503,7 +517,10 @@
          with no tab in it is a role a screen reader cannot make sense of. -->
     <div class="files" id="files" aria-label="Open files" hidden></div>
     <div id="editor" class="editor"></div>
-    <div class="insight" id="insight">
+    <!-- As it is once it is set up with nothing to say: one line (insight.mjs,
+         fit( )). Left at its full height until then, it gave most of it back
+         a second into the visit, and the editor above it jumped. -->
+    <div class="insight is-empty" id="insight">
       <div class="insight-grip" id="insight-grip" role="separator" aria-orientation="horizontal"
            aria-valuenow="176" aria-valuemin="80" aria-valuemax="600"
            tabindex="0" aria-label="Resize the panel"></div>
@@ -566,7 +583,7 @@
                 aria-expanded="true" aria-controls="insight-body"
                 title="Hide the panel" aria-label="Hide the panel">▾</button>
       </div>
-      <div class="insight-body" id="insight-body" role="tabpanel"></div>
+      <div class="insight-body" id="insight-body" role="tabpanel"><p class="insight-empty insight-first">&nbsp;</p></div>
     </div>
     <!-- The chat, beside the code while the AI switch is on (src/ai/chat.mjs;
          the layout per width is in shell.css). The key form shows until a key
@@ -663,7 +680,7 @@
     </div>
     <!-- The AI Pilot's apps, one tab each (src/pilot/pilot.mjs); hidden
          everywhere else. -->
-    <div class="pilot-tabs" id="pilot-tabs" role="tablist" aria-label="Open apps" hidden></div>
+    <div class="pilot-tabs" id="pilot-tabs" role="group" aria-label="Open apps" hidden></div>
     <div class="app-frame">
       <!-- What the right half says while the runtime boots. It used to say
            nothing: for the 3.4 seconds a desk waits and the 14 a throttled

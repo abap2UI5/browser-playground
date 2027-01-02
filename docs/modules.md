@@ -229,13 +229,13 @@ The build, the budgets, the dev server.
 | `docs-examples-summary.mjs` | The documentation's runnable examples, measured (docs-examples.yml) |
 | `esbuild-plugins.mjs` | esbuild plugins shared by the framework bundle and the page bundle |
 | `fetch-deps.mjs` | Materializes the git dependencies of the playground at pinned commits under deps/ (gitignored) |
+| `fetch-text.mjs` | One HTTP GET for the build and the checks, asked again when it was the line and not the answer that failed |
 | `first-run.mjs` | The default sample, compiled at build time |
 | `html.mjs` | The one thing done to every document this build writes on its way out |
 | `module-index.mjs` | The module index, docs/modules.md |
 | `not-found-page.mjs` | dist/404.html - the page for an address that is not a page, written by tools/sample-pages.mjs beside the sample pages it is one of |
 | `sample-frame.mjs` | The frame every page tools/sample-pages.mjs writes shares - the sample pages, the full list and the 404 |
 | `sample-pages.mjs` | What dist/samples/ holds now that the sample catalogue is a site of its own |
-| `sample-sources.mjs` | The ABAP itself, for the pages that print it |
 | `serve.mjs` | Static file server for dist/ - used by the Playwright tests and for local development |
 | `service-worker.mjs` | The service worker, written - dist/sw.js out of src/shell/sw.js, with this build's id, its chunks and the hashes of everything it may keep substituted into it |
 | `site-documents.mjs` | The documents tools/build-site.mjs writes - the playground's index.html and its two AI doors, ai/ and pilot/, and the sample catalogue's index.html |

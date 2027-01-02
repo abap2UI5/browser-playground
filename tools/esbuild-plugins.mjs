@@ -25,6 +25,12 @@ const NODE_STUBS = {
   util: ["promisify", "inspect", "format", "types"],
 };
 
+/* A package's folder as esbuild names it to a plugin: an importer is its real
+   path, so with node_modules (or one package in it) a symlink - a worktree
+   sharing the checkout's install, `npm link` - a prefix made from `root`
+   matched nothing. */
+const packageDir = (root, ...name) => fs.realpathSync(path.join(root, "node_modules", ...name));
+
 export function nodeStubPlugin(root) {
   return {
     name: "node-builtin-stubs",
@@ -126,8 +132,8 @@ export function browserConsolePlugin(root) {
 // Scoped to the linter by the importer, so the rest of the page keeps the
 // ordinary stubs: a stray readFileSync anywhere else still fails loudly.
 export function abap2ui5LinterPlugin(root) {
-  const LIB = path.join(root, "node_modules", "@abap2ui5", "linter", "lib");
-  const DATA = path.join(root, "node_modules", "@abap2ui5", "linter", "data");
+  const LIB = path.join(packageDir(root, "@abap2ui5", "linter"), "lib");
+  const DATA = path.join(packageDir(root, "@abap2ui5", "linter"), "data");
   const fromTheLinter = (importer) => importer.startsWith(LIB + path.sep);
 
   return {
@@ -278,7 +284,7 @@ export const generatedFrontendStubPlugin = {
 // files does overwrite one in an earlier file at equal specificity.
 export const MONACO_CSS = "monaco-css";
 export function monacoCssPlugin(root) {
-  const MONACO = path.join(root, "node_modules", "monaco-editor") + path.sep;
+  const MONACO = packageDir(root, "monaco-editor") + path.sep;
   return {
     name: "monaco-css-as-its-own-stylesheet",
     setup(build) {

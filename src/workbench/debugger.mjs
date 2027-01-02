@@ -194,6 +194,15 @@ export function setUpDebugger(page) {
   }
 
   async function onDebug(message) {
+    if (message.event === "restarted") {
+      // A watchpoint and a waiting Pause lived in the worker that is gone
+      // (a Stop, a loop that never ended): the boxes say so, rather than
+      // promising a stop that cannot come.
+      pauseWaiting = false;
+      for (const w of watches) w.onChange = w.sent = false;
+      page.redrawIf("debug");
+      return;
+    }
     if (message.event === "paused") {
       pauseWaiting = false;
       previous = current;

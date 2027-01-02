@@ -7,6 +7,13 @@
 // engine are byte copies that take no comment. Nothing is emitted; esbuild
 // still does the bundling.
 //
+// The page's modules, and what runs beside the page: the runtime worker
+// (src/runtime/), the service worker and the frame's bridge (src/shell/*.js)
+// and the embed loader (src/embed/*.js) - hence the WebWorker lib next to
+// DOM. What none of them can say for itself - the names the build writes
+// into sw.js, UI5's `sap`, the injected Buffer - is declared in
+// src/types/globals.d.ts.
+//
 // Strict, except for implicit `any`: an unannotated parameter is the norm
 // here and JSDoc on every one would be noise. A caught error is `any` too,
 // the way the code treats it (`e?.message ?? e`).
@@ -15,7 +22,7 @@
     "target": "ES2023",
     "module": "ESNext",
     "moduleResolution": "Bundler",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable", "WebWorker"],
     "types": [],
     "allowJs": true,
     "checkJs": false,
@@ -25,6 +32,6 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src/shell/*.mjs", "src/workbench/*.mjs", "src/ai/*.mjs", "src/pilot/*.mjs", "src/share/*.mjs", "src/family/*.mjs", "src/protocol/*.mjs", "src/editor/*.mjs"],
+  "include": ["src/shell/*.mjs", "src/workbench/*.mjs", "src/ai/*.mjs", "src/pilot/*.mjs", "src/share/*.mjs", "src/family/*.mjs", "src/protocol/*.mjs", "src/editor/*.mjs", "src/runtime/*.mjs", "src/catalogue/*.mjs", "src/shell/*.js", "src/embed/*.js", "src/types/*.d.ts"],
   "exclude": ["node_modules", "deps", "build", "dist", "src/vendor"]
 }

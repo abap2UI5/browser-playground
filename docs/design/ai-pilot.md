@@ -127,6 +127,10 @@ Details that are easy to undo:
   same answer, or by the reader's + App while the model thought - is a
   screen the model has not seen (`shownAt` has no entry): the act was
   written blind, and is refused the same way.
+- **Stop holds for what a tool does after a wait** (`turnOver( )` in
+  `pilot-agent.mjs`): a press that waited for a busy app, and an `open_app`
+  that was still fetching its class, are dropped - also when the next
+  message is already under way.
 - **A screen is fitted, never cut mid-JSON** (`fitSnapshot( )`, as
   mcp-server's): long values cut to 2,000 characters and read-only, then
   rows from the end of the largest table, the JSON whole and `cut` saying
@@ -165,7 +169,9 @@ them, so `pilotRan( )` reloads every other tab on the new Run number, or
 closes one whose class left the files - and the Pilot's `run` waits until
 every tab has started again before it reads a screen. A step parked for a
 frame that a Run replaced is refused with it, and never handed to the new
-document's app start (`offerFrameBridge( )` in `agent-hooks.mjs`). A pick in the samples browser goes to
+document's app start (`offerFrameBridge( )` in `agent-hooks.mjs`). A tab the
+reader closes while its app is starting ends the wait for it at once
+(`started( )`). A pick in the samples browser goes to
 the Pilot on this page (`pilotPicked( )`): in place of the app on screen, or
 beside after the strip's **+ App**, and a catalogue row of a sample the page
 carries opens that copy instead of fetching it; a saved draft is a pick like
@@ -189,7 +195,7 @@ sent (`attachmentBlocks( )`), in front of its text; the text read out of all
 of them is capped at 400,000 characters together, not only per file. A paste
 that carries text as well as a picture of it (cells copied in Excel, a passage
 in Word) is the text, not an image chip. A PDF is a `document`
-block and an image an `image` block, as they are; an `.xlsx` is each sheet as
+block and an image an `image` block, as they are (its type read off its first bytes, not its name); an `.xlsx` is each sheet as
 CSV, a `.docx` its paragraphs and its tables as tab-separated rows, a `.pptx` the
 text of each slide, a text file its text - each a text
 `document` with the file's name as its title - a text file decoded by its

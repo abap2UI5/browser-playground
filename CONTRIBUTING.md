@@ -7,8 +7,8 @@ Check out the contribution guidelines [here.](https://abap2ui5.github.io/docs/re
 ```bash
 npm ci
 npx playwright install chromium   # the tests drive a real browser
-npm run check                     # build -> size budget -> tests, what check.yml runs
-npm run lint && npm run typecheck && npm run test:unit   # seconds, no build or browser
+npm run check                     # the fast checks -> build -> size budget -> tests, what check.yml runs
+npm run check:fast                # lint, typecheck, unit tests, the search-engine copy: seconds, no build or browser
 ```
 
 `npm run build` is five cached steps and takes minutes the first time; after

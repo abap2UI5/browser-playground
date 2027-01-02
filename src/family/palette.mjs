@@ -85,16 +85,27 @@ export function openPalette(dialog, commands) {
       }
       return item;
     }));
-    if (shown.length) input.setAttribute("aria-activedescendant", `cmdk-item-${active}`);
-    else input.removeAttribute("aria-activedescendant");
+    // Nothing found is said, in a row that cannot be chosen: an empty box
+    // told a reader nothing, and a screen reader less.
+    if (!shown.length) {
+      const none = document.createElement("div");
+      none.className = "cmdk-item";
+      none.id = "cmdk-item-0";
+      none.setAttribute("role", "option");
+      none.setAttribute("aria-disabled", "true");
+      none.textContent = `No command matches "${input.value.trim()}"`;
+      listBox.append(none);
+    }
+    input.setAttribute("aria-activedescendant", `cmdk-item-${active}`);
     listBox.querySelector(".active")?.scrollIntoView({ block: "nearest" });
   };
   // Run inside the key press or the click that chose it: an entry that opens
   // a tab (Open in) needs the gesture, which a later tick no longer has.
   const run = (/** @type {number} */ i) => {
     const c = shown[i];
+    if (!c) return;
     dialog.close();
-    if (c) c.run();
+    c.run();
   };
   input.value = "";
   dialog.onclick = (e) => {
@@ -105,9 +116,11 @@ export function openPalette(dialog, commands) {
     render();
   };
   input.onkeydown = (e) => {
+    // The arrows and Enter of an input method choose its own candidates.
+    if (e.isComposing) return;
     if (e.key === "ArrowDown") {
       e.preventDefault();
-      active = Math.min(active + 1, shown.length - 1);
+      active = Math.max(0, Math.min(active + 1, shown.length - 1));
       render();
     } else if (e.key === "ArrowUp") {
       e.preventDefault();

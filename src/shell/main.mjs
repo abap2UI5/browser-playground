@@ -58,9 +58,10 @@ import { setUpToolSwitch } from "../family/tool-switch.mjs";
 import { describeError, setStatus, showOutput } from "./ui.mjs";
 import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
-import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
+import { holdLinkedCode } from "../workbench/linked-code.mjs";
+import { FROM_LAST_SESSION, fromALink, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
-import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
+import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runAsked, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
 import { keepDraft, loadAppFromTable, loadDraft, loadLinked, loadSample, linkedFiles, markOpened } from "../workbench/file-sets.mjs";
 import { carriedFiles, offerFrameBridge, rememberBuild, setUpPilotHooks, setUpStudio } from "./agent-hooks.mjs";
@@ -72,7 +73,7 @@ import { setUpUi5Floor } from "../workbench/ui5-floor.mjs";
 // The end of every bar (family.mjs): Export, full screen, the ABAP release.
 import { setUpExportMenu, setUpFullScreen } from "./export-menu.mjs";
 import { setUpReleaseSelects } from "../workbench/release-select.mjs";
-import { saveDraft } from "../workbench/drafts.mjs";
+import { draftNameProblem, saveDraft } from "../workbench/drafts.mjs";
 import { setUpHelp } from "./help.mjs";
 import { setUpPalette } from "./palette-commands.mjs";
 
@@ -133,6 +134,29 @@ const heard = (promise) => {
 // a frame on this origin - page.mjs, frameIsolated) is the playground,
 // embedded or not. So it goes on every page, before any linked code has run.
 const LEGACY_KEY = "abap2ui5-playground:anthropic-key";
+
+// A start that failed stays said.
+//
+// The runtime and the registry start side by side, and on the playground's
+// own page the first app does not wait for the registry (`startAhead` below).
+// So a runtime that would not start was reported while the registry was
+// still parsing - and the registry, which knows nothing of it, went on
+// writing its progress over the line: "the playground could not start" stood
+// for a second, then "checking the sources… 40%", and the last thing written
+// was "loading the ABAP runtime…", for good. The page looked busy for ever;
+// the reason was in a panel under a status line that said to wait.
+let startFailed = false;
+/** @param {string} status @param {unknown} e */
+function startFailedWith(status, e) {
+  startFailed = true;
+  setStatus(status, true);
+  showOutput("Startup", describeError(e));
+}
+/** The start's own progress: said only while the start is still on.
+ *  @param {string} text */
+const progress = (text) => {
+  if (!startFailed) setStatus(text);
+};
 
 async function boot() {
   removeStored(LEGACY_KEY);
@@ -269,23 +293,23 @@ async function boot() {
 
   const registryReady = heard(
     (async () => {
-      setStatus("reading the abap2UI5 sources…");
+      progress("reading the abap2UI5 sources…");
       await buildRegistry(
         startingReady.then((s) => s.files),
         (done, total) => {
-          setStatus(`checking the sources… ${Math.round((done / total) * 100)}%`);
+          progress(`checking the sources… ${Math.round((done / total) * 100)}%`);
         },
       );
       // Whatever is left to wait for is the framework still on its way. Saying
       // so beats leaving the line reading 100% with nothing apparently
       // happening.
-      setStatus("loading the ABAP runtime…");
+      progress("loading the ABAP runtime…");
     })(),
   );
 
   const starting = await startingReady;
   const { files, from, openFile: shownBefore } = starting;
-  setRunContext({ startedFrom: from });
+  holdLinkedCode(starting.linked || fromALink(from));
   await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly && !pilotPage, glyphMargin: offersDebugger });
   // A restored draft opens on the file that was on screen (persistence.mjs).
   if (shownBefore) openFile(shownBefore);
@@ -399,12 +423,10 @@ async function boot() {
       // first visit again - see src/shell/sw.js for how the mix came about,
       // and why the worker no longer keeps one.
       await discardCachedSite();
-      setStatus("the ABAP runtime did not start - the site's cached copy was discarded, please reload", true);
-      showOutput("Startup", describeError(e));
+      startFailedWith("the ABAP runtime did not start - the site's cached copy was discarded, please reload", e);
       return;
     }
-    setStatus("the playground could not start", true);
-    showOutput("Startup", describeError(e));
+    startFailedWith("the playground could not start", e);
     return;
   }
 
@@ -420,6 +442,7 @@ async function boot() {
   if (!pilot) setUpBarEnd();
   // Ctrl+K and the bar's ⌕ (palette-commands.mjs): every action of the page by name.
   setUpPalette({
+    ahead: !embedded && !appOnly,
     tool: aiPage ? "ai" : pilotPage ? "pilot" : "playground",
     openSamples: aiPage || pilotPage ? undefined : openExamples,
     showPanel: (which) => showInsight(which),
@@ -434,7 +457,7 @@ async function boot() {
   // the log, is exactly what the reader has to be looking at.
   // Not when the app's start stopped at a breakpoint: then the code is what
   // there is to look at (debug.mjs brings it forward).
-  const runAndShow = () => run().then((started) => started && !debugPaused() && tabs.show("right"));
+  const runAndShow = () => runAsked().then((started) => started && !debugPaused() && tabs.show("right"));
 
   runButton.addEventListener("click", runAndShow);
   undoButton.addEventListener("click", () => {
@@ -474,8 +497,10 @@ async function boot() {
   fullscreenButton.addEventListener("click", () => openFullScreen());
   examplesButton.addEventListener("click", () => openExamples());
   // The samples browser's chunk, fetched once the page is idle - so the first
-  // click opens the dialog rather than waiting on a download.
-  (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000)))(() => heard(examplesReady()));
+  // click opens the dialog rather than waiting on a download. Not where the
+  // bar has no such button (an embed, the app alone): every demo on a
+  // documentation page would fetch and set up a browser nobody can open.
+  if (!embedded && !appOnly) (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1000)))(() => heard(examplesReady()));
 
   // The keys every abap2UI5 tool answers the same way (family.mjs KEYS):
   // Ctrl+Enter runs, Ctrl+S keeps a copy in this browser - a draft - and is
@@ -486,9 +511,11 @@ async function boot() {
   // Not from inside a dialog: Ctrl+S in the Share dialog's textarea, or
   // Ctrl+Enter in the samples browser's search, would act behind the modal
   // the reader is looking at.
+  // Nor with Alt, which is AltGr on Windows (Ctrl and Alt together), nor
+  // Ctrl+Shift+S, which is the browser's own screenshot in Firefox and Edge.
   document.addEventListener("keydown", (e) => {
-    if (!(e.metaKey || e.ctrlKey)) return;
-    const save = e.key === "s" || e.key === "S";
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const save = (e.key === "s" || e.key === "S") && !e.shiftKey;
     if (e.key !== "Enter" && !save) return;
     if (e.target instanceof Element && e.target.closest("dialog")) {
       if (save) e.preventDefault();
@@ -730,7 +757,9 @@ function keepAsDraft() {
   }
   const files = getFiles();
   const name = files[0].name.replace(/\.clas\.abap$/i, "").toUpperCase();
-  if (saveDraft(name, files)) sayBriefly(`kept as draft ${name} - Drafts in the Samples dialog`);
+  const problem = draftNameProblem(name);
+  if (problem) setStatus(problem, true);
+  else if (saveDraft(name, files)) sayBriefly(`kept as draft ${name} - Drafts in the Samples dialog`);
   else setStatus("this browser refused to keep the draft", true);
 }
 
@@ -802,9 +831,8 @@ async function share() {
 boot().catch(async (e) => {
   if (servedFromCache()) {
     await discardCachedSite();
-    setStatus("the playground could not start - the site's cached copy was discarded, please reload", true);
+    startFailedWith("the playground could not start - the site's cached copy was discarded, please reload", e);
   } else {
-    setStatus("the playground could not start", true);
+    startFailedWith("the playground could not start", e);
   }
-  showOutput("Startup", describeError(e));
 });

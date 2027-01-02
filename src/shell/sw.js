@@ -1,3 +1,4 @@
+// @ts-check
 // The second visit, without the download.
 //
 // Before this page can do anything it fetches about seven megabytes over the
@@ -50,7 +51,7 @@ const CACHE = `abap2ui5-playground-${BUILD}`;
 // A worker's scope is the directory it was served from, which is the site's own
 // directory whether that is an origin root or a GitHub Pages project path. Every
 // path below is relative to it, so none of this assumes where the site lives.
-const BASE = new URL(self.registration.scope);
+const BASE = new URL(/** @type {ServiceWorkerGlobalScope} */ (/** @type {unknown} */ (self)).registration.scope);
 
 // The bundle's chunks - Monaco's ABAP grammar, the AI chunks' shared half -
 // split off the shell bundle and named with a hash, written in by
@@ -194,6 +195,15 @@ async function verifiedHit(cache, key, rel) {
   }
   return new Response(bytes, { status: hit.status, statusText: hit.statusText, headers: hit.headers });
 }
+
+// A cache that cannot be opened or read - a damaged profile, a disk error -
+// is a cache with nothing in it, and the network answers. Left to reject, it
+// was a network error for the document and every asset under it: the site
+// gone in that browser for as long as the worker lived, with the network
+// there the whole time.
+const openCache = () => caches.open(CACHE).catch(() => undefined);
+const keptCopy = async (cache, key, rel) =>
+  cache ? verifiedHit(cache, key, rel).catch(() => undefined) : undefined;
 
 // app-hashes.json, read once for as long as this worker runs: from the cache
 // it was precached into, else from the network - each copy checked against
@@ -412,9 +422,9 @@ self.addEventListener("fetch", (event) => {
 // the bare name, and a 200 is the only thing worth keeping: an error page
 // cached as the document would be an error page forever.
 async function serveDocument(event, doc) {
-  const cache = await caches.open(CACHE);
+  const cache = await openCache();
   const rel = new URL(doc.url ?? doc).pathname.slice(BASE.pathname.length);
-  const kept = await verifiedHit(cache, doc, rel);
+  const kept = await keptCopy(cache, doc, rel);
   // Past the HTTP cache (revalidated - a 304 when nothing moved): Pages
   // keeps a document fresh for ten minutes, and in the minutes after a
   // deploy the old index.html answered beside the new build's cached
@@ -433,7 +443,7 @@ async function serveDocument(event, doc) {
       // kept.
       return kept ?? response;
     }
-    await cache.put(doc, response.clone()).catch(() => {});
+    await cache?.put(doc, response.clone()).catch(() => {});
     return response;
   })();
   // The refresh finishes, and is kept, whichever answer the page gets.
@@ -454,9 +464,9 @@ async function serveDocument(event, doc) {
 }
 
 async function serve(event) {
-  const cache = await caches.open(CACHE);
+  const cache = await openCache();
   const rel = new URL(event.request.url).pathname.slice(BASE.pathname.length);
-  const hit = await verifiedHit(cache, event.request, rel);
+  const hit = await keptCopy(cache, event.request, rel);
   if (hit) return hit;
 
   const response = await fetch(event.request);
@@ -471,7 +481,7 @@ async function serve(event) {
     const kept = response.clone();
     event.waitUntil(
       matchesBuild(rel, response.clone())
-        .then((ok) => (ok ? cache.put(event.request, kept) : undefined))
+        .then((ok) => (ok ? cache?.put(event.request, kept) : undefined))
         .catch(() => {}),
     );
   }

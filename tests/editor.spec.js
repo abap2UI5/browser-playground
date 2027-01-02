@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clickEditor, MAIN_CLASS, MAIN_FILE, markers, open, setSource } from "./helpers.mjs";
+import { addNamedFile, clickEditor, MAIN_CLASS, MAIN_FILE, markers, open, setSource } from "./helpers.mjs";
 
 // The editor half: Monaco with abaplint behind it, checking the class against
 // the real abap2UI5 sources rather than against a grammar.
@@ -166,6 +166,27 @@ test("the pretty printer reformats the class", async ({ page }) => {
 // The catalogue's metadata header (" @keywords, " @summary, " @docs) is folded
 // the first time a file is shown: the first line the visitor reads is the
 // class, and the text itself is untouched.
+test("coming back to a file finds the caret and the scroll position where they were", async ({ page }) => {
+  await open(page);
+  const place = () => page.evaluate(() => {
+    const editor = window.monaco.editor.getEditors()[0];
+    return { file: editor.getModel().uri.path, ...editor.getPosition(), top: editor.getScrollTop() };
+  });
+  await page.evaluate(() => {
+    const editor = window.monaco.editor.getEditors()[0];
+    const last = editor.getModel().getLineCount();
+    editor.setPosition({ lineNumber: last - 4, column: 2 });
+    editor.revealLineInCenter(last - 4);
+  });
+  const before = await place();
+  expect(before.top).toBeGreaterThan(0);
+
+  await addNamedFile(page, "zcl_other.clas.abap");
+  expect((await place()).file).toBe("/zcl_other.clas.abap");
+  await page.locator(".file-name").first().click();
+  await expect.poll(place).toEqual(before);
+});
+
 test("the sample's metadata header is folded, and nothing of it is lost", async ({ page }) => {
   await open(page);
   const visible = () => page.locator("#editor .view-line").evaluateAll((lines) =>

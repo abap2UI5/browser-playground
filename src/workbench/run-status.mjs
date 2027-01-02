@@ -53,9 +53,6 @@ export function sayRunning(text = "running", isError = false) {
   setStatus(text, isError);
 }
 
-/** Whether an app the last run started is running. */
-export const isAppRunning = () => appRunning;
-
 // Counted the way Run counts them, so the line and Run never disagree.
 export const abaplintErrors = (problems) =>
   (problems ?? []).filter((p) => p.severity === 1 && p.source === "abaplint").length;
@@ -108,12 +105,21 @@ function restingNow() {
 // were still happening - or as the state of the app.
 const BRIEFLY_MS = 4000;
 let brieflyTimer;
+// The word on screen and what it goes back to. A second word said while the
+// first is up goes back to the same place: it took the first for what the
+// line had said before, and put that back for good.
+/** @type {{ text: string, before: { text: string, isError: boolean } } | undefined} */
+let brief;
 export function sayBriefly(text, isError = false) {
   const el = statusEl();
-  const before = { text: el.textContent, isError: el.classList.contains("error") };
+  const before = brief !== undefined && el.textContent === brief.text
+    ? brief.before
+    : { text: el.textContent ?? "", isError: el.classList.contains("error") };
+  brief = { text, before };
   setStatus(text, isError);
   clearTimeout(brieflyTimer);
   brieflyTimer = setTimeout(() => {
+    brief = undefined;
     if (statusEl().textContent !== text) return;
     const back = restingNow() ?? (appRunning ? resting : before);
     setStatus(back.text, back.isError);

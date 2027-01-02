@@ -14,7 +14,7 @@
 // this module's memory for the visit (gist.mjs says why never in storage),
 // and whether the reader said they know code from a link ran in this page.
 import { abapGitZip, download, endingInOneNewline } from "./export.mjs";
-import { createGist } from "./gist.mjs";
+import { createGist, tokenRefused } from "./gist.mjs";
 import { pilotSection } from "./hand-off.mjs";
 import { layoutEditorSection } from "./layout-editor.mjs";
 import { linkedCodeRan } from "../workbench/linked-code.mjs";
@@ -50,7 +50,7 @@ function embedSnippet(files, url) {
   if (files.length === 1) {
     return (
       `<div class="abap2ui5-demo"\n` +
-      `     data-code="${escapeAttribute(files[0].source)}"\n` +
+      `     data-code="${withoutBlankLines(escapeAttribute(files[0].source))}"\n` +
       `     data-height="520"></div>\n` +
       `<script src="${embedScriptUrl()}"></script>`
     );
@@ -60,8 +60,8 @@ function embedSnippet(files, url) {
   // Named, and loaded when it nears the screen: the frame is a whole ABAP
   // runtime and a corpus parse, and the embed kit's own rule is that nothing
   // boots before it is wanted. A frame with no title is also a frame a screen
-  // reader can only call "frame".
-  return `<iframe src="${embedded.href}" title="abap2UI5 example" loading="lazy" width="100%" height="520" style="border:0"></iframe>`;
+  // reader can only call "frame". The clipboard is the loader's allowance too.
+  return `<iframe src="${embedded.href}" title="abap2UI5 example" loading="lazy" width="100%" height="520" style="border:0" allow="clipboard-write"></iframe>`;
 }
 
 // The fence the documentation writes an example in. One per file, the app
@@ -72,6 +72,13 @@ const markdownSnippet = (files) => files.map((f) => "```abap\n" + endingInOneNew
 function escapeAttribute(text) {
   return text.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
+
+// Markdown ends a block of HTML at its first blank line, and an ABAP class is
+// full of them: pasted into a documentation page, the block above was cut
+// after the first one and the rest of the class printed as text. The line
+// break before a blank line is written as a reference instead - the same
+// character in the attribute, and no blank line in the page.
+const withoutBlankLines = (html) => html.replace(/\r\n?/g, "\n").replace(/\n(?=[ \t]*(?:\n|$))/g, "&#10;");
 
 // A section: a heading, a sentence, the text in a box, and Copy.
 function section({ title, blurb, text, rows = 4, copy = "Copy" }) {
@@ -205,6 +212,7 @@ export function openShare(files, url, copied = false) {
 // The token for the Gist section: typed once per visit, never stored and
 // never left in the field (gist.mjs).
 let gistToken = "";
+const TOKEN_HINT = "GitHub token (github_pat_… or ghp_…)";
 
 // A GitHub gist of the open files - written with the reader's token, opened
 // again with ?gist=<id>.
@@ -228,7 +236,7 @@ function gistSection(files) {
   token.className = "config-text share-token";
   token.autocomplete = "off";
   token.spellcheck = false;
-  token.placeholder = gistToken ? "token held for this visit" : "GitHub token (github_pat_… or ghp_…)";
+  token.placeholder = gistToken ? "token held for this visit" : TOKEN_HINT;
   token.setAttribute("aria-label", "GitHub token for the gist");
   const button = document.createElement("button");
   button.type = "button";
@@ -244,8 +252,8 @@ function gistSection(files) {
   // token typed here as easily as the reader can. Not refused - the reader
   // may know the link is their own - but not taken silently either: the
   // field and the button wait for a tick under a sentence saying why, and
-  // where the safe place is. Once per visit. Code the reader wrote, a draft
-  // or a sample never see this.
+  // what to do instead. Once per visit. Code the reader wrote, a named draft
+  // or a sample never see this; the last session does, when a link brought it.
   const caution = gistCaution([token, button]);
 
   const link = document.createElement("textarea");
@@ -276,8 +284,12 @@ function gistSection(files) {
       status.textContent = copied ? "created - the link is in your clipboard" : "created";
       token.placeholder = "token held for this visit";
     } catch (e) {
-      // A refused token is forgotten, so the next try asks for another.
-      if (/token/.test(String(e?.message))) gistToken = "";
+      // A refused token is forgotten, so the next try asks for another - and
+      // the field says so. A rate limit or a dropped connection keeps it.
+      if (tokenRefused(e)) {
+        gistToken = "";
+        token.placeholder = TOKEN_HINT;
+      }
       status.textContent = String(e?.message ?? e);
     } finally {
       button.disabled = false;
@@ -301,8 +313,7 @@ function gistCaution(controls) {
   const said = document.createElement("p");
   said.textContent =
     "Code from a link ran in this page. It runs with the page's own rights and could read a token typed here. " +
-    "The safe place for a token is the playground opened without the link - your changes come back there as " +
-    "your last session.";
+    "If you are not sure of it, put the files into a gist on github.com yourself - Export has them as a zip.";
   const label = document.createElement("label");
   const tick = document.createElement("input");
   tick.type = "checkbox";

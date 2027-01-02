@@ -28,7 +28,7 @@ comments. [README.md](README.md) is for users.
 | `src/share/` | Share links, `?src=`, gists, the Share dialog, abapGit export, the embed messages |
 | `src/ai/`, `src/pilot/` | The AI App Builder and the AI Agent (chunks, their pages only) |
 | `src/family/` | `@abap2ui5/site-kit`: what the four tools agree on; imports nothing outside itself |
-| `src/catalogue/`, `src/embed/`, `src/examples/`, `src/abap/`, `src/fonts/` | The 404's styles, the embed loader, `?src=` test targets, `zcl_pg_bridge`, Inter |
+| `src/catalogue/`, `src/embed/`, `src/examples/`, `src/abap/`, `src/fonts/`, `src/types/` | The 404's styles, the embed loader, `?src=` test targets, `zcl_pg_bridge`, Inter, the type check's declarations |
 | `src/vendor/agent/` | abap2UI5/mcp-server's agent client, copied unchanged by `tools/vendor-agent.mjs` - never edited here |
 | `tools/` | The build (`build.mjs`: deps → framework + UI5 → catalogue → site), budgets, dev server, `module-index.mjs` |
 | `tests/*.spec.js`, `tests/node/` | Playwright against the built `dist/`; `node:test` over pure modules |
@@ -38,9 +38,10 @@ comments. [README.md](README.md) is for users.
 ```sh
 npm ci
 npm run build      # first run takes minutes
-npm run serve      # dist/ on http://localhost:8080, also under a subpath
+npm run serve      # dist/ on http://localhost:8080, also under a subpath - this machine only; HOST=0.0.0.0 for a phone on the network
 npm run build:artifact  # dist-artifact/ from dist/: the workbench as a Claude artifact (about 140 files; not publishable as it stands - docs/design/build-pipeline.md)
-npm run check      # build -> check:size -> check:instrument -> test (what check.yml runs)
+npm run check      # check:fast -> build -> check:size -> check:instrument -> test (what check.yml runs)
+npm run check:fast # lint, typecheck, test:unit, check:search-engine - check.yml's lint job: seconds, no build, no browser
 npm test           # Playwright against whatever dist/ holds (fails as a webServer timeout on a fresh clone)
 npm run lint       # ESLint
 npm run typecheck  # tsc over src/ (see Types)
@@ -76,8 +77,13 @@ samples pins by `bump-sources.yaml` (or by hand in `tools/fetch-deps.mjs`).
 
 Every module under `src/` that `jsconfig.json` covers starts with
 `// @ts-check` and passes `npm run typecheck`; `tests/node/ts-check.test.mjs`
-fails on one that does not. The two byte copies (`src/vendor/agent/`,
-`src/family/search-engine.mjs`) are checked where they are written.
+fails on one that does not. That is the page's modules and what runs beside
+the page - the runtime worker (`src/runtime/`), `sw.js`, the frame's
+`frontend-bridge.js` and the embed loader; what a file cannot say for itself
+(the names the build writes into `sw.js`, UI5's `sap`, the injected `Buffer`)
+is declared in `src/types/globals.d.ts`. The two byte copies
+(`src/vendor/agent/`, `src/family/search-engine.mjs`) are checked where they
+are written.
 
 ## Rules
 
@@ -137,6 +143,8 @@ Each group names the design doc that explains it. Keep them true.
 **Tests** ([testing.md](docs/design/testing.md))
 - Anything user-visible is tested through a real browser against `dist/`; logic that needs no DOM is a `node:test` in `tests/node/`, not a browser spec.
 - Every spec starts with the first-steps strip closed; only `tests/onboarding.spec.js` clears it. A control that may be in a menu is pressed with `pressBar()` / `openPanelTab()` from `tests/helpers.mjs`.
+- A new document of the site goes into `OTHER_PAGES` in `tests/a11y.spec.js`: axe runs over every page, light, dark and on a phone - WCAG 2.2 AA and the best practices, every impact. A state shown by a background alone (selected, pressed, current) also gets a line in the `forced-colors` block at the end of `shell.css` or `pilot.css`.
+- A file moved or removed is renamed in the documents that name it: `tests/node/doc-paths.test.mjs` holds `AGENTS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md` and the tests the design docs name to the tree.
 
 ## Deliberate limits - do not "fix" these
 

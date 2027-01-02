@@ -22,18 +22,17 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchText } from "./fetch-text.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const COPY = "src/family/search-engine.mjs";
 export const SOURCE_URL = "https://raw.githubusercontent.com/abap2UI5/docs/main/scripts/lib/search-engine.js";
 
 /** "same", "different" or "unreachable" (with `why`). */
-export async function compare({ fetchFn = globalThis.fetch, copy = fs.readFileSync(path.join(ROOT, COPY), "utf8") } = {}) {
+export async function compare({ fetchFn = globalThis.fetch, wait, copy = fs.readFileSync(path.join(ROOT, COPY), "utf8") } = {}) {
   let source;
   try {
-    const res = await fetchFn(SOURCE_URL, { signal: AbortSignal.timeout(20000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    source = await res.text();
+    source = await fetchText(SOURCE_URL, { fetchFn, wait, timeout: 20_000 });
   } catch (err) {
     return { verdict: "unreachable", why: err.message };
   }

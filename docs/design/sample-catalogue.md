@@ -253,8 +253,8 @@ at length).
 
 **The ABAP is on the page, not behind a link.** The class *is* the sample, and
 a page that described one and did not show it sent the reader to GitHub for the
-answer and a search engine nothing but a description. `tools/sample-sources.mjs`
-fetches it — **one tarball per ref** from codeload, so 770 classes cost about a
+answer and a search engine nothing but a description. `sample-sources.mjs` (gone
+with the pages to abap2UI5/samples-site) fetched it — **one tarball per ref** from codeload, so 770 classes cost about a
 dozen requests instead of 770, cached on disk for a day and re-fetched by every
 CI runner — and `tools/abap-highlight.mjs` colours it *here*, because these
 pages carry no highlighter of their own: a scanner over comments, literals,

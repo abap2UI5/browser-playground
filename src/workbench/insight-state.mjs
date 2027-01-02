@@ -43,8 +43,8 @@ export function stateTab() {
   if (now === undefined) {
     return empty("Nothing yet. After each roundtrip the app's attributes land here - with what changed since the one before marked.");
   }
-  const previous = before && before.state.class === now.state.class ? flatten(before.state.attributes) : undefined;
-  const changes = changedPaths(now.state.attributes, previous);
+  const previous = before && before.state.class === now.state.class ? before.state.attributes : undefined;
+  const changes = changesSince(now.state.attributes, previous);
 
   const wrap = document.createElement("div");
   wrap.className = "state";
@@ -153,11 +153,13 @@ function rows(node, path, depth, changes) {
 
 // Every node by its path - `name`, `name/field`, `table/3/field` - and what
 // it holds: its type and value, or for a container its type and size, so a
-// table that grew is a change and so is every row that moved.
+// table that grew is a change and so is every row that moved. A long text
+// arrives cut (app-state.mjs), so its whole length counts as well: a log
+// appended to past the cut read "nothing changed".
 function flatten(nodes, prefix = "", out = new Map()) {
   for (const node of nodes) {
     const path = prefix === "" ? node.name : `${prefix}/${node.name}`;
-    out.set(path, Array.isArray(node.children) ? `${node.type}#${node.rows ?? node.children.length}` : `${node.type}=${node.value}`);
+    out.set(path, Array.isArray(node.children) ? `${node.type}#${node.rows ?? node.children.length}` : `${node.type}=${node.value}#${node.length ?? ""}`);
     if (Array.isArray(node.children)) flatten(node.children, path, out);
   }
   return out;
@@ -165,9 +167,11 @@ function flatten(nodes, prefix = "", out = new Map()) {
 
 // What differs from the state before - none at all when there is nothing to
 // compare with (the app's first roundtrip, another app now in front).
-function changedPaths(nodes, previous) {
+/** The paths in `nodes` that are not what they were in `before`. */
+export function changesSince(nodes, before) {
   const changes = new Set();
-  if (previous === undefined) return changes;
+  if (before === undefined) return changes;
+  const previous = flatten(before);
   for (const [path, held] of flatten(nodes)) {
     if (previous.get(path) !== held) changes.add(path);
   }

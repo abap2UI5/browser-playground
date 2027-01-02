@@ -198,6 +198,22 @@ test("the status line and the frame say when the app is not the code on screen",
   await expect(stale).toBeHidden();
 });
 
+// With no app running, a word of the moment goes back to what the line said
+// before it. A second word said while the first was still up took the first
+// for that, and it stood in the line for good.
+test("the error a Run stopped on comes back after two drafts kept in a row", async ({ page }) => {
+  await open(page);
+  await setSource(page, app("Broken", "out = = `no`."));
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toContainText("in the ABAP - fix", { timeout: 60000 });
+  const said = await page.locator("#status").textContent();
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#status")).toContainText("kept as draft");
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#status")).toHaveText(said, { timeout: 8000 });
+  await expect(page.locator("#status")).toHaveClass(/error/);
+});
+
 test("a class under the wrong name is explained rather than silently ignored", async ({ page }) => {
   await open(page);
 
@@ -232,6 +248,72 @@ test("a second run replaces the class rather than keeping the first version", as
   await page.locator("#run").click();
   await expect(control(page, "txtOut")).toContainText("two", { timeout: 60000 });
   await expect(page.frameLocator("#app").getByText("Second")).toBeVisible();
+});
+
+// A Run is a new user session, not only a fresh database: the handler of a
+// stateful app, what EXPORT put aside and the last message in SY used to be
+// there still, and the next app was started inside the old session.
+const sessionApp = (stateful) => `CLASS ${MAIN_CLASS} DEFINITION PUBLIC CREATE PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES z2ui5_if_app.
+ENDCLASS.
+CLASS ${MAIN_CLASS} IMPLEMENTATION.
+  METHOD z2ui5_if_app~main.
+    DATA mem TYPE i.
+    DATA db TYPE i.
+    DATA session TYPE string.
+    DATA text TYPE string.
+    DATA(said) = |{ sy-msgty }{ sy-msgid }|.
+    IMPORT value = mem FROM MEMORY ID 'PG'.
+    IMPORT value = db FROM DATABASE indx(pg) ID 'PG'.
+    WRITE '@KERNEL session.set(abap.Classes.Z2UI5_CL_UI5_HTTP_HANDLER.so_sticky_handler.get() ? "old" : "new");'.
+    WRITE |session { session }, memory { mem }, indx { db }, message "{ said }"|.
+    mem = mem + 1.
+    db = db + 1.
+    EXPORT value = mem TO MEMORY ID 'PG'.
+    EXPORT value = db TO DATABASE indx(pg) ID 'PG'.
+    MESSAGE e001(zpg) INTO text.
+    IF client->check_on_init( ).
+      ${stateful ? "client->set_session_stateful( )." : ""}
+      client->view_display( z2ui5_cl_ui5_view_builder=>factory(
+          )->ele( n = \`View\` ns = \`mvc\`
+              )->a( n = \`xmlns\`     v = \`sap.m\`
+              )->a( n = \`xmlns:mvc\` v = \`sap.ui.core.mvc\`
+              )->tag( \`Button\`
+                  )->a( n = \`id\`    v = \`btnAgain\`
+                  )->a( n = \`text\`  v = \`Again\`
+                  )->a( n = \`press\` v = client->_event( \`AGAIN\` )
+          )->stringify( ) ).
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+`;
+
+async function runAnew(page) {
+  const before = await page.locator("#app").getAttribute("data-src");
+  await page.locator("#run").click();
+  await expect(page.locator("#app")).not.toHaveAttribute("data-src", before ?? "", { timeout: 60000 });
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+}
+
+test("a Run starts a new session: nothing of a stateful app, MEMORY or SY is left", async ({ page }) => {
+  await open(page);
+  await openPanelTab(page, "console");
+  const written = page.locator(".console .console-body");
+  await setSource(page, sessionApp(true));
+  await runAnew(page);
+  await expect(written).toHaveText(['session new, memory 0, indx 0, message ""']);
+  // Within the session everything is kept.
+  await control(page, "btnAgain").click();
+  await expect(written.nth(1)).toHaveText('session old, memory 1, indx 1, message "EZPG"');
+
+  await setSource(page, sessionApp(false));
+  await runAnew(page);
+  await expect(written).toHaveText(['session new, memory 0, indx 0, message ""']);
+  // A stateless app's ABAP memory and SY end with the request, as on a system;
+  // what it put into the database does not.
+  await control(page, "btnAgain").click();
+  await expect(written.nth(1)).toHaveText('session new, memory 0, indx 1, message ""');
 });
 
 test("the reported errors do not outlive the run that reported them", async ({ page }) => {
@@ -370,6 +452,31 @@ test("a dump is pointed at: the ABAP line it was raised at, underlined, listed a
   await expect(page.locator(".insight-row.is-error")).toHaveCount(0);
 });
 
+// A dump raised by a click is about the app that is on screen. A Run of the
+// same text starts a fresh one, and the row, the red count and the underline
+// of the old app's dump used to stay beside "running".
+test("a dump's pointer goes with the next Run, the text unchanged", async ({ page }) => {
+  await open(page);
+  const source = app("Dumps On Click", "out = `up`.")
+    .replace("    IF client->check_on_navigated( ).", "    IF client->check_on_event( `BOOM` ).\n      DATA(zero) = 0.\n      out = |{ 1 / zero }|.\n    ENDIF.\n    IF client->check_on_navigated( ).")
+    .replace("    page->tag( `Text`", "    page->tag( `Button`\n        )->a( n = `id`    v = `boom`\n        )->a( n = `text`  v = `Boom`\n        )->a( n = `press` v = client->_event( `BOOM` ) ).\n    page->tag( `Text`");
+  await setSource(page, source);
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+  await control(page, "boom").click();
+  await expect(page.locator("#status")).toContainText("the app dumped", { timeout: 30000 });
+  const dumped = page.locator(".insight-row.is-error", { hasText: "CX_SY_ZERODIVIDE" });
+  await expect(dumped).toHaveCount(1);
+  await expect(page.locator("#problem-count")).toHaveClass(/is-error/);
+
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+  await expect(control(page, "txtOut")).toContainText("up");
+  await expect(dumped).toHaveCount(0);
+  await expect(page.locator("#problem-count")).not.toHaveClass(/is-error/);
+  expect((await markers(page)).filter((m) => /runtime/.test(m.message))).toEqual([]);
+});
+
 // A class_constructor is emitted as a top-level `await` at the end of the
 // class's chunk, which a plain `new Function` refused as a SyntaxError - so a
 // class with one could never run at all.
@@ -401,6 +508,21 @@ test("a loop that never ends is stopped, and the next Run works again", async ({
   await page.locator("#run").click();
   await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
   await expect(control(page, "txtOut")).toContainText("after the loop");
+});
+
+// Run only answered "one is under way" and returned: code changed during a run
+// and run with Ctrl+Enter left the app from before the change on screen under
+// "running". All in one go in the page, so the run is under way for certain.
+test("Ctrl+Enter during a run, on changed code, runs the change after it", async ({ page }) => {
+  await open(page);
+  await setSource(page, app("First Version", "out = `first`."));
+  await page.evaluate((source) => {
+    document.getElementById("run").click();
+    window.monaco.editor.getEditors()[0].getModel().setValue(source);
+    document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true, cancelable: true }));
+  }, app("Second Version", "out = `second`."));
+  await expect(control(page, "txtOut")).toContainText("second", { timeout: 60000 });
+  await expect(page.locator("#status")).toHaveText("running");
 });
 
 // Two samples picked while a run is still starting both wait for it, and the

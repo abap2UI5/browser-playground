@@ -24,8 +24,9 @@ deploy — readers get the published playground, never your checkout.
   reader copies out of the address bar, is translated to the raw file behind
   it before the list looks at it (`rawFor()`). Several `src` parameters open
   several files; **the first file is the
-  app**. Classes the app needs are looked for beside it: siblings only, at most
-  6 files, 2 levels deep, silent when a name is not found. So are its own
+  app**. Classes the app needs - its superclass, interfaces and exception
+  classes among them - are looked for beside it: siblings only, at most
+  6 objects, 2 levels deep, silent when a name is not found. So are its own
   tables (`usedTables( )`: a z/y name after FROM, JOIN, INSERT, UPDATE,
   MODIFY, DELETE FROM or TYPE): the `.tabl.xml` beside the class, the
   `.tabu.json` from `../data/` - where abapGit and the playground's export
@@ -35,8 +36,9 @@ deploy — readers get the published playground, never your checkout.
   gist, read from `api.github.com/gists/<id>` without a token - an id, not a
   URL, so it widens nothing the allow list above keeps narrow. GitHub lists a
   gist's files alphabetically, so the class implementing `z2ui5_if_app` is
-  put first (else the first class); a file GitHub truncated is refused rather
-  than opened half. A `src` beside it wins. Never on the Pilot's page. The
+  put first (else the first class); a file GitHub truncated (over a megabyte)
+  is read whole from its `raw_url`, and past 8 MB refused rather than opened
+  half. A `src` beside it wins. Never on the Pilot's page. The
   Share dialog's **Gist** section writes one (`POST /gists`, secret) with the
   reader's token - held in `share-dialog.mjs`'s memory for the visit, never in
   the field after a press and never stored, for the reason the AI key is not
@@ -44,7 +46,9 @@ deploy — readers get the published playground, never your checkout.
   visit (`markLinkedCodeRan( )` in `src/workbench/linked-code.mjs`, called by
   `run( )`), the section takes no token until the reader has ticked that they
   know (`#share-gist-caution`, `#share-gist-trust`, once per visit): that code
-  runs in this origin and could read the field. `tests/gist.spec.js` holds the id parsing,
+  runs in this origin and could read the field. Edited, a link's code is the
+  stored draft, and it is still a link's on the next visit (`LINKED_KEY` in
+  `persistence.mjs`) - until something else is opened over it. `tests/node/gist.test.mjs` holds the id parsing,
   the payload and the order; `tests/shell.spec.js` the page.
 - **`?embed=1`**: drops the chrome, and never reads or writes the stored
   draft — an embedding must not overwrite a reader's work.
@@ -173,7 +177,9 @@ deploy — readers get the published playground, never your checkout.
   the file is named after the class in it), `data-view`, `data-height`,
   `data-label`, `data-auto`, and `data-readonly`, `data-lines` (the two
   query parameters above) and `data-reset`, which shows a "Reset example"
-  button under a demo once it has been edited.
+  button under a demo once it has been edited. A demo whose address cannot
+  be built (a malformed `data-origin`, a browser without `CompressionStream`)
+  keeps its button and says why in a `.abap2ui5-demo-error` line under it.
   `window.abap2ui5Embed.setUp()` for pages that swap content without
   reloading; `window.abap2ui5Embed.url()` builds a playground URL and takes
   `readonly` and `lines` too. The frame posts `ready`, `status`, `height` and

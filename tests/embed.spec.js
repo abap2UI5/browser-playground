@@ -37,6 +37,59 @@ test("?view=app fetches the corpus without method bodies, the playground the who
   expect([...new Set(asked)]).toEqual(["corpus.json"]);
 });
 
+// What the document draws before the bundle has said which page this is: an
+// embed of the app alone used to paint the whole workbench first.
+test("?view=app is the app alone from the first paint, before the page's script", async ({ page }) => {
+  await page.route("**/assets/shell.mjs", (route) => route.abort());
+  await page.goto("/?embed=1&view=app");
+  await expect(page.locator("#pane-right")).toBeVisible();
+  await expect(page.locator("#pane-left")).toBeHidden();
+  await expect(page.locator(".toolbar")).toBeHidden();
+  await page.goto("/?embed=1");
+  await expect(page.locator("#pane-left")).toBeVisible();
+  await expect(page.locator("#insight"), "the panel an embed starts without").toBeHidden();
+});
+
+// The buttons are the loader's. Their room is the page's, or everything below
+// a demo moves when they arrive.
+test("the embed page keeps the demo buttons' room until the loader has run", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    let release;
+    const held = new Promise((done) => { release = done; });
+    await page.route("**/embed/abap2ui5-embed.js", async (route) => { await held; await route.continue(); });
+    await page.goto("/embed/", { waitUntil: "commit" });
+    await expect(page.locator("table")).toBeVisible();
+    await expect(page.locator(".abap2ui5-demo-start")).toHaveCount(0);
+    const before = (await page.locator("table").boundingBox()).y;
+    release();
+    await expect(page.locator(".abap2ui5-demo-start").first()).toBeVisible();
+    const after = (await page.locator("table").boundingBox()).y;
+    expect(Math.abs(after - before), `at ${width}px the table went from ${before} to ${after}`).toBeLessThan(2);
+    await page.unroute("**/embed/abap2ui5-embed.js");
+  }
+});
+
+// A demo on a documentation page has no Samples button and no palette button,
+// so it does not fetch what stands behind them; the key still opens the palette.
+test("an embed fetches the samples browser and the palette only when asked for", async ({ page }) => {
+  const asked = [];
+  page.on("request", (r) => {
+    const chunk = /\/assets\/(examples|palette)-[\w-]+\.mjs$/.exec(r.url());
+    if (chunk) asked.push(chunk[1]);
+  });
+  await page.goto("/?embed=1");
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 90000 });
+  // Two idle periods: where they were fetched, it was in the first.
+  await page.evaluate(() => new Promise((done) => requestIdleCallback(() => requestIdleCallback(done))));
+  expect(asked).toEqual([]);
+
+  await page.locator(".tab.is-active, #status").first().click();
+  await page.keyboard.press("ControlOrMeta+k");
+  await expect(page.locator("#cmdk")).toBeVisible();
+  expect(asked).toEqual(["palette"]);
+});
+
 test("?view=app shows the app and nothing else - no editor and no bar", async ({ page }) => {
   await page.goto("/?embed=1&view=app");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
@@ -155,6 +208,51 @@ test("the loader waits for a click, then runs the example", async ({ page }) => 
   const demo = page.frameLocator(".abap2ui5-demo iframe").first();
   await expect(demo.locator("#status")).toHaveText("running", { timeout: 120000 });
   await expect(demo.locator("#editor")).toContainText("CLASS zcl_linked_example");
+});
+
+// A demo whose address cannot be built - a malformed data-origin, a browser
+// without CompressionStream - used to be a button that did nothing, its
+// reason an unhandled rejection in the console.
+test("a demo that cannot be started says so under its button", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto("/embed/");
+  const demo = page.locator(".abap2ui5-demo").first();
+  await demo.evaluate((el) => { el.dataset.origin = "https://[not-a-host"; });
+  await demo.locator(".abap2ui5-demo-start").click();
+  await expect(demo.locator(".abap2ui5-demo-error")).toContainText("This example could not be started");
+  // The button is still there to be pressed again, and no frame was made.
+  await expect(demo.locator(".abap2ui5-demo-start")).toBeVisible();
+  await expect(demo.locator("iframe")).toHaveCount(0);
+  // Put right, the same button starts it - and the note goes with the button.
+  await demo.evaluate((el) => { delete el.dataset.origin; });
+  await demo.locator(".abap2ui5-demo-start").click();
+  await expect(demo.locator("iframe")).toHaveCount(1);
+  await expect(demo.locator(".abap2ui5-demo-error")).toHaveCount(0);
+  expect(errors, "nothing was thrown past the loader").toEqual([]);
+});
+
+// The frame is a stub that says a height: what is held here is the loader.
+test("an app-only demo grows with its app, and never below the data-height its page chose", async ({ page }) => {
+  await page.route("**/stub/**", (route) => route.fulfill({
+    contentType: "text/html",
+    body: `<script>parent.postMessage({ source: "${SOURCE}", type: "height", height: 1600 }, "*")</script>`,
+  }));
+  await page.goto("/embed/");
+  const grown = (height) => page.evaluate(async (data) => {
+    const el = document.createElement("div");
+    el.className = "abap2ui5-demo";
+    Object.assign(el.dataset, { view: "app", auto: "1", code: "CLASS zcl_x DEFINITION.", origin: "/stub/", ...data });
+    const root = document.createElement("div");
+    root.append(el);
+    document.body.append(root);
+    const said = new Promise((resolve) => window.addEventListener("message", () => setTimeout(resolve), { once: true }));
+    window.abap2ui5Embed.setUp(root);
+    await said;
+    return el.querySelector("iframe").style.height;
+  }, height ? { height } : {});
+  expect(await grown()).toBe("1200px");
+  expect(await grown("1500")).toBe("1500px");
 });
 
 test("inline data-code reaches the playground through the fragment", async ({ page }) => {

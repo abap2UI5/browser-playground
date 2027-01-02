@@ -10,7 +10,7 @@
 # when somebody happened to look.
 #
 # Monthly rather than weekly, and grouped, because every bump here means
-# rebuilding and re-running 91 browser tests. Majors are separated: a major of
+# rebuilding and re-running the whole browser suite. Majors are separated: a major of
 # @abaplint/* or monaco-editor is a change to what the site DOES, not an update.
 
 version: 2

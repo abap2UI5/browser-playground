@@ -30,7 +30,7 @@
 // whole chain is what an added control, or a removed one that is more than a
 // leaf's own lines, falls back to.
 import { abapLiteral, unwritable, writeChain } from "@abap2ui5/linter/chain-write";
-import { alignWithXml, commentIn, readViewChain } from "./chain-read.mjs";
+import { alignWithXml, commentIn, qnameOf, readViewChain } from "./chain-read.mjs";
 import { patchChain } from "./chain-patch.mjs";
 
 const no = (why) => ({ ok: false, why });
@@ -87,7 +87,7 @@ export function sourceWithView(source, xml, edited) {
   const built = merge(wanted.element, was.element, chain.root.children[0]);
   if (!built.ok) return built;
 
-  const why = unwritable(built.element);
+  const why = lostInMove(chain.root.children[0], built.element) ?? unwritable(built.element);
   if (why) return no(why);
 
   // The edit in place, when the change is one that can be made in place: a
@@ -169,7 +169,9 @@ function parse(text) {
 // it arrives as a new element written from its text - and its event became
 // the literal `.eB()`, its binding the string `{/NAME}`: a Save that worked
 // and an app whose button raised nothing. A new element carrying one of these
-// renderings is refused rather than frozen into a string.
+// renderings is refused rather than frozen into a string. Not over
+// `b = abap_true`, which renders as the `true` it means: one
+// `enabled="true"` in the chain refused every new control that said the same.
 let rendered = new Set();
 const renderedKey = (name, value) => `${name}\u0000${value}`;
 function renderedNonLiterals(was, node) {
@@ -177,7 +179,7 @@ function renderedNonLiterals(was, node) {
   const walk = (el, n) => {
     if (!el || !n) return;
     for (const attr of n.attrs ?? []) {
-      if (attr.literal !== undefined || !el.hasAttribute(attr.name)) continue;
+      if (attr.literal !== undefined || /^abap_(?:true|false)$/i.test(attr.raw) || !el.hasAttribute(attr.name)) continue;
       out.add(renderedKey(attr.name, el.getAttribute(attr.name)));
     }
     const kids = [...el.children];
@@ -185,6 +187,47 @@ function renderedNonLiterals(was, node) {
   };
   walk(was, node);
   return out;
+}
+
+// A moved control's attributes that were never on screen (`text = iv_text`,
+// which the reconstruction cannot resolve): merge( ) carries them over for a
+// control it paired, and a moved one is not - a Text wrapped in an HBox came
+// back without its text. So where an original with one is gone and a new
+// control says everything else it said, the edit is refused like the others
+// that read as a move.
+function lostInMove(root, built) {
+  const kept = new Set();
+  const added = [];
+  const walk = (el) => {
+    if (el.from) kept.add(el.from);
+    else added.push(el);
+    el.children.forEach(walk);
+  };
+  walk(built);
+  const look = (node) => {
+    const hidden = kept.has(node) ? undefined : node.attrs.find((a) => a.hidden);
+    const shown = node.attrs.filter((a) => !a.hidden);
+    const moved =
+      hidden &&
+      added.some(
+        (el) =>
+          qnameOf(el) === qnameOf(node) &&
+          !el.attrs.some((a) => a.name === hidden.name) &&
+          shown.every((a) => el.attrs.some((b) => b.name === a.name && b.literal === a.rendered)),
+      );
+    if (moved) {
+      return (
+        `\`${qnameOf(node)}\` reads like a control that was moved or copied, and its \`${hidden.name}\` is ABAP the view ` +
+        "does not show, so it would be lost. Move the control in the ABAP."
+      );
+    }
+    for (const child of node.children) {
+      const why = look(child);
+      if (why) return why;
+    }
+    return undefined;
+  };
+  return look(root);
 }
 
 // One element of the edited document, against the one it came from and the
@@ -203,7 +246,15 @@ function merge(wanted, was, node) {
   // tags. A view that wants text says `<Text text="…"/>`, which is also what
   // the reconstruction shows - so text here is something the editor typed and
   // this has to refuse rather than drop.
+  // A comment the same: no call for one, and a control commented out is a
+  // control taken out of the ABAP, its binds and events with it.
   for (const child of wanted.childNodes) {
+    if (child.nodeType === 8) {
+      return no(
+        `\`${wanted.tagName}\` has an XML comment inside it. The builder writes none, so what is in it would be lost. ` +
+          "Put the note in the ABAP, or take the comment out.",
+      );
+    }
     if ((child.nodeType === 3 || child.nodeType === 4) && child.nodeValue.trim() !== "") {
       return no(`\`${wanted.tagName}\` has text inside it. The builder writes attributes, not text between tags.`);
     }

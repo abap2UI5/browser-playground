@@ -54,9 +54,9 @@ export function parseSeed(text) {
   if (text.trim() === "") return { rows: [], problems };
   let data;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(text, /** @type {any} */ (asWritten));
   } catch (e) {
-    const { line, column } = jsonErrorAt(text, e);
+    const { line, column } = jsonErrorAt(text);
     return { rows: [], problems: [{ line, column, message: `This is not JSON: ${jsonMessage(e)}` }] };
   }
   if (!Array.isArray(data)) {
@@ -121,17 +121,69 @@ function rowLines(text) {
   return out;
 }
 
-// Where JSON.parse gave up. V8 says "at position N" (and newer ones "line L
-// column C"); either is turned into a line, and without one it is line 1.
-function jsonErrorAt(text, e) {
-  const message = String(e?.message ?? "");
-  const lc = /line (\d+) column (\d+)/.exec(message);
-  if (lc) return { line: Number(lc[1]), column: Number(lc[2]) };
-  const pos = /position (\d+)/.exec(message);
-  if (!pos) return { line: 1, column: 1 };
-  const before = text.slice(0, Number(pos[1])).split("\n");
+// Where the text stops being JSON, found by reading it. Not read off the
+// error: V8 names a position for a missing comma and none at all for the
+// commonest slips - `'B'` for "B", `x` for a value, the comma after the last
+// row - and Safari never names one, so those were all reported on line 1.
+function jsonErrorAt(text) {
+  const before = text.slice(0, jsonBreaksAt(text)).split("\n");
   return { line: before.length, column: before[before.length - 1].length + 1 };
 }
+
+// eslint-disable-next-line no-control-regex -- a raw control character is what ends a JSON string wrongly
+const JSON_TOKEN = /[[\]{},:]|"(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null/y;
+function jsonBreaksAt(text) {
+  /** @type {string[]} */
+  const open = [];
+  // What may come next: a value, a key, the ":" after one, or what ends a value.
+  let want = "value";
+  // Right behind the opening bracket, where the closing one may follow.
+  let fresh = false;
+  let i = 0;
+  for (;;) {
+    while (" \t\r\n".includes(text[i] ?? "x")) i++;
+    JSON_TOKEN.lastIndex = i;
+    const token = JSON_TOKEN.exec(text)?.[0];
+    if (token === undefined) return i;
+    const closes = token === (open[open.length - 1] === "{" ? "}" : "]") && open.length > 0;
+    if (closes && (want === "end" || fresh)) {
+      open.pop();
+      want = "end";
+      fresh = false;
+    } else if (want === "end") {
+      if (token !== "," || open.length === 0) return i;
+      want = open[open.length - 1] === "{" ? "key" : "value";
+    } else if (want === "colon") {
+      if (token !== ":") return i;
+      want = "value";
+    } else if (want === "key") {
+      if (token[0] !== '"') return i;
+      want = "colon";
+      fresh = false;
+    } else if (token === "[" || token === "{") {
+      open.push(token);
+      want = token === "{" ? "key" : "value";
+      fresh = true;
+    } else {
+      if ("]},:".includes(token)) return i;
+      want = "end";
+      fresh = false;
+    }
+    i += token.length;
+  }
+}
+
+// A number longer than a JavaScript number can hold, as it was written: a
+// nineteen-digit INT8 or an account number in a CHAR field was rounded to
+// seventeen digits on the way in, and nothing said so. As text it is
+// converted under ABAP's rules like any other. (A browser whose JSON.parse
+// does not hand the source over - before Safari 18.4, Firefox 135 - rounds
+// as it always did.)
+const LONG_NUMBER = /^-?\d+(?:\.\d+)?$/;
+const asWritten = (_key, value, context) => {
+  const written = typeof value === "number" ? context?.source : undefined;
+  return written !== undefined && LONG_NUMBER.test(written) && written.replace(/\D/g, "").length > 15 ? written : value;
+};
 
 const jsonMessage = (e) => String(e?.message ?? e).replace(/\s*\(line \d+ column \d+\)$/, "").replace(/^JSON\.parse: /, "");
 
@@ -154,6 +206,8 @@ export function readTable(text) {
     problems.push({ line: 1, column: 1, message: "A table definition is abapGit's TABL XML: <abapGit> with a <DD02V> header and the fields in <DD03P_TABLE>." });
     return { name, fields: [], problems };
   }
+  const broken = xmlBreaksAt(text);
+  if (broken) problems.push(broken);
   if (name === undefined) problems.push({ line: lineOf(text, text.indexOf("<DD02V>")), column: 1, message: "The table has no <TABNAME>." });
   const fields = [];
   const field = /<DD03P>([\s\S]*?)<\/DD03P>/g;
@@ -168,8 +222,14 @@ export function readTable(text) {
     }
     const comptype = tag("COMPTYPE") ?? "";
     const rollname = tag("ROLLNAME");
+    const precfield = tag("PRECFIELD");
     const datatype = tag("DATATYPE");
     const include = fieldName === ".INCLUDE" || fieldName.startsWith(".INCLU-");
+    const leng = tag("LENG");
+    // A block copied to add a field and not renamed yet: abaplint throws on
+    // the second one of a name, and every check of every file stopped with it.
+    if (!include && fields.some((f) => f.name === fieldName)) problems.push({ line, column: 1, message: `The field ${fieldName} is there twice.` });
+    if (!include && /[^A-Z0-9_/]/.test(fieldName)) problems.push({ line, column: 1, message: `${fieldName} is not a field name: letters, digits and _.` });
     if (!include && comptype === "" && !datatype) {
       problems.push({
         line,
@@ -178,15 +238,48 @@ export function readTable(text) {
           ? `${fieldName} names the data element ${rollname} - say so with <COMPTYPE>E</COMPTYPE>, as abapGit writes it.`
           : `${fieldName} has no type: a <DATATYPE> with its <LENG> (CHAR, NUMC, INT4, DEC, DATS, STRG, ...), or a <ROLLNAME> with <COMPTYPE>E</COMPTYPE>.`,
       });
+    } else if (include) {
+      // What is included is named in <PRECFIELD>, as abapGit writes it.
+      if (!precfield) problems.push({ line, column: 1, message: `${fieldName} says no structure to include: its name goes in <PRECFIELD>.` });
     } else if (comptype !== "" && !rollname) {
       problems.push({ line, column: 1, message: `${fieldName} has <COMPTYPE>${comptype}</COMPTYPE> and no <ROLLNAME> to say which type.` });
+    } else if (comptype === "" && !(NEEDS_LENGTH.has(datatype ?? "") ? /^\d+$/ : /^\d*$/).test(leng ?? "")) {
+      problems.push({ line, column: 1, message: `${fieldName} is a ${datatype} and needs its length: a <LENG> of digits, as in <LENG>000010</LENG>.` });
     }
     fields.push({ name: fieldName, key: tag("KEYFLAG") === "X", line });
   }
   if (fields.length === 0 && problems.length === 0) {
     problems.push({ line: 1, column: 1, message: "The table has no fields - they go in <DD03P_TABLE>, one <DD03P> each." });
   }
+  // No key, no table: the transpiler writes no CREATE TABLE for one, and the
+  // SELECT failed in the app. An include may bring the key along.
+  if (problems.length === 0 && /<TABCLASS>\s*TRANSP\s*</.test(text) && !fields.some((f) => f.key || f.name.startsWith(".INCLU"))) {
+    problems.push({ line: fields[0].line, column: 1, message: "The table has no key - a database table needs at least one field with <KEYFLAG>X</KEYFLAG>, the first ones." });
+  }
   return { name, fields, problems };
+}
+
+// The built-in types whose length is the definition's to say.
+const NEEDS_LENGTH = new Set(["CHAR", "NUMC", "DEC", "CURR", "QUAN", "RAW"]);
+
+// The first place the text is not XML: a tag left open or closed by another
+// name, a bare & or <. abaplint reads such a definition as no table at all
+// and says nothing, so the Run went ahead without the table.
+function xmlBreaksAt(text) {
+  const at = (index, message) => ({ line: lineOf(text, index), column: 1, message });
+  /** @type {{ tag: string, index: number }[]} */
+  const open = [];
+  const token = /<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<(\/?)([\w:.-]+)(?:\s[^<>]*?)?(\/?)>|<|&(?!#?\w+;)/g;
+  for (let m = token.exec(text); m; m = token.exec(text)) {
+    const [found, closes, tag, empty] = m;
+    if (found === "&") return at(m.index, "This is not XML: an & is written &amp;.");
+    if (found === "<") return at(m.index, "This is not XML: a < that opens no tag - as text it is written &lt;.");
+    if (tag === undefined || empty) continue;
+    if (!closes) open.push({ tag, index: m.index });
+    else if (open.pop()?.tag !== tag) return at(m.index, `This is not XML: </${tag}> closes a tag that is not open here.`);
+  }
+  const left = open.pop();
+  return left && at(left.index, `This is not XML: <${left.tag}> is never closed.`);
 }
 
 const lineOf = (text, index) => (index < 0 ? 1 : text.slice(0, index).split("\n").length);

@@ -595,6 +595,35 @@ test("Properties: a property bound to an attribute, an event added with its arm 
   await expect(page.locator("#view-props-said")).toContainText("Type the event's name into the field first");
 });
 
+test("Properties: what a refused Apply held is still there to be written by the next one", async ({ page }) => {
+  await open(page);
+  await runSample(page, SAMPLE);
+  await page.locator('[data-insight="view"]').click();
+  await expect(page.locator(".view-xml")).toContainText("<Button", { timeout: 30000 });
+  await page.locator("#view-properties").click();
+  await page.locator(".view-tree button").filter({ hasText: /^Button/ }).first().click();
+  const said = page.locator("#view-props-said");
+
+  // A name that is none, beside a value that is fine: nothing is written, and
+  // without the name the value is.
+  await page.locator('.view-prop input[data-attr="text"]').fill("Say hello");
+  await page.locator("#view-prop-new-name").fill("no name");
+  await page.locator("#view-props-apply").click();
+  await expect(said).toHaveText("no name is not a property name.");
+
+  // A value too long for a line of ABAP, then a shorter one.
+  await page.locator("#view-prop-new-name").fill("tooltip");
+  await page.locator("#view-prop-new-value").fill("x".repeat(300));
+  await page.locator("#view-props-apply").click();
+  await expect(said).toContainText("ABAP takes 255 at most");
+  await page.locator("#view-prop-new-value").fill("Hello");
+  await page.locator("#view-props-apply").click();
+  await expect(page.locator("#status")).toContainText("Button: written into the builder chain");
+  const abap = await getSource(page, APP);
+  expect(abap).toMatch(/n = `text`\s+v = `Say hello`/);
+  expect(abap).toMatch(/n = `tooltip`\s+v = `Hello`/);
+});
+
 // Pick in app (step 1): the next click in the running app picks the control
 // under it in the sheet instead of pressing it - the app's own handler never
 // runs for that click.

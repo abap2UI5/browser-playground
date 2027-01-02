@@ -12,9 +12,10 @@ import { seedFileOf } from "../editor/tables.mjs";
 import { isSample, loadSampleFiles, sampleById } from "../editor/samples.mjs";
 import { fetchLinkedFiles, followNavigation, forgetOrigins } from "../share/deep-link.mjs";
 import { render as renderFiles } from "./files-ui.mjs";
-import { keepReplaced } from "./drafts.mjs";
+import { keepOtherTabs, keepReplaced, sameFiles } from "./drafts.mjs";
 import { keepsDrafts } from "../shell/page.mjs";
-import { writeDraft } from "./persistence.mjs";
+import { holdLinkedCode, holdsLinkedCode } from "./linked-code.mjs";
+import { unseenDraft, writeDraft } from "./persistence.mjs";
 import { runWhenFree } from "./run.mjs";
 import { rememberSampleOrigins } from "./starting-files.mjs";
 import { setStatus, showOutput } from "../shell/ui.mjs";
@@ -75,7 +76,29 @@ let latestPick = 0;
 // or a named draft was stored over the draft in that one call.
 export function keepDraft(current) {
   const pristine = openingAsOpened || (opened !== undefined && JSON.stringify(current) === opened);
-  if (!isSample(current) && !pristine) writeDraft(current);
+  if (isSample(current) || pristine) return;
+  keepUnseen(current);
+  if (writeDraft(current, holdsLinkedCode())) {
+    refused = false;
+  } else if (!refused) {
+    refused = true;
+    setStatus("this browser refused to store your changes - a reload loses them; Export has a link and a download", true);
+  }
+}
+
+// Whether the last write was refused: said once, not on every keystroke.
+let refused = false;
+
+// The one stored draft is about to be written over. Where it is work this
+// page never showed - a link was opened over it and has now been changed, or
+// another tab of the playground stored its own since - that copy is the only
+// one there is, and it goes to the Drafts list first. The first keystroke in
+// a shared link used to be the end of it, with no word about it.
+function keepUnseen(current) {
+  const unseen = unseenDraft();
+  if (!unseen || sameFiles(unseen.files, current) || sameFiles(unseen.files, openedFiles() ?? [])) return;
+  const name = unseen.otherTab ? keepOtherTabs(unseen.files) : keepReplaced(unseen.files);
+  if (name && !unseen.otherTab) setStatus(`your earlier draft is kept in Samples, under Drafts, as "${name}"`);
 }
 
 // Puts a set of files in the editor in place of what is there, and answers what
@@ -109,6 +132,8 @@ export function replaceWith(files, { asOpened = true } = {}) {
     openingAsOpened = false;
   }
   opened = asOpened ? JSON.stringify(getFiles()) : undefined;
+  // A link's code is gone with its files - unless an Undo brings it back.
+  if (asOpened && !undoable) holdLinkedCode(false);
   openedChanged?.();
   renderFiles();
   if (!hadDraft) return undefined;

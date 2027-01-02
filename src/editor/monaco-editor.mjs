@@ -80,6 +80,21 @@ globalThis.MonacoEnvironment = {
 const THEME_DARK = "abap-dark";
 const THEME_LIGHT = "abap-light";
 
+// FORCED COLOURS - a contrast theme of the system's (Windows' "Contrast
+// themes"). The page's own colours are replaced there by the reader's, and
+// the editor, which paints itself and is left alone by that, stayed in the
+// page's light or dark: grey on grey inside a page that had just been made
+// black and white. Monaco ships the two themes VS Code uses for this, and
+// would pick them by itself if the theme were left to it - it is not, the
+// shell sets it - so they are picked here: which of the two by the system's
+// scheme, not the page's own switch, since the system is who is painting.
+const forcedColors = globalThis.matchMedia?.("(forced-colors: active)");
+const systemDark = globalThis.matchMedia?.("(prefers-color-scheme: dark)");
+// What the shell last asked for, kept for the moment the system lets go.
+let wantsDark = false;
+/** @param {boolean} dark */
+const themeFor = (dark) => (forcedColors?.matches ? (systemDark?.matches ? "hc-black" : "hc-light") : dark ? THEME_DARK : THEME_LIGHT);
+
 let editor;
 // The element the editor was created in, kept because the pane says out loud
 // when it is read-only and Monaco's own DOM node is not where that belongs.
@@ -189,7 +204,7 @@ export function createEditor(container, files, options = {}) {
     fontSize: 13,
     tabSize: 2,
     renderWhitespace: "selection",
-    theme: options.dark ? THEME_DARK : THEME_LIGHT,
+    theme: themeFor((wantsDark = options.dark === true)),
     // The debugger's breakpoints sit in the glyph margin, and only the
     // playground's own page has a debugger (src/workbench/debug.mjs).
     glyphMargin: options.glyphMargin === true,
@@ -236,7 +251,15 @@ export function createEditor(container, files, options = {}) {
 }
 
 export function setEditorTheme(dark) {
-  monaco.editor.setTheme(dark ? THEME_DARK : THEME_LIGHT);
+  wantsDark = dark === true;
+  monaco.editor.setTheme(themeFor(wantsDark));
+}
+// A contrast theme switched on or off, or from a dark one to a light one,
+// while the page is open.
+for (const query of [forcedColors, systemDark]) {
+  query?.addEventListener("change", () => {
+    if (editor) monaco.editor.setTheme(themeFor(wantsDark));
+  });
 }
 
 // Whether the editor takes typing.
@@ -408,9 +431,19 @@ function orderedModels() {
 
 export const getSource = (name) => modelFor(name)?.getValue();
 
+// Where the reader was in each file - caret, scroll, folds - for when they
+// come back to it: setModel( ) alone opens a file at its first line, so a
+// look at the second file lost the place in the first.
+const viewStates = new WeakMap();
+
 export function openFile(name) {
   const model = modelFor(name);
-  if (model) editor.setModel(model);
+  const shown = editor.getModel();
+  if (!model || model === shown) return;
+  if (shown) viewStates.set(shown, editor.saveViewState());
+  editor.setModel(model);
+  const kept = viewStates.get(model);
+  if (kept) editor.restoreViewState(kept);
 }
 
 // Called whenever a different file is on screen, whoever put it there - the
@@ -474,6 +507,7 @@ export function setFiles(files) {
     const kept = modelFor(file.name);
     if (kept) {
       headerFolded.delete(kept);
+      viewStates.delete(kept);
       writeSource(file.name, file.source);
     } else createModel(file);
   }
@@ -701,11 +735,65 @@ function writeSource(name, source, { sameStep = false } = {}) {
   const model = modelFor(name);
   if (!model || model.getValue() === source) return;
   if (!sameStep) model.pushStackElement();
-  model.pushEditOperations(
-    null,
-    [{ range: model.getFullModelRange(), text: source }],
-    () => null,
-  );
+  const wanted = source.split(/\r\n|\r|\n/);
+  const same = () => model.getLineCount() === wanted.length && model.getLinesContent().every((line, i) => line === wanted[i]);
+  // The same lines under another line ending, which is the model's to decide.
+  if (same()) return;
+  model.pushEditOperations(null, lineEdits(model.getLinesContent(), wanted), () => null);
+  // A diff that did not add up - none has - is not what gets written.
+  if (!same()) model.pushEditOperations(null, [{ range: model.getFullModelRange(), text: source }], () => null);
+}
+
+// What changes between two texts, line by line, as one batch of edits - not
+// the whole text put over the whole text. Monaco keeps the caret, the
+// breakpoints and the marked lines by what the edits touch, and under a whole
+// replacement all it could keep was their OFFSET: Format over sixty lines
+// with trailing blanks left the caret twenty lines further down, and two
+// breakpoints on two statements as one, in the middle of a string.
+//
+// Lines are paired by what they say - case and white space aside, which is
+// what Format changes - and a paired line is edited where it differs. The
+// legacy computer on purpose: the default one drops a blank line before a
+// blank last line, and asserts on some inputs.
+function lineEdits(before, after) {
+  const key = (line) => line.replace(/\s+/g, "").toUpperCase();
+  const { changes } = linesDiffComputers.getLegacy().computeDiff(before.map(key), after.map(key), {
+    ignoreTrimWhitespace: false,
+    maxComputationTimeMs: 100,
+    computeMoves: false,
+  });
+  const edits = [];
+  const endOf = (line) => before[line - 1].length + 1;
+  const edit = (l1, c1, l2, c2, text) => edits.push({ range: new monaco.Range(l1, c1, l2, c2), text, forceMoveMarkers: l1 === l2 && c1 === c2 });
+  const editLine = (line, text) => {
+    const old = before[line - 1];
+    if (old === text) return;
+    let start = 0;
+    while (start < old.length && start < text.length && old[start] === text[start]) start++;
+    let end = 0;
+    while (end < old.length - start && end < text.length - start && old[old.length - 1 - end] === text[text.length - 1 - end]) end++;
+    edit(line, start + 1, line, old.length - end + 1, text.slice(start, text.length - end));
+  };
+  // The next line of each text not dealt with yet.
+  let line = 1;
+  let next = 1;
+  for (const { original, modified } of changes) {
+    const from = original.startLineNumber;
+    const to = original.endLineNumberExclusive - 1;
+    while (line < from) editLine(line++, after[next++ - 1]);
+    const now = after.slice(next - 1, modified.endLineNumberExclusive - 1);
+    line = to + 1;
+    next = modified.endLineNumberExclusive;
+    if (now.length === to - from + 1) now.forEach((text, i) => editLine(from + i, text));
+    else if (to < from) {
+      if (from <= before.length) edit(from, 1, from, 1, `${now.join("\n")}\n`);
+      else edit(before.length, endOf(before.length), before.length, endOf(before.length), `\n${now.join("\n")}`);
+    } else if (now.length > 0) edit(from, 1, to, endOf(to), now.join("\n"));
+    else if (to < before.length) edit(from, 1, to + 1, 1, "");
+    else if (from > 1) edit(from - 1, endOf(from - 1), to, endOf(to), "");
+  }
+  while (line <= before.length) editLine(line++, after[next++ - 1]);
+  return edits;
 }
 
 function closeUndoSteps() {

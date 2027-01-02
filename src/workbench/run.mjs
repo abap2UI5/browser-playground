@@ -9,6 +9,7 @@
 // button's state is autorun.mjs's, because Auto is one of the reasons for it.
 import {
   focusProblem,
+  forgetTranspilerProblems,
   getFiles,
   refresh,
   refreshNow,
@@ -21,22 +22,21 @@ import { renameInPlace } from "./file-sets.mjs";
 import { setTestResults, showInsight, updateInsight } from "./insight.mjs";
 import { announceAppHeight, announceProblems } from "../share/embed.mjs";
 import { clearRoundtrips, roundtripList } from "./roundtrips.mjs";
-import { markLinkedCodeRan } from "./linked-code.mjs";
+import { holdsLinkedCode, markLinkedCodeRan } from "./linked-code.mjs";
 import { state } from "../shell/state.mjs";
 import { DEBUG_STOPPED, RUNAWAY } from "./runtime-client.mjs";
 import { compileOptions, debugCompiled, debuggerReady, debugPaused, stopDebugging } from "./debug.mjs";
 import { isDark } from "../shell/theme.mjs";
 import { hideOutput, setStatus, showOutput } from "../shell/ui.mjs";
 import { appOnly, frame, keepsDrafts, pilotPage } from "../shell/page.mjs";
-import { fromALink } from "./starting-files.mjs";
 import { cancelAutorun, reflectRunButton } from "./autorun.mjs";
 import { linkOf, navigate, tellFrames } from "./frame-link.mjs";
 import { clearAppStale, markAppStale, runStarting, sayRunning } from "./run-status.mjs";
 
 // What run( ) needs of the page that boot( ) only knows later: the AI Pilot's
-// room, when this is its page, and where the editor's first files came from.
-/** @type {{ pilot: any, startedFrom: any }} */
-let context = { pilot: null, startedFrom: undefined };
+// room, when this is its page.
+/** @type {{ pilot: any }} */
+let context = { pilot: null };
 export const setRunContext = (given) => {
   context = { ...context, ...given };
 };
@@ -101,6 +101,13 @@ export function runWhenFree() {
     return run();
   })();
   return waitingRun;
+}
+
+/** Run, asked for by the reader: one under way is started from the text as it
+ *  was, so a change made since is run after it rather than left unsaid. The
+ *  text it is already running is not run twice. */
+export function runAsked() {
+  return running && JSON.stringify(getFiles()) !== lastRunText ? runWhenFree() : run();
 }
 
 // The same lock run( ) holds, for work that changes the classes without being
@@ -429,6 +436,9 @@ export async function run({ quiet = false } = {}) {
     lastRunText = JSON.stringify(files);
     // What boot( ) started ahead of the registry, when this is that text.
     const ahead = takeHeadStart(lastRunText);
+    // The line the last app dumped at is that app's: kept while the text is
+    // the same, it stayed a red 1 on Problems beside a fresh app's "running".
+    if (!ahead) forgetTranspilerProblems();
 
     const structural = structuralProblem(files);
     if (structural) {
@@ -481,11 +491,11 @@ export async function run({ quiet = false } = {}) {
     // after compile, so code that does not compile leaves the old app working.
     if (!ahead) state.runCounter += 1;
     quietRun = quiet ? state.runCounter : undefined;
-    // The page started on code a link brought, and this is where it starts
+    // The editor holds code a link brought, and this is where it starts
     // to run: from here on the page is not a safe place for a secret
     // (src/workbench/linked-code.mjs). For the visit - a script it started
     // outlives the files being replaced.
-    if (fromALink(context.startedFrom)) markLinkedCodeRan();
+    if (holdsLinkedCode()) markLinkedCodeRan();
     if (!ahead) await state.runtime.defineClasses(chunks.map(({ name, js, lines }) => ({ name, js, lines })));
 
     // The unit tests in the test includes, before the app: a run is compile,

@@ -42,6 +42,7 @@ import { copyToClipboard, shareUrl, vscodeUrl } from "../share/share.mjs";
 export function setUpExportMenu(menu, options) {
   const { tool, files, say, blocked = () => null, zipExtras, afterZip, raw = () => undefined, extras = [] } = options;
   const list = /** @type {HTMLElement} */ (menu.querySelector(".export-list"));
+  const summary = /** @type {HTMLElement} */ (menu.querySelector("summary"));
   const entry = (/** @type {string} */ id, /** @type {string} */ label, /** @type {string} */ title, /** @type {() => unknown} */ run) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -52,6 +53,11 @@ export function setUpExportMenu(menu, options) {
     button.textContent = label;
     button.title = title;
     button.addEventListener("click", async () => {
+      // The focus to the menu's button first: left in the closing list it was
+      // dropped to <body>, and a dialog opened from here (Share & embed) had
+      // nothing to give it back to. Not from the palette, whose click finds
+      // the focus elsewhere.
+      if (menu.contains(document.activeElement)) summary.focus();
       menu.open = false;
       const why = blocked();
       if (why) {
@@ -132,9 +138,20 @@ export function setUpExportMenu(menu, options) {
     if (menu.open && document.activeElement?.tagName === "IFRAME") menu.open = false;
   });
   menu.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape" || !menu.open) return;
-    menu.open = false;
-    menu.querySelector("summary")?.focus();
+    if (e.key === "Escape" && menu.open) {
+      menu.open = false;
+      summary.focus();
+      return;
+    }
+    // The list is a menu (role="menu"), and a screen reader tells its reader
+    // to use the arrows in one. From the button, the first or the last.
+    const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    menu.open = true;
+    const items = [...list.querySelectorAll("button")];
+    const at = items.indexOf(/** @type {any} */ (document.activeElement));
+    items.at(at < 0 && step < 0 ? -1 : (at + step) % items.length)?.focus();
   });
 }
 

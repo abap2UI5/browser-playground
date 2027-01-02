@@ -19,6 +19,7 @@ const paletteReady = () => (chunk ??= import("../family/palette.mjs"));
  *   tool: "playground" | "ai" | "pilot",
  *   openSamples?: (options?: { drafts?: boolean }) => unknown,
  *   showPanel?: (which: string) => unknown,
+ *   ahead: boolean,
  * }} options
  */
 export function setUpPalette(options) {
@@ -41,7 +42,8 @@ export function setUpPalette(options) {
     e.preventDefault();
     open();
   });
-  // Fetched once the page is idle, so the first Ctrl+K opens at once.
-  (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500)))(() => paletteReady().catch(() => {}));
+  // Fetched once the page is idle, so the first Ctrl+K opens at once - where
+  // the page has the button for it; an embed fetches it on the key itself.
+  if (options.ahead) (window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1500)))(() => paletteReady().catch(() => {}));
 }
 

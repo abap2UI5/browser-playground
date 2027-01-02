@@ -229,6 +229,34 @@ test("Stop ends the program and starts the app again, held only for that start",
   await expect(more).toContainText("Total 6", { timeout: 30000 });
 });
 
+// The hold a Stop puts on the restarted app's first roundtrip, and a
+// watchpoint, both belong to one worker. The hold was replayed into every later
+// one, so a Run that ended a stop ran through the BREAK-POINT at its start; the
+// watchpoint was gone with the old worker while its box stayed ticked.
+test("after a Stop, a Run that ends another stop stops at the app's start again", async ({ page }) => {
+  await open(page);
+  await setSource(page, APP);
+  await page.locator("#run").click();
+  await stopped(page);
+  await page.locator(".debug-add input").fill("total");
+  await page.locator(".debug-add input").press("Enter");
+  const onChange = page.locator(".debug-watch input[type=checkbox]");
+  await onChange.check();
+  await page.locator(".debug-where").click();
+  await page.keyboard.press("Shift+F8");
+  const more = page.frameLocator("#app").locator('[id$="--more"]');
+  await expect(more).toContainText("Total 6", { timeout: 60000 });
+  await expect(page.locator("#status")).toContainText("the app started again");
+  await expect(onChange).not.toBeChecked();
+
+  await toggleBreakpoint(page, L.more);
+  await more.click();
+  await stopped(page);
+  await expect(where(page)).toContainText(`line ${L.more} of`);
+  await page.locator("#run").click();
+  await expect(where(page)).toContainText(`BREAK-POINT - line ${L.brk} of`, { timeout: 60000 });
+});
+
 test("a Pause with nothing running says it waits, and can be taken back", async ({ page }) => {
   await open(page);
   await setSource(page, APP.replace("      BREAK-POINT.\n", ""));

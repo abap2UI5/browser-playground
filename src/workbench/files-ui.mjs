@@ -22,6 +22,27 @@ let onAppFromTable;
 // something else does not throw the half-typed one away.
 let naming = false;
 
+// The file removed last, with what went with it, and the app it was part of.
+// Removing disposes the model and its history, so Undo does not reach it, and
+// the draft is stored without it in the same moment: this is the only copy.
+let removed;
+
+// Whether it can still go back: the same app is open and the name is free.
+function canPutBack(files) {
+  if (removed && (files[0]?.name !== removed.from || removed.files.some((f) => files.some((n) => n.name === f.name)))) removed = undefined;
+  return Boolean(removed);
+}
+
+function putBack() {
+  if (!canPutBack(getFiles())) return;
+  const files = removed.files;
+  removed = undefined;
+  for (const file of files) addFile(file);
+  // The one that was asked for, not the test include that went with it.
+  openFile(files[0].name);
+  render();
+}
+
 export function setUpFiles(options = {}) {
   strip = document.getElementById("files");
   onOpened = options.onOpened;
@@ -34,7 +55,20 @@ export function setUpFiles(options = {}) {
       // closeFile( ) reports the change through the editor's own change
       // handler, which redraws this strip - a second report here stored the
       // draft and redrew the panel twice for one click.
+      const before = getFiles();
       closeFile(close.dataset.close);
+      const left = new Set(getFiles().map((f) => f.name));
+      const gone = before.filter((f) => !left.has(f.name));
+      if (gone.length === 0) return;
+      removed = { files: gone, from: before[0].name };
+      render();
+      setStatus(`${gone.map((f) => f.name).join(" and ")} removed - "put back" in the file strip has it`);
+      // The ✕ that was pressed is gone with its tab.
+      /** @type {HTMLElement | null} */ (strip.querySelector("[data-put-back]"))?.focus();
+      return;
+    }
+    if (e.target.closest("[data-put-back]")) {
+      putBack();
       return;
     }
     const add = e.target.closest("[data-add]");
@@ -91,7 +125,7 @@ export function render() {
      beside the file names, and a tablist may hold nothing but tabs - a screen
      reader made no sense of it. The file that is open says so itself. */
   strip.setAttribute("role", "group");
-  strip.replaceChildren(...files.map((file, index) => fileTab(file, index, open)), addButton(), addTableButton(), ...appButton(open, files));
+  strip.replaceChildren(...files.map((file, index) => fileTab(file, index, open)), addButton(), addTableButton(), ...appButton(open, files), ...putBackButton(files));
 }
 
 // One tab: the name, and for every file but the first a control to remove it.
@@ -171,6 +205,19 @@ function appButton(open, files) {
   add.setAttribute("aria-label", `Write an app for ${table}`);
   add.append("→ App");
   return [add];
+}
+
+function putBackButton(files) {
+  if (!canPutBack(files)) return [];
+  const names = removed.files.map((f) => f.name).join(" and ");
+  const back = document.createElement("button");
+  back.className = "file-add-table";
+  back.dataset.putBack = "";
+  back.type = "button";
+  back.title = `Put back ${names}`;
+  back.setAttribute("aria-label", back.title);
+  back.append("put back");
+  return [back];
 }
 
 function addStarterTable() {

@@ -1,3 +1,4 @@
+// @ts-check
 // The playground's view of the transpiled framework.
 //
 // Importing this module boots abap2UI5: build/output/init.mjs creates the ABAP
@@ -8,6 +9,7 @@
 // Everything below is the whole surface the page uses. Deliberately small: the
 // less of the ABAP object model leaks into the page, the less of it can break
 // when the framework moves.
+// @ts-ignore - written by the build; the lint job type-checks without one
 import "../../build/output/init.mjs";
 import { resetDatabase as reopenEmpty } from "./db-setup.mjs";
 import { snapshot } from "./app-state.mjs";
@@ -19,11 +21,43 @@ import { installDebugger } from "./debug.mjs";
 installDebugger(globalThis.abap);
 
 // A fresh database: the empty image again (db-setup.mjs), and in it the
-// user's own tables with the rows they start with (createUserTables( ) below).
+// user's own tables with the rows they start with (createUserTables( ) below) -
+// and a fresh session around it (freshSession( )).
 export async function resetDatabase() {
   await reopenEmpty();
+  freshSession();
   created.clear();
   await createUserTables();
+}
+
+// What a user session holds beside the database, empty again. A Run is a new
+// session, and this used to outlive it:
+//   - the handler of a stateful app (set_session_stateful( )): the host keeps it
+//     between requests, and the next Run's app - any app - was started inside
+//     the session of the one before, without the rollbacks a stateless app gets;
+//   - EXPORT TO MEMORY / SHARED BUFFER / DATABASE indx, SET PARAMETER and
+//     ON CHANGE OF, which the runtime keeps on its context;
+//   - the message and the counters in SY.
+function freshSession() {
+  const abap = globalThis.abap;
+  abap.Classes["Z2UI5_CL_UI5_HTTP_HANDLER"]?.so_sticky_handler?.clear?.();
+  const context = abap.context;
+  for (const store of [context.dataClusters, context.userParameters, context.onChange]) store?.clear?.();
+  forgetLastRequest();
+}
+
+// The part of it a system drops after EVERY request of a stateless app: ABAP
+// memory and SY belong to the internal session, which ends with the answer. An
+// app that EXPORTed TO MEMORY on one click and read it on the next worked here
+// and nowhere else. A stateful app keeps its session, and with it both.
+function forgetLastRequest() {
+  const abap = globalThis.abap;
+  if (abap.Classes["Z2UI5_CL_UI5_HTTP_HANDLER"]?.so_sticky_handler?.get?.()) return;
+  abap.context.dataClusters?.delete?.("MEMORY");
+  const sy = abap.builtin.sy.get();
+  for (const field of ["msgid", "msgty", "msgno", "msgv1", "msgv2", "msgv3", "msgv4", "subrc", "tabix", "index", "dbcnt"]) {
+    sy[field]?.clear?.();
+  }
 }
 
 // One roundtrip. Takes and returns exactly what travels over HTTP on a real
@@ -56,6 +90,7 @@ export async function roundtrip(body) {
   // draft at the END of a roundtrip - so an app's main( ) saw the time the
   // previous roundtrip ended, and a click after UTC midnight got yesterday.
   globalThis.abap.statements.getTime();
+  forgetLastRequest();
   let res;
   try {
     res = await globalThis.abap.Classes["ZCL_PG_BRIDGE"].post({ iv_body: body });
@@ -249,7 +284,7 @@ const lineTables = new Map();
 // the end of its chunk, and inside `new Function` that was a SyntaxError -
 // such a class could never run. The header is two lines either way, so the
 // arithmetic in locate( ) still holds.
-const AsyncFunction = (async () => {}).constructor;
+const AsyncFunction = /** @type {FunctionConstructor} */ ((async () => {}).constructor);
 
 // The last set defined, for runUnitTests( ) to define again after the tests.
 let lastChunks;

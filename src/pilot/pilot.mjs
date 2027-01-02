@@ -193,7 +193,9 @@ function loadFrame(tab) {
 // the app "did not start within 30 seconds", the dump itself lost.
 async function started(tab, versionBefore) {
   const until = performance.now() + 30000;
-  while (performance.now() < until) {
+  // Closed by the reader meanwhile: nothing is coming, and the wait over it
+  // kept the agent from its next step for the rest of the thirty seconds.
+  while (performance.now() < until && tabs.includes(tab)) {
     let rendering;
     try {
       rendering = frameApi(tab)?.busy() !== false;
@@ -237,11 +239,15 @@ async function openApp(files, { beside = false, tab: target } = {}) {
     el.stage.querySelector(".app-frame").append(frame);
     tab = addTab(id, frame, cls);
   }
+  const closed = { started: false, status: `the tab of ${cls.toUpperCase()} was closed before it started` };
+  // Closed while its next app was being compiled.
+  if (!tabs.includes(tab)) return closed;
   tab.cls = cls;
   const before = tab.mirror.version;
   loadFrame(tab);
   showTab(tab.id);
   if (!(await started(tab, before))) {
+    if (!tabs.includes(tab)) return closed;
     const error = tab.mirror.error;
     return { started: false, status: error ? `${cls.toUpperCase()} did not start - ${error}` : `${cls.toUpperCase()} did not start within 30 seconds` };
   }
@@ -277,14 +283,21 @@ function renderTabs() {
   const key = JSON.stringify([visible, tabs.map((tab) => [tab.id, tab.mirror?.state.app || tab.cls])]);
   if (key === tabsDrawn && el.tabs.childElementCount > 0) return;
   tabsDrawn = key;
+  // The keyboard focus is on a button the strip is about to replace - the tab
+  // just pressed, the x just pressed: it goes to the same button of the new
+  // strip, or to the app on screen when that one is gone. Dropped to the body,
+  // the next Tab started at the top of the page again.
+  const at = el.tabs.contains(document.activeElement) ? /** @type {HTMLElement} */ (document.activeElement) : null;
   const buttons = [];
   for (const tab of tabs) {
     const button = document.createElement("button");
     button.type = "button";
-    button.setAttribute("role", "tab");
+    // A pressed button in a group, not a tab in a tablist: the strip also
+    // holds each app's close button and "+ App", and a tablist may own
+    // nothing but tabs (axe's aria-required-children, critical).
     button.className = "pilot-tab";
     button.dataset.tab = tab.id;
-    button.setAttribute("aria-selected", String(tab.id === visible));
+    button.setAttribute("aria-pressed", String(tab.id === visible));
     const app = tab.mirror?.state.app || tab.cls?.toUpperCase() || "starting…";
     button.textContent = `${tab.id} · ${app}`;
     button.addEventListener("click", () => showTab(tab.id));
@@ -294,6 +307,7 @@ function renderTabs() {
       close.type = "button";
       close.className = "pilot-tab-close";
       close.title = `Close app ${tab.id}`;
+      close.dataset.close = tab.id;
       close.setAttribute("aria-label", `Close app ${tab.id}`);
       close.textContent = "×";
       close.addEventListener("click", () => closeTab(tab.id));
@@ -313,6 +327,24 @@ function renderTabs() {
   });
   buttons.push(add);
   el.tabs.replaceChildren(...buttons);
+  if (at) {
+    const same = buttons.find((b) => !b.disabled && b.className === at.className && b.dataset.tab === at.dataset.tab && b.dataset.close === at.dataset.close);
+    (same ?? buttons.find((b) => b.dataset.tab === visible))?.focus();
+  }
+  tabInView();
+}
+
+// The strip scrolls where the apps do not fit beside each other - on a phone
+// from the second on: the tab of the app on screen is kept in it, with its x.
+function tabInView() {
+  const tab = el.tabs.querySelector('[aria-pressed="true"]');
+  if (!tab) return;
+  const strip = el.tabs.getBoundingClientRect();
+  const next = tab.nextElementSibling;
+  const end = (next?.classList.contains("pilot-tab-close") ? next : tab).getBoundingClientRect().right;
+  const start = tab.getBoundingClientRect().left;
+  if (end > strip.right) el.tabs.scrollLeft += end - strip.right + 8;
+  else if (start < strip.left) el.tabs.scrollLeft += start - strip.left - 8;
 }
 
 // ---------------------------------------------------------------- the page
@@ -390,11 +422,15 @@ export function setUpPilot(pilotHost) {
     host.openSamples();
   });
   el.restart.addEventListener("click", async () => {
+    const focused = document.activeElement === el.restart;
     el.restart.disabled = true;
     try {
       await host.run();
     } finally {
       el.restart.disabled = false;
+      // Disabling it took the keyboard focus off it: given back, unless the
+      // reader has gone on to something else meanwhile.
+      if (focused && document.activeElement === document.body) el.restart.focus();
     }
   });
   el.sees.addEventListener("click", () => setSees(el.seesPanel.hidden, true));
@@ -592,6 +628,8 @@ function setView(view) {
   const next = view === "chat" ? "chat" : "app";
   document.body.dataset.view = next;
   for (const button of el.views) button.setAttribute("aria-selected", String(button.dataset.view === next));
+  // A strip that was not on screen has not scrolled.
+  if (next === "app") tabInView();
 }
 
 function setSees(open, chosen = false) {

@@ -64,6 +64,48 @@ test("Format lays out what the pretty printer alone left alone", async ({ page }
   expect(await getSource(page)).toBe(MESSY);
 });
 
+test("the caret and the breakpoints stay on their statements through a Format", async ({ page }) => {
+  // Every line above them loses its trailing blanks. Written back as one
+  // replacement of the whole text, the marks kept their offset: the caret
+  // came out further down, both breakpoints on one line that was neither.
+  await open(page);
+  const noise = Array.from({ length: 40 }, (_, i) => `    " line ${i}                    `).join("\n");
+  const source = (await getSource(page)).replace(/(METHOD z2ui5_if_app~main\.)/i, `$1\n${noise}\n    data lv_mark type i.\n    lv_mark = 1.\n    lv_mark = 2.\n    lv_mark = 3.`);
+  await setSource(page, source);
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+
+  const marks = () => page.evaluate(() => {
+    const editor = window.monaco.editor.getEditors()[0];
+    const model = editor.getModel();
+    const text = (line) => model.getLineContent(line).trim();
+    return {
+      caret: [text(editor.getPosition().lineNumber), editor.getPosition().column],
+      breakpoints: model.getAllDecorations().filter((d) => /bp-glyph/.test(d.options.glyphMarginClassName ?? "")).map((d) => text(d.range.startLineNumber)),
+    };
+  });
+  await page.evaluate(() => {
+    const editor = window.monaco.editor.getEditors()[0];
+    const [hit] = editor.getModel().findMatches("lv_mark = 2", false, false, false, null, false);
+    editor.setPosition({ lineNumber: hit.range.startLineNumber, column: 8 });
+    editor.focus();
+  });
+  await page.keyboard.press("F9");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("F9");
+  const before = { caret: ["lv_mark = 3.", 8], breakpoints: ["lv_mark = 2.", "lv_mark = 3."] };
+  expect(await marks()).toEqual(before);
+
+  await page.keyboard.press("Shift+Alt+F");
+  await expect(page.locator("#status")).toHaveText(/formatted 1 file/);
+  expect(await getSource(page)).toContain("DATA lv_mark TYPE i.");
+  expect(await marks()).toEqual(before);
+
+  // Still one step, for all of its edits.
+  await page.keyboard.press("Control+z");
+  expect(await getSource(page)).toBe(source);
+});
+
 test("Format leaves an abap2UI5 builder chain exactly as it is", async ({ page }) => {
   // The rule list is chosen around this: `align_parameters`,
   // `line_break_multiple_parameters` and `keep_single_parameter_on_one_line`

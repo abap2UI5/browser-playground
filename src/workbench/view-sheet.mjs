@@ -416,6 +416,24 @@ function propertySheet(file, source, xml) {
     said.classList.remove("is-error");
     let changed = false;
     let unknownName = "";
+    // The values go onto the sheet's own copy of the view, which a refusal
+    // leaves standing: taken back then, or the next Apply compared against
+    // what was never written - "Nothing changed." over a value still to be
+    // written, "has tooltip already" for a property it does not have.
+    /** @type {(() => void)[]} */
+    const undo = [];
+    const put = (/** @type {string | undefined} */ name, /** @type {string | undefined} */ value) => {
+      const was = picked.hasAttribute(name) ? picked.getAttribute(name) : undefined;
+      undo.push(() => (was === undefined ? picked.removeAttribute(name) : picked.setAttribute(name, was)));
+      if (value === undefined) picked.removeAttribute(name);
+      else picked.setAttribute(name, value);
+      changed = true;
+    };
+    const refuse = (/** @type {string} */ why) => {
+      for (const back of undo.reverse()) back();
+      said.classList.add("is-error");
+      said.textContent = why;
+    };
     for (const input of inputs) {
       const value = valueOf(input);
       // A row of a property the control does not set: only a value typed
@@ -424,29 +442,22 @@ function propertySheet(file, source, xml) {
       // A select set back to "— default —": the property goes, rather than
       // being written as an empty string the control would refuse.
       if (input instanceof HTMLSelectElement && value === "") {
-        picked.removeAttribute(input.dataset.attr);
-        changed = true;
+        put(input.dataset.attr, undefined);
         continue;
       }
-      if (value !== picked.getAttribute(input.dataset.attr)) {
-        picked.setAttribute(input.dataset.attr, value);
-        changed = true;
-      }
+      if (value !== picked.getAttribute(input.dataset.attr)) put(input.dataset.attr, value);
     }
     const newName = addName.value.trim();
     if (newName !== "") {
       if (!/^[A-Za-z_][\w.:-]*$/.test(newName)) {
-        said.classList.add("is-error");
-        said.textContent = `${newName} is not a property name.`;
+        refuse(`${newName} is not a property name.`);
         return;
       }
       if (picked.hasAttribute(newName)) {
-        said.classList.add("is-error");
-        said.textContent = `${picked.tagName} has ${newName} already - change it above.`;
+        refuse(`${picked.tagName} has ${newName} already - change it above.`);
         return;
       }
-      picked.setAttribute(newName, valueOf(addValue));
-      changed = true;
+      put(newName, valueOf(addValue));
       if (info && !info.properties.some((p) => p.name === newName) && !info.events.includes(newName)) {
         unknownName = `${newName} is no property or event of ${info.name} at UI5 ${info.floor} - the linter will say so in Problems.`;
       }
@@ -457,8 +468,7 @@ function propertySheet(file, source, xml) {
     }
     const written = d.sourceWithView(d.getSource(file), xml, new XMLSerializer().serializeToString(doc));
     if (!written.ok) {
-      said.classList.add("is-error");
-      said.textContent = written.why;
+      refuse(written.why);
       return;
     }
     // A new event gets its arm in main( ), empty, for the developer to fill.

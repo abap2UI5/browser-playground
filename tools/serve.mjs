@@ -16,6 +16,14 @@ import { SITE } from "./sample-pages.mjs";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 const PORT = Number(process.env.PORT || 8080);
+// On this machine only, unless asked. `listen(PORT)` with no host binds every
+// interface, which put a desk's dist/ - whatever is being worked on - on the
+// office network for as long as the tests or `npm run serve` ran. Both
+// loopback addresses, because "localhost" is either one depending on who
+// resolves it (Node prefers ::1 where the system lists it first, a browser
+// tries both). `HOST=0.0.0.0 npm run serve` is the way to a phone on the
+// same network.
+const HOSTS = process.env.HOST ? [process.env.HOST] : ["127.0.0.1", "::1"];
 
 const TYPES = {
   ".html": "text/html; charset=utf-8",
@@ -63,7 +71,7 @@ const notFound = (res) => {
   res.writeHead(404).end("not found");
 };
 
-const server = http.createServer((req, res) => {
+const answer = (req, res) => {
   let url;
   /* The query, carried through every redirect below: a redirect that only
      adds the slash is not a reason to drop it, and `samples?q=table` landed
@@ -124,6 +132,21 @@ const server = http.createServer((req, res) => {
     });
     res.end(data);
   });
-});
+};
 
-server.listen(PORT, () => console.log(`serving dist/ on http://localhost:${PORT}`));
+let listening = 0;
+for (const host of HOSTS) {
+  const server = http.createServer(answer);
+  server.on("error", (e) => {
+    // A machine without IPv6 has no ::1 to bind, and that is not a failure
+    // as long as the other loopback address took the port. Anything else -
+    // the port in use, a HOST that is not this machine's - is.
+    if (HOSTS.length > 1 && (e.code === "EADDRNOTAVAIL" || e.code === "EAFNOSUPPORT")) return;
+    console.error(`cannot serve on ${host}:${PORT} - ${e.message}`);
+    process.exit(1);
+  });
+  server.listen(PORT, host, () => {
+    listening += 1;
+    if (listening === 1) console.log(`serving dist/ on http://localhost:${PORT}${process.env.HOST ? ` (${host})` : ""}`);
+  });
+}

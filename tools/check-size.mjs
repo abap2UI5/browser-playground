@@ -64,8 +64,15 @@ const TRANSFERRED = [
    * joined it, 0.45 KB together: the shell sat 8 bytes under 0.04 MB, and
    * what they need to work on a page whose startup failed - the dialog, the
    * key - has to be in the entry. The palette itself, its commands and the
-   * key table are chunks (palette.mjs, help-keys.mjs). */
-  { file: "assets/shell.mjs", limit: 0.0415 * MB, note: "the shell itself, on every page" },
+   * key table are chunks (palette.mjs, help-keys.mjs). 0.0425 MB since the
+   * reader's work is kept where it used to be dropped - a file removed, the
+   * draft a link or another tab writes over, the picks before the last
+   * (files-ui.mjs, persistence.mjs, drafts.mjs), 0.6 KB together: all of it
+   * has to have happened by the time the next keystroke is stored, so none
+   * of it can wait for a chunk. 0.044 MB with the round of fixes that came
+   * with it (view edit, the menus' keys, links that bring a superclass): no
+   * module joined the entry, twenty of them grew by 50 to 900 bytes. */
+  { file: "assets/shell.mjs", limit: 0.044 * MB, note: "the shell itself, on every page" },
   /* The stylesheets, apart on purpose: shell.css is on every page and
    * Monaco's only where an editor is drawn (index.html's inline script links
    * it; monacoCssPlugin in tools/esbuild-plugins.mjs keeps it out of
@@ -257,7 +264,7 @@ console.log("\nwhat an app-only page downloads of it:");
       if (!external && kind === "import-statement" && outputs[to]) stack.push(to);
     }
   }
-  const carriesMonaco = (out) => Object.keys(outputs[out].inputs).some((i) => i.startsWith("node_modules/monaco-editor/"));
+  const carriesMonaco = (out) => Object.keys(outputs[out].inputs).some((i) => i.includes("node_modules/monaco-editor/"));
   /* And its stylesheet: esbuild gives a dynamically imported chunk's CSS to
    * the entry, so this is the one place that would silently come back. */
   const shellCss = fs.readFileSync(path.join(DIST, "assets", "shell.css"), "utf8");
@@ -268,7 +275,9 @@ console.log("\nwhat an app-only page downloads of it:");
   const leaked = [...reached].filter(carriesMonaco);
   const monaco = Object.keys(outputs).find((o) => outputs[o].entryPoint === "src/editor/monaco-editor.mjs");
   const appOnlyBytes = [...reached].reduce((n, o) => n + gzipped(path.join(ROOT, o)), 0);
-  const ok = leaked.length === 0 && monaco !== undefined && !reached.has(monaco);
+  /* Monaco's chunk has to carry Monaco, or the line above looks for a name
+   * nothing has any more and finds no leak in anything. */
+  const ok = leaked.length === 0 && monaco !== undefined && carriesMonaco(monaco) && !reached.has(monaco);
   if (!ok) failed = true;
   console.log(
     `  ${ok ? "ok     " : "OVER   "} the entry and its static imports carry no Monaco` +

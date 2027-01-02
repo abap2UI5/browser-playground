@@ -85,6 +85,26 @@ test("the mirror still folds a protocol-2 answer", () => {
   assert.equal(mirror.state.slots.MAIN.xml, "<mvc:View/>");
 });
 
+test("a request's model delta writes into the app's model and never into a prototype", () => {
+  const mirror = createMirror();
+  mirror.observe(start, answer({ ...three, MODEL: { ROWS: [[1]], T: [{ A: "1" }, { A: "2" }] } }));
+  const nothing = { status: 500, body: "a dump" };
+  // By hand: an object literal's __proto__ is no key, JSON.parse's is.
+  const send = (model) => mirror.observe(`{"value":{"S_FRONT":{"ID":"d1"},"MODEL":${model}}}`, nothing);
+  try {
+    send('{"ROWS":{"__delta":{"0":{"__proto__":{"__delta":{"__proto__":{"polluted":"object"}}}}}}}');
+    send('{"ROWS":{"__delta":{"__proto__":{"polluted":"array"}}}}');
+    assert.equal(/** @type {any} */ ({}).polluted, undefined);
+    assert.equal(/** @type {any} */ ([]).polluted, undefined);
+  } finally {
+    delete Object.prototype.polluted;
+    delete Array.prototype.polluted;
+  }
+  // What a delta is for still arrives.
+  send('{"T":{"__delta":{"1":{"A":"typed"}}},"NAME":"y"}');
+  assert.deepEqual(mirror.state.models.MAIN.data, { ROWS: [[1]], T: [{ A: "1" }, { A: "typed" }], NAME: "y" });
+});
+
 test("the Roundtrips summary names the views and actions the vendored client reads, in its order", () => {
   const odd = {
     S_FRONT: {

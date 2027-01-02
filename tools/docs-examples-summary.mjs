@@ -9,6 +9,8 @@
 // than the pin in tools/fetch-deps.mjs, in which case the page is right and
 // the pin is what moves (abap2UI5/docs' AGENTS.md, "The Run button").
 import { existsSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 // Playwright colours its messages; a table cell is no terminal.
 const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
@@ -51,7 +53,7 @@ export function summarise(tests) {
   return { markdown: lines.join("\n"), ok: tests.length > 0 && failed.length === 0 };
 }
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const file = process.argv[2] ?? "test-results/docs-examples.json";
   const report = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : {};
   const { markdown, ok } = summarise(testsOf(report));

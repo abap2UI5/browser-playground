@@ -479,6 +479,8 @@ test("without a key the welcome offers a model on the reader's own machine", asy
   await expect(page.locator(".chat-welcome h2")).toBeInViewport();
   await expect(page.locator(".chat-key-open")).toBeInViewport();
   await expect(page.locator(".chat-local-open")).toBeInViewport();
+  // The way in looks like one: not the sentence's own colour and no underline.
+  for (const way of [".chat-key-open", ".chat-local-open"]) await expect(page.locator(way)).toHaveCSS("text-decoration-line", "underline");
   await expect(page.locator(".chat-watch")).toBeInViewport();
   await page.locator(".chat-key-open").click();
   await expect(page.locator("#chat-key")).toBeVisible();
@@ -1427,6 +1429,13 @@ test("an OpenAI-compatible server answers the studio: tools as function calls, r
   const stored = await page.evaluate(() => ({ ...localStorage }));
   expect(JSON.parse(stored["abap2ui5-playground:llm"])).toEqual({ provider: "openai", baseUrl: "http://localhost:11434/v1", model: "local-test" });
   expect(JSON.stringify(stored)).not.toContain(KEY);
+
+  // Taken up after a reload, the conversation asks for no key either: this
+  // server takes none, and the caret is in the message.
+  await page.reload();
+  await expect(page.locator(".chat-notice").last()).toContainText("back from before the reload");
+  await expect(page.locator("#chat-input")).toBeFocused();
+  await expect(page.locator("#chat-key")).toBeHidden();
 });
 
 test("a base URL somebody else stored is said on the key form, and one that is not http(s) is not followed", async ({ page }) => {

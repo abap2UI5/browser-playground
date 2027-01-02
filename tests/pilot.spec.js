@@ -432,7 +432,7 @@ test("several apps side by side: the Pilot opens one beside, works in both, and 
   const second = page.frameLocator("iframe.pilot-frame");
   await expect(second.getByRole("textbox", { name: "Input with value" })).toHaveValue("BLUE");
   // ...and the first, brought back on screen by the act on it, its greeting.
-  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-selected", "true");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.frameLocator("#app").getByText("Hello Blue!")).toBeVisible();
   // Every answer said which app it was about.
   expect(JSON.parse(textOf(requests[3].body.messages.at(-1))).tab).toBe("2");
@@ -443,6 +443,77 @@ test("several apps side by side: the Pilot opens one beside, works in both, and 
   await expect(page.locator(".pilot-tab")).toHaveCount(1);
   await expect(page.locator("iframe.pilot-frame")).toHaveCount(0);
   await expect(page.frameLocator("#app").getByText("Hello Blue!")).toBeVisible();
+});
+
+test("an app closed while it is still starting does not hold the agent up", async ({ page }) => {
+  // The second app's document never arrives, as on a dead connection.
+  await page.route(/app\/index\.html\?.*pilot=2/, () => {});
+  const requests = await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "You closed it." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open the value help sample beside");
+  await page.locator(".pilot-tab-close").click({ timeout: 30000 });
+  await expect(page.locator(".pilot-tab")).toHaveCount(1);
+  // Not the thirty seconds an app is given to start, and not as a failed start.
+  await expect(page.locator(".pilot-assistant").last()).toContainText("You closed it.", { timeout: 10000 });
+  const result = requests[1].body.messages.at(-1).content[0];
+  expect(result.is_error).toBe(true);
+  expect(result.content).toContain("was closed before it started");
+});
+
+test("the keyboard focus stays in the strip of apps when a tab is pressed or closed", async ({ page }) => {
+  await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "Opened." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open the value help sample beside");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Opened.", { timeout: 60000 });
+  await page.locator('.pilot-tab[data-tab="1"]').press("Enter");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toBeFocused();
+  await page.locator(".pilot-tab-close").press("Enter");
+  await expect(page.locator(".pilot-tab")).toHaveCount(1);
+  await expect(page.locator('.pilot-tab[data-tab="1"]')).toBeFocused();
+});
+
+test("an app the agent was fetching when the reader pressed Stop is not opened after it", async ({ page }) => {
+  const cls = "z2ui5_cl_smpc_app_001";
+  let arrive = () => {};
+  const held = new Promise((resolve) => { arrive = resolve; });
+  let asked = false;
+  await page.route(`https://raw.githubusercontent.com/**/${cls}.clas.abap`, async (route) => {
+    asked = true;
+    await held;
+    await route.fulfill({
+      status: 200,
+      body: `CLASS ${cls} DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES z2ui5_if_app.\nENDCLASS.\n\n`
+        + `CLASS ${cls} IMPLEMENTATION.\n  METHOD z2ui5_if_app~main.\n  ENDMETHOD.\nENDCLASS.\n`,
+    });
+  });
+  const requests = await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: cls } }] },
+    { tools: [{ name: "read_source", input: {} }] },
+    { text: "Still here." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open it");
+  await expect.poll(() => asked, { timeout: 30000 }).toBe(true);
+  await page.locator("#pilot-send").click();
+  await expect(page.locator(".pilot-notice").last()).toContainText("Stopped.");
+  // The class arrives with the next turn under way: it is no part of that one.
+  const arrived = page.waitForResponse((r) => r.url().endsWith(`${cls}.clas.abap`));
+  arrive();
+  await (await arrived).finished();
+  await say(page, "Which app is this?");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Still here.", { timeout: 30000 });
+  expect(textOf(requests[2].body.messages.at(-1))).not.toContain(cls);
+  await expect(page.locator("#pilot-app-name")).toContainText("Z2UI5_CL_SMP_APP_494");
 });
 
 test("Restart starts every app on the stage again", async ({ page }) => {
@@ -460,6 +531,22 @@ test("Restart starts every app on the stage again", async ({ page }) => {
   await page.locator("#pilot-restart").click();
   await expect(page.locator(".pilot-tab")).toHaveCount(2);
   await expect(second.locator('input[placeholder="quantity"]')).not.toHaveValue("7", { timeout: 30000 });
+});
+
+test("Restart pressed with the keyboard leaves the focus on it", async ({ page }) => {
+  await openPilot(page);
+  const restart = page.locator("#pilot-restart");
+  // Disabled while it runs, which takes the focus off it - and enabled again.
+  await restart.evaluate((button) => {
+    let changes = 0;
+    new MutationObserver((list) => {
+      changes += list.length;
+      button.dataset.changes = String(changes);
+    }).observe(button, { attributeFilter: ["disabled"] });
+  });
+  await restart.press("Enter");
+  await expect(restart).toHaveAttribute("data-changes", "2", { timeout: 30000 });
+  await expect(restart).toBeFocused();
 });
 
 test("what the reader typed stays on the model's screen when the answer carries no model", async ({ page }) => {
@@ -662,6 +749,25 @@ test("on a phone the app and the chat take turns, the chat first, under the view
   const tops = await page.evaluate(() =>
     ["#pilot-bar .tool-switch", "#pilot-export", ".phone-more"].map((s) => Math.round(document.querySelector(s).getBoundingClientRect().top)));
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(12);
+});
+
+test("on a phone the strip of apps shows the tab of the app on screen", async ({ page }) => {
+  await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },
+    { text: "Three are open." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('.pilot-view[data-view="chat"]').click();
+  await say(page, "Open the value help sample twice beside");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Three are open.", { timeout: 90000 });
+  // The chat is forward again; the app, brought back, is the third.
+  await page.locator('.pilot-view[data-view="app"]').click();
+  await expect(page.locator('.pilot-tab[data-tab="3"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('.pilot-tab[data-tab="3"]')).toBeInViewport({ ratio: 0.99 });
+  await expect(page.locator(".pilot-tab-close").last()).toBeInViewport({ ratio: 0.99 });
 });
 
 test("mobile toolbar shares the menus and restores desktop controls", async ({ page }) => {

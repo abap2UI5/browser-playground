@@ -196,6 +196,68 @@ test("a streamed answer becomes a Messages API message, and its events the ones 
   ]);
 });
 
+const ask = (lines, { fetch = fakeFetch(lines, []) } = {}) =>
+  streamChatCompletion({ baseUrl: "http://localhost:11434/v1", model: "m", messages: [{ role: "user", content: "go" }], fetch });
+const delta = (d, finish_reason) => data({ choices: [{ index: 0, delta: d, ...(finish_reason ? { finish_reason } : {}) }] });
+
+test("parallel calls that all come under index 0 stay calls of their own", async () => {
+  const call = (id, name, args) => delta({ tool_calls: [{ index: 0, id, type: "function", function: { name, arguments: args } }] });
+  const message = await ask([
+    call("call_x", "read_files", '{"names":["a"]}'),
+    call("call_y", "run_app", "{}"),
+    delta({}, "tool_calls"),
+    "data: [DONE]\n\n",
+  ]).finalMessage();
+  expect(message.content).toEqual([
+    { type: "tool_use", id: "call_x", name: "read_files", input: { names: ["a"] } },
+    { type: "tool_use", id: "call_y", name: "run_app", input: {} },
+  ]);
+});
+
+test("a call cut off at the length limit is a cut answer, not an unreadable one", async () => {
+  const lines = (reason) => [
+    delta({ tool_calls: [{ index: 0, id: "call_x", function: { name: "write_file", arguments: '{"name":"zcl_a","source":"CLA' } }] }),
+    delta({}, reason),
+    "data: [DONE]\n\n",
+  ];
+  const message = await ask(lines("length")).finalMessage();
+  expect(message.stop_reason).toBe("max_tokens");
+  expect(message.content).toEqual([{ type: "tool_use", id: "call_x", name: "write_file", input: {} }]);
+  const unreadable = await ask(lines("tool_calls")).finalMessage().catch((e) => e);
+  expect(unreadable.message).toContain("Unable to parse tool parameter JSON");
+});
+
+test("an answer that breaks off is said as one, with the server's name", async () => {
+  // The stream ends without a finish_reason or [DONE].
+  const ended = await ask([delta({ content: "The app is" })]).finalMessage().catch((e) => e);
+  expect(ended).toBeInstanceOf(OpenAIError);
+  expect(explainOpenAIError(ended).text).toContain("localhost:11434 broke off in the middle of its answer");
+  // The connection fails under it.
+  let sent = false;
+  const body = new ReadableStream({
+    pull(c) {
+      if (sent) return c.error(new TypeError("network error"));
+      sent = true;
+      c.enqueue(new TextEncoder().encode(delta({ content: "The app is" })));
+    },
+  });
+  const lost = await ask([], { fetch: async () => new Response(body, { status: 200 }) }).finalMessage().catch((e) => e);
+  expect(explainOpenAIError(lost).text).toContain("localhost:11434 broke off in the middle of its answer");
+  // An error the server streams after its 200.
+  const failed = await ask([data({ error: { message: "model runner has stopped" } })]).finalMessage().catch((e) => e);
+  expect(explainOpenAIError(failed).text).toContain("model runner has stopped");
+  const limited = await ask([data({ error: { code: 429, message: "slow down" } })]).finalMessage().catch((e) => e);
+  expect(explainOpenAIError(limited).text).toContain("Rate limited");
+  // [DONE] alone is an end: not every server names a reason.
+  expect((await ask([delta({ content: "Done." }), "data: [DONE]"]).finalMessage()).stop_reason).toBe("end_turn");
+});
+
+test("an account without credit is not told to wait a moment", () => {
+  const err = new OpenAIError("You exceeded your current quota.", { status: 429, host: "api.openai.com", code: "insufficient_quota" });
+  expect(explainOpenAIError(err).text).toBe("api.openai.com says this key has no credit left: You exceeded your current quota.");
+  expect(explainOpenAIError(new OpenAIError("Try again in 7s.", { status: 429, host: "h" })).text).toContain("Try again in 7s.");
+});
+
 test("a key goes as a bearer, a refusal is said with what to do, an unreachable server with CORS in mind", async () => {
   const asked = [];
   const stream = streamChatCompletion({
@@ -265,6 +327,8 @@ test("the Anthropic provider sends the request it always sent", () => {
   expect(made[0]).toEqual({
     apiKey: "sk-ant",
     dangerouslyAllowBrowser: true,
+    // Said, not left to the SDK to look up: where the key goes.
+    baseURL: "https://api.anthropic.com",
     defaultHeaders: { "x-api-key": "sk-ant", authorization: null, "anthropic-workspace-id": "wrkspc_1" },
   });
   expect(provider.priced).toBe(true);

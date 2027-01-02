@@ -29,6 +29,24 @@ test("a seed file that is not JSON says so at the line it broke on", () => {
   assert.match(problems[0].message, /^This is not JSON/);
 });
 
+test("the slips JSON.parse gives no position for are found at their line as well", () => {
+  // V8 says "Unexpected token 'x', ... is not valid JSON" and no position for
+  // these, and every one of them was reported on line 1.
+  const at = (text) => parseSeed(text).problems.map((p) => [p.line, p.column]);
+  const row = '[\n  { "id": "A" },\n';
+  assert.deepEqual(at(`${row}  { "id": x }\n]`), [[3, 11]]);
+  assert.deepEqual(at(`${row}  { "id": 'B' }\n]`), [[3, 11]]);
+  assert.deepEqual(at(`${row}]`), [[3, 1]]);
+  assert.deepEqual(at(`${row}  { "id": "B"\n`), [[4, 1]]);
+  assert.deepEqual(at(`${row}  { "id": "B" }\n] ]`), [[4, 3]]);
+  assert.deepEqual(at(`${row}  { "id": "say \\x" }\n]`), [[3, 11]]);
+});
+
+test("a number with more digits than JavaScript holds keeps them", () => {
+  const { rows } = parseSeed('[{ "id": 12345678901234567890, "amount": -1234567890123456.78, "price": 899.0, "n": 0.1 }]');
+  assert.deepEqual(rows, [{ ID: "12345678901234567890", AMOUNT: "-1234567890123456.78", PRICE: 899, N: 0.1 }]);
+});
+
 test("a seed file of the wrong shape names the row", () => {
   assert.match(parseSeed('{ "id": "A" }').problems[0].message, /JSON array/);
   const { problems } = parseSeed('[\n  { "id": "A" },\n  "B",\n  {\n    "id": { "x": 1 }\n  }\n]');
@@ -77,6 +95,29 @@ test("a definition abaplint would throw on is caught first, at its field", () =>
   const element = xml.replace("     <COMPTYPE>E</COMPTYPE>\n", "");
   assert.match(readTable(element).problems[0].message, /MANDT names the data element MANDT - say so with <COMPTYPE>E<\/COMPTYPE>/);
   assert.match(readTable("<abapGit/>").problems[0].message, /TABL XML/);
+});
+
+test("a definition that would end every check, or quietly make no table, says so", () => {
+  // The first threw inside abaplint's parse, and the analysis of every file
+  // with it; the others ran the app without the table.
+  const xml = tableXml("ztab");
+  const said = (source) => readTable(source).problems.map((p) => [source.split("\n")[p.line - 1].trim(), p.message]);
+  const block = / {4}<DD03P>\n {5}<FIELDNAME>TEXT[\s\S]*?<\/DD03P>\n/.exec(xml)[0];
+  assert.deepEqual(said(xml.replace(block, block + block)), [["<DD03P>", "The field TEXT is there twice."]]);
+  assert.match(said(xml.replaceAll("     <KEYFLAG>X</KEYFLAG>\n", ""))[0][1], /^The table has no key/);
+  assert.match(said(xml.replace("playground ztab", "bed & breakfast"))[0].join(), /bed & breakfast.*an & is written &amp;/);
+  assert.match(said(xml.replace("</DD02V>", ""))[0].join(), /^<\/asx:values>,.*closes a tag that is not open/);
+  assert.match(said(xml.slice(0, xml.indexOf("</abapGit>")))[0][1], /<abapGit> is never closed/);
+  assert.match(said(xml.replace("     <LENG>000040</LENG>\n", ""))[0][1], /^TEXT is a CHAR and needs its length/);
+  assert.match(said(xml.replace("<FIELDNAME>TEXT", "<FIELDNAME>THE TEXT"))[0][1], /^THE TEXT is not a field name/);
+  // An include names its structure in <PRECFIELD>, and has no <ROLLNAME>.
+  const include = (inside) => xml.replace(block, `    <DD03P>\n     <FIELDNAME>.INCLUDE</FIELDNAME>\n${inside}     <COMPTYPE>S</COMPTYPE>\n    </DD03P>\n`);
+  assert.deepEqual(said(include("     <PRECFIELD>ZADMIN</PRECFIELD>\n")), []);
+  assert.match(said(include(""))[0][1], /^\.INCLUDE says no structure to include/);
+  // What is fine stays fine: a structure has no key, text may carry entities.
+  assert.deepEqual(said(xml.replace("TRANSP", "INTTAB").replaceAll("     <KEYFLAG>X</KEYFLAG>\n", "")), []);
+  assert.deepEqual(said(xml.replace("playground ztab", "bed &amp; breakfast <!-- a < b & c -->")), []);
+  assert.deepEqual(said(`\uFEFF${xml.replace(/\n/g, "\r\n")}`), []);
 });
 
 test("a table's files are named as abapGit names them, the rows belonging to the table", () => {

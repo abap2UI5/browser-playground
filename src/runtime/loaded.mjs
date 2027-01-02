@@ -1,3 +1,4 @@
+// @ts-check
 // Said the moment the framework bundle starts evaluating - imported first by
 // worker.mjs, so the module order runs it before index.mjs and everything that
 // waits on (SQLite's WebAssembly, the seeding of the database).

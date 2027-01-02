@@ -59,6 +59,12 @@ Reset; and an embedded playground never restores either — a demo in somebody's
 documentation has to read the same to every reader, the same reason it never
 restores a draft.
 
+Under a contrast theme of the system's (`forced-colors: active`) the editor
+takes Monaco's own `hc-black` or `hc-light` (`themeFor( )` in
+`monaco-editor.mjs`), by the system's scheme rather than the page's switch,
+and the page's theme again when the system lets go: it paints itself, such a
+theme leaves it alone, and it had stayed grey in a page made black and white.
+
 The **theme** follows the middle rule too (`src/shell/theme.mjs`): the button
 at the bar's right-hand end — the sample catalogue's button, in the catalogue's
 own end group (the nav, the button, a hairline, LinkedIn and GitHub) — stores a
@@ -123,8 +129,12 @@ forgotten rather than stored), so a reload lands on the test include that was
 being written. The draft is written on the editor's own 150 ms debounce, so
 there is nothing to flush on `pagehide`; every read and write is through
 `storage.mjs`, and a stored value of the wrong shape is no draft at all
-(`tests/persistence.spec.js`). A link - a fragment, `?src=`, `?gist=` -
-outranks both and leaves them stored.
+(`tests/node/persistence.test.mjs`). A link - a fragment, `?src=`, `?gist=` -
+outranks both and leaves them stored - until what it opened is changed, which
+is the next thing stored: a draft this page never showed (`unseenDraft( )`) goes
+to the Drafts list first. So does what a second tab stored, under "From another
+tab"; a reload comes back on the tab's own work (`TAB_DRAFT_KEY`, in
+sessionStorage). A write the browser refuses is said once.
 
 What it does **not** do any more is delete the draft that was there. A sample
 used to go into the editor as an undoable edit — every sample the playground
@@ -135,7 +145,8 @@ in is disposed with its file and Undo cannot reach it. `replaceWith()` in
 `file-sets.mjs` works out which happened, and where Undo cannot reach the work
 it keeps it in the Drafts list (`keepReplaced( )` in `drafts.mjs`: under the
 name it is already saved as when it is one of the drafts unchanged, otherwise
-in the one slot "Before the last pick"). The status line, after the run, says
+as "Before the last pick", the four kept there before moving on to "(2)" to
+"(5)"). The status line, after the run, says
 the true one — *running - your draft is one Undo away*, or *running - your
 draft is kept in Samples, under Drafts, as "…"*. Only where storage
 refuses the list does it fall back to *comes back if you reload*, which the

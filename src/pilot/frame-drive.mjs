@@ -22,6 +22,7 @@ export function createDriver() {
   const early = [];
   /** @type {((body: any, response: any) => void) | null} */
   let observer = null;
+  let closed = false;
   return {
     /** agent-hooks.mjs, in the frames' roundtrip( ): the parked request, taken. */
     take() {
@@ -55,6 +56,9 @@ export function createDriver() {
      * frontend-bridge.js reaches for.
      */
     drive(frameApi, body) {
+      // A step that was on its way when the tab was closed: "not running,
+      // restart_app starts it" sent the model to restart every other app.
+      if (closed) return Promise.reject(new Error("the app was closed"));
       return new Promise((resolve, reject) => {
         const gaveUp = setTimeout(() => {
           if (request?.body !== body) return;
@@ -87,6 +91,8 @@ export function createDriver() {
     },
     /** The frame is gone: a step still parked for it is refused. */
     close() {
+      closed = true;
+      request?.settled();
       request?.reject(new Error("the app was closed"));
       request = null;
     },

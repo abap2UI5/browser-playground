@@ -1,3 +1,4 @@
+// @ts-check
 // The framework bundle's entry point: src/runtime/index.mjs, answering over
 // postMessage when it finds itself in a worker.
 //
@@ -33,7 +34,7 @@ export * from "./index.mjs";
 // A dump is located by the first frame of the reader's own code in its stack
 // (locate( ) in index.mjs), and V8 keeps ten frames by default - a framework
 // raise point a few calls deeper than usual lost the line. Fifty is cheap.
-Error.stackTraceLimit = 50;
+/** @type {any} */ (Error).stackTraceLimit = 50;
 
 // The operations the page may ask for, by name. An allow list rather than
 // `runtime[op]`, so a message can reach exactly these and not, say, a

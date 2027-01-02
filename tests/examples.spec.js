@@ -447,6 +447,17 @@ test("entries the playground cannot run are listed, say why, cannot be clicked, 
   await page.locator('input[data-filter="stack"]').check();
 });
 
+test("on a phone a sample's sentence is read whole, not cut to its first letters", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await serveCatalogues(page);
+  await open(page);
+  await openBrowser(page);
+  await expect(page.locator(".example-row").first()).toBeVisible();
+  const cut = await page.locator(".example-title, .example-note").evaluateAll((all) =>
+    all.slice(0, 20).filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => `${e.clientWidth}px: ${e.textContent}`));
+  expect(cut).toEqual([]);
+});
+
 test("the browser is a big modal over the page, with the filters down its side", async ({ page }) => {
   // What the dialog is FOR: 770-odd samples wanted the screen, not a 44rem
   // column of one-line rows beside the editor. So it takes near enough all of

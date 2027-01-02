@@ -229,7 +229,7 @@ body.is-pilot button.pilot-tab-add {
   font: 11.5px var(--font-mono);
   white-space: nowrap;
 }
-body.is-pilot button.pilot-tab[aria-selected="true"] {
+body.is-pilot button.pilot-tab[aria-pressed="true"] {
   background: var(--pl-panel);
   color: var(--pl-ink);
   border-color: var(--pl-line);
@@ -680,5 +680,18 @@ body.is-pilot {
     display: inline-flex; align-items: center; justify-content: center;
     width: 39px; height: 38px; padding: 0; border: 1px solid var(--line);
     background: var(--sheet-bg); color: var(--sheet-fg); border-radius: 24px; cursor: pointer;
+  }
+}
+
+/* Forced colours, as at the end of shell.css: the app on screen among the
+ * open ones, and "What Claude sees" while it is showing, are told apart by a
+ * background - which such a theme takes away. */
+@media (forced-colors: active) {
+  body.is-pilot button.pilot-tab[aria-pressed="true"],
+  body.is-pilot button.pilot-button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+    border-color: Highlight;
   }
 }

@@ -32,7 +32,7 @@ import { download } from "../share/export.mjs";
 import { createDriver } from "../pilot/frame-drive.mjs";
 import { frameApi as apiOf } from "../workbench/frame-link.mjs";
 import { handoverMarkdown } from "./handover.mjs";
-import { readProviderSettings } from "./llm-provider.mjs";
+import { isLocalServer, readProviderSettings } from "./llm-provider.mjs";
 import { SPEEDS } from "./ai-speeds.mjs";
 import { renderMarkdown } from "./markdown.mjs";
 import { frame } from "../shell/page.mjs";
@@ -387,8 +387,6 @@ function placeholderNotice() {
   keepConversation();
 }
 
-export const chatOpen = () => open;
-
 /** agent-hooks.mjs, in the frames' roundtrip( ): the model's request parked for
  *  Run's frame, taken - the one frame this page has (the Pilot has tabs). */
 export function takePilotRequest() {
@@ -595,8 +593,9 @@ function setOpen(value) {
   // The key form starts closed where the welcome offers it
   // (localModelOffer( ) in chat-ui.mjs); a conversation taken up after a
   // reload has no welcome and waits for the key, so there it is open. A
-  // message sent without a key opens it either way.
-  const asking = restored && !room.hasKey();
+  // message sent without a key opens it either way. A server on this machine
+  // takes none: there the conversation just goes on.
+  const asking = restored && !room.hasKey() && !isLocalServer(readProviderSettings());
   room.showKeyForm(asking);
   (asking ? el.keyInput : el.input).focus();
 }

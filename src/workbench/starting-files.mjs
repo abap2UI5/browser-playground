@@ -18,8 +18,8 @@ import { AI_FILE, AI_STARTER } from "../ai/ai-starter.mjs";
 
 // The answers of startingFiles( ) that are somebody else's code - from here
 // on a run of them makes the page no place for a secret (linked-code.mjs).
-const FROM_A_LINK = new Set(["a shared link", "a link", "a gist"]);
-export const fromALink = (from) => FROM_A_LINK.has(from);
+// "a shared link", "a link", "a gist".
+export const fromALink = (from) => /link$|gist$/.test(from);
 
 // The one answer that is the reader's own work rather than something opened.
 export const FROM_LAST_SESSION = "your last session";
@@ -66,7 +66,8 @@ async function studioStartingFiles() {
 // the sample is the fallback. An embedded playground never restores a draft -
 // it shows what the page that embedded it asked for.
 //
-// Answers { files, from, openFile } - and beside them what boot( ) says once
+// Answers { files, from, openFile, linked } - `linked` when a restored draft is
+// code a link brought (persistence.mjs) - and beside them what boot( ) says once
 // the page is far enough along to have somewhere to say it: `failure`, when a
 // ?src= link could not be followed or the code in a shared link could not be
 // read, and `declined`, when the Pilot's reader said no to a link's code.
@@ -147,7 +148,7 @@ export async function startingFiles() {
       // still worth catching here is checkFileSet( ) refusing what it read.
       const stored = readSession();
       if (stored) {
-        return { files: checkFileSet(stored.files), openFile: stored.openFile, from: FROM_LAST_SESSION, failure };
+        return { files: checkFileSet(stored.files), openFile: stored.openFile, from: FROM_LAST_SESSION, linked: stored.linked, failure };
       }
     } catch {
       // A stored draft the editor cannot hold - a name that stopped being

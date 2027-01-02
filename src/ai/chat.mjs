@@ -387,8 +387,6 @@ function placeholderNotice() {
   keepConversation();
 }
 
-export const chatOpen = () => open;
-
 /** agent-hooks.mjs, in the frames' roundtrip( ): the model's request parked for
  *  Run's frame, taken - the one frame this page has (the Pilot has tabs). */
 export function takePilotRequest() {

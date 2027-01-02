@@ -235,7 +235,6 @@ The build, the budgets, the dev server.
 | `not-found-page.mjs` | dist/404.html - the page for an address that is not a page, written by tools/sample-pages.mjs beside the sample pages it is one of |
 | `sample-frame.mjs` | The frame every page tools/sample-pages.mjs writes shares - the sample pages, the full list and the 404 |
 | `sample-pages.mjs` | What dist/samples/ holds now that the sample catalogue is a site of its own |
-| `sample-sources.mjs` | The ABAP itself, for the pages that print it |
 | `serve.mjs` | Static file server for dist/ - used by the Playwright tests and for local development |
 | `service-worker.mjs` | The service worker, written - dist/sw.js out of src/shell/sw.js, with this build's id, its chunks and the hashes of everything it may keep substituted into it |
 | `site-documents.mjs` | The documents tools/build-site.mjs writes - the playground's index.html and its two AI doors, ai/ and pilot/, and the sample catalogue's index.html |

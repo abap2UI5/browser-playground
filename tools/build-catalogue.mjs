@@ -387,12 +387,7 @@ const index = {
  * on every entry it made a page for: which entries get one is its rule (a
  * class name that is a class name, a source URL that is https), and the
  * catalogue page and the dialog link to what it actually wrote rather than
- * repeating that rule and drifting from it.
- *
- * It is also the second thing in this build that talks to the network: the
- * pages print the ABAP itself, and tools/sample-sources.mjs fetches it one
- * tarball per ref. That fetch degrades exactly like the six above - a ref that
- * does not arrive costs its samples their code block and nothing else. */
+ * repeating that rule and drifting from it. */
 const pages = await prepareSamplePages(index);
 
 /* A STAMP, LIKE app.stamp: the pages are 804 files and 54 MB, and they were
@@ -414,8 +409,7 @@ const stamp = crypto.createHash("sha256");
 stamp.update(JSON.stringify({ ...index, built: undefined }));
 stamp.update(SITE);
 for (const row of pages.rows) stamp.update(`${row.raw}\0${row.code ?? ""}\0`);
-for (const tool of ["build-catalogue.mjs", "sample-pages.mjs", "sample-frame.mjs", "not-found-page.mjs", "sample-sources.mjs",
-                    "abap-highlight.mjs", "html.mjs"]) {
+for (const tool of ["build-catalogue.mjs", "sample-pages.mjs", "sample-frame.mjs", "not-found-page.mjs", "abap-highlight.mjs", "html.mjs"]) {
   stamp.update(fs.readFileSync(path.join(ROOT, "tools", tool)));
 }
 for (const shared of ["shell/ui5-libs.mjs", "shell/ui5-libraries.mjs", "family/theme-boot.mjs", "family/family.mjs", "catalogue/sample.css"]) {

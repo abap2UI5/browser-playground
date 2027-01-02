@@ -39,8 +39,6 @@ export function loadLinter() {
   return loading;
 }
 
-export const linterLoaded = () => lib !== undefined;
-
 // The settings in the shape the linter takes them, decided by the page
 // (settingsFor( ) in abap2ui5-lint.mjs) and told to this worker whenever they
 // change. The memo below is dropped with them: an answer under other settings

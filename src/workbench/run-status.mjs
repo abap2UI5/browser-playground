@@ -53,9 +53,6 @@ export function sayRunning(text = "running", isError = false) {
   setStatus(text, isError);
 }
 
-/** Whether an app the last run started is running. */
-export const isAppRunning = () => appRunning;
-
 // Counted the way Run counts them, so the line and Run never disagree.
 export const abaplintErrors = (problems) =>
   (problems ?? []).filter((p) => p.severity === 1 && p.source === "abaplint").length;

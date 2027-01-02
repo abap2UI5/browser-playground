@@ -817,6 +817,12 @@ test("the Share dialog offers an embed block, a markdown fence and an abapGit zi
   await open(page);
   await openShare(page);
   const dialog = page.locator("#share-dialog");
+  // A short window: no Copy on screen before the heading that says what of.
+  const size = page.viewportSize();
+  await page.setViewportSize({ width: 640, height: 400 });
+  const section = dialog.locator(".share-section", { has: page.getByRole("heading", { name: "Embed in a page" }) });
+  await expect(section.getByRole("button", { name: "Copy" })).not.toBeInViewport();
+  await page.setViewportSize(size);
   await expect(dialog).toBeVisible();
   // The sample ran, not a link's code: the Gist section asks nothing first.
   await expect(page.locator("#share-gist-caution")).toHaveCount(0);

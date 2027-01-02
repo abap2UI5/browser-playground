@@ -14,7 +14,7 @@
 // this module's memory for the visit (gist.mjs says why never in storage),
 // and whether the reader said they know code from a link ran in this page.
 import { abapGitZip, download, endingInOneNewline } from "./export.mjs";
-import { createGist } from "./gist.mjs";
+import { createGist, tokenRefused } from "./gist.mjs";
 import { pilotSection } from "./hand-off.mjs";
 import { layoutEditorSection } from "./layout-editor.mjs";
 import { linkedCodeRan } from "../workbench/linked-code.mjs";
@@ -205,6 +205,7 @@ export function openShare(files, url, copied = false) {
 // The token for the Gist section: typed once per visit, never stored and
 // never left in the field (gist.mjs).
 let gistToken = "";
+const TOKEN_HINT = "GitHub token (github_pat_… or ghp_…)";
 
 // A GitHub gist of the open files - written with the reader's token, opened
 // again with ?gist=<id>.
@@ -228,7 +229,7 @@ function gistSection(files) {
   token.className = "config-text share-token";
   token.autocomplete = "off";
   token.spellcheck = false;
-  token.placeholder = gistToken ? "token held for this visit" : "GitHub token (github_pat_… or ghp_…)";
+  token.placeholder = gistToken ? "token held for this visit" : TOKEN_HINT;
   token.setAttribute("aria-label", "GitHub token for the gist");
   const button = document.createElement("button");
   button.type = "button";
@@ -276,8 +277,12 @@ function gistSection(files) {
       status.textContent = copied ? "created - the link is in your clipboard" : "created";
       token.placeholder = "token held for this visit";
     } catch (e) {
-      // A refused token is forgotten, so the next try asks for another.
-      if (/token/.test(String(e?.message))) gistToken = "";
+      // A refused token is forgotten, so the next try asks for another - and
+      // the field says so. A rate limit or a dropped connection keeps it.
+      if (tokenRefused(e)) {
+        gistToken = "";
+        token.placeholder = TOKEN_HINT;
+      }
       status.textContent = String(e?.message ?? e);
     } finally {
       button.disabled = false;

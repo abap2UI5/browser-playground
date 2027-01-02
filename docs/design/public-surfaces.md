@@ -36,8 +36,9 @@ deploy — readers get the published playground, never your checkout.
   gist, read from `api.github.com/gists/<id>` without a token - an id, not a
   URL, so it widens nothing the allow list above keeps narrow. GitHub lists a
   gist's files alphabetically, so the class implementing `z2ui5_if_app` is
-  put first (else the first class); a file GitHub truncated is refused rather
-  than opened half. A `src` beside it wins. Never on the Pilot's page. The
+  put first (else the first class); a file GitHub truncated (over a megabyte)
+  is read whole from its `raw_url`, and past 8 MB refused rather than opened
+  half. A `src` beside it wins. Never on the Pilot's page. The
   Share dialog's **Gist** section writes one (`POST /gists`, secret) with the
   reader's token - held in `share-dialog.mjs`'s memory for the visit, never in
   the field after a press and never stored, for the reason the AI key is not

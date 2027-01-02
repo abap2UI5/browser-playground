@@ -160,6 +160,24 @@ test("the documents are answered from the network first, and the cache is only t
   }
 });
 
+// The SDK, the app-building guide and the two AI rooms are three quarters of a
+// megabyte only the AI pages use (precachedChunks( ), tools/service-worker.mjs).
+// For as long as the exclusion named the folder those modules had left, the
+// worker downloaded them for every visitor of the workbench.
+test("the worker does not precache what only the AI pages load", async ({ request }) => {
+  const worker = await (await request.get("/sw.js")).text();
+  const hashed = /const CHUNKS = (\[[^\]]*\])/.exec(worker);
+  expect(hashed, "sw.js names its chunks as CHUNKS").not.toBeNull();
+  const precached = JSON.parse(hashed[1]);
+  expect(precached.length, "the worker precaches chunks").toBeGreaterThan(0);
+  for (const room of ["chat", "ai-agent", "pilot", "pilot-agent"]) {
+    const chunk = new RegExp(`assets/${room}-[A-Z0-9]{8}\\.mjs`);
+    // By hash in the worker, so a cached copy is checked - but not in the list.
+    expect(worker, `${room} is a chunk of this build`).toMatch(chunk);
+    expect(precached.filter((name) => chunk.test(name)), `${room} is in the precache`).toEqual([]);
+  }
+});
+
 test("the app frame's first load is precached, in the theme the page has not used", async ({ page }) => {
   await open(page);
   expect(await workerReady(page)).toBe(true);

@@ -51,6 +51,7 @@ export const PROVIDERS = {
   },
 };
 export const DEFAULT_PROVIDER = "anthropic";
+const ANTHROPIC_API = "https://api.anthropic.com";
 
 // Base URLs the form offers as examples; the reader types any other.
 export const BASE_URL_EXAMPLES = [
@@ -706,6 +707,10 @@ export function createProvider({ provider = DEFAULT_PROVIDER, apiKey, workspace,
   if (!Anthropic) throw new Error("The Anthropic SDK is needed for the Anthropic provider.");
   const client = new Anthropic({
     apiKey,
+    // Named, though it is the SDK's default: an option left out is looked up
+    // (on the prototype too, in the environment), and where a key goes is
+    // not to depend on what is found there.
+    baseURL: ANTHROPIC_API,
     dangerouslyAllowBrowser: true,
     // The key goes as `x-api-key`, the header the Messages API has always
     // read a key from. SDK 1.x sends `apiKey` as `Authorization: Bearer`;

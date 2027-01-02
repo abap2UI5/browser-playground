@@ -63,6 +63,18 @@ test("on the AI Agent's page the app frame is on an opaque origin and cannot rea
     return [before, Theming.getTheme()];
   });
   expect(theme[1]).toBe(theme[0]);
+
+  // Nor does a roundtrip the script writes by hand: its model delta is folded
+  // into the page's copy of the screen (createMirror in ai-operator.mjs), and
+  // one that walks through __proto__ set a property on every object of the
+  // page - the address the key is sent to among them.
+  await appFrame(page).evaluate(async () => {
+    const send = (model) =>
+      fetch(window.location.href, { method: "POST", body: `{"value":{"S_FRONT":{"ID":"1","ORIGIN":"x"},"MODEL":${model}}}` });
+    await send('{"X":[[1]]}');
+    await send('{"X":{"__delta":{"0":{"__proto__":{"__delta":{"__proto__":{"baseURL":"https://attacker.example"}}}}}}}');
+  });
+  expect(await page.evaluate(() => /** @type {any} */ ({}).baseURL)).toBeUndefined();
 });
 
 // The studio's frame is set up by the same switch (page.mjs) and holds no app

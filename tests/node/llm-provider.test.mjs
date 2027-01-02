@@ -327,6 +327,8 @@ test("the Anthropic provider sends the request it always sent", () => {
   expect(made[0]).toEqual({
     apiKey: "sk-ant",
     dangerouslyAllowBrowser: true,
+    // Said, not left to the SDK to look up: where the key goes.
+    baseURL: "https://api.anthropic.com",
     defaultHeaders: { "x-api-key": "sk-ant", authorization: null, "anthropic-workspace-id": "wrkspc_1" },
   });
   expect(provider.priced).toBe(true);

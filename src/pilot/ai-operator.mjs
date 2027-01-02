@@ -142,6 +142,14 @@ export function createMirror({ onChange = () => {} } = {}) {
  * attribute whole, a table's cells as { T_TAB: { __delta: { <row>: {…} } } },
  * nested tables the same way) applied to the model it was sent from - the
  * popup's while one is open, else the page's.
+ *
+ * The request is the app's own text - any script in the frame can send one -
+ * and JSON.parse makes `__proto__` a key like any other. So only what the
+ * model itself holds is walked into, never what it inherits: `target[name]`
+ * on a row that is an array was Array.prototype, its row "__proto__"
+ * Object.prototype, and what the app wrote there every object of this page
+ * read - the SDK's client took its `baseURL` from it, and the reader's key
+ * with it.
  */
 function withDelta(state, delta) {
   const key = state.slots.POPUP && state.models.POPUP ? "POPUP" : "MAIN";
@@ -149,11 +157,12 @@ function withDelta(state, delta) {
   if (!model) return state;
   const data = JSON.parse(JSON.stringify(model.data ?? {}));
   const merge = (target, patch) => {
-    for (const [name, value] of Object.entries(patch)) {
+    for (const [name, value] of Object.entries(patch ?? {})) {
+      if (name === "__proto__") continue;
       if (value && typeof value === "object" && !Array.isArray(value) && value.__delta) {
-        if (!Array.isArray(target[name])) continue;
+        if (!Object.hasOwn(target, name) || !Array.isArray(target[name])) continue;
         for (const [row, cells] of Object.entries(value.__delta)) {
-          if (target[name][row] && typeof target[name][row] === "object") merge(target[name][row], cells);
+          if (Object.hasOwn(target[name], row) && target[name][row] && typeof target[name][row] === "object") merge(target[name][row], cells);
         }
       } else {
         target[name] = JSON.parse(JSON.stringify(value));

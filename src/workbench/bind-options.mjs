@@ -67,6 +67,9 @@ export const bindingAbap = (client, attribute) => `${client}->_bind( ${attribute
 // against, upper case by the framework's own habit.
 export const EVENT_NAME = /^[A-Z][A-Z0-9_]{0,29}$/;
 
+// An arm that takes every event: check_on_event( ) with no name in it.
+const EVERY_EVENT = /^\s*(?:ELSE)?IF\b.*->check_on_event\(\s*\)/i;
+
 /** The ABAP that raises `event`. */
 export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
 
@@ -75,8 +78,12 @@ export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
  * `ELSEIF <client>->check_on_event( \`EVENT\` ).` before the ENDIF of the IF
  * that dispatches on check_on_init / check_on_event / check_on_navigated -
  * the lifecycle chain's own place, at its indentation, with an empty line
- * for the developer to fill. Nothing when the arm is there already; a
- * sentence when there is no such IF to put it in.
+ * for the developer to fill. In front of an ELSE, behind which no ELSEIF may
+ * stand, and of an arm on check_on_event( ) without a name, which takes every
+ * event: behind that one the new arm was never reached, and
+ * `ELSEIF client->check_on_event( ). on_event( ).` is the shape most apps
+ * have. Nothing when the event is handled already, by an arm or by a WHEN of
+ * such an on_event( ); a sentence when there is no such IF to put it in.
  * @param {string} source
  * @param {string} client
  * @param {string} event
@@ -84,7 +91,11 @@ export const eventAbap = (client, event) => `${client}->_event( \`${event}\` )`;
  */
 export function withEventArm(source, client, event) {
   const code = withoutComments(source);
-  const handled = new RegExp(`check_on_event\\(\\s*\`${event}\`\\s*\\)`, "i");
+  const name = `[\`']${event}[\`']`;
+  const handled = new RegExp(
+    `check_on_event\\(\\s*(?:val\\s*=\\s*)?${name}\\s*\\)|^[ \\t]*WHEN\\s+(?:[^.]*?\\bOR\\s+)?${name}|get_event\\(\\s*\\)\\s*(?:=|EQ)\\s*${name}`,
+    "im",
+  );
   if (handled.test(code)) return { ok: true, source };
   const main = /METHOD\s+z2ui5_if_app~main\s*\.([\s\S]*?)\bENDMETHOD\s*\./i.exec(code);
   const why = `Add an arm for ${event} to main( ) yourself: ELSEIF ${client}->check_on_event( \`${event}\` ).`;
@@ -93,6 +104,7 @@ export function withEventArm(source, client, event) {
   const body = main[1];
   // The dispatching IF: the first line of main( ) that tests check_on_*.
   const lines = body.split("\n");
+  const written = source.slice(bodyStart, bodyStart + body.length).split("\n");
   let offset = 0;
   let depth = -1;
   let ifIndent;
@@ -103,6 +115,8 @@ export function withEventArm(source, client, event) {
     if (ifIndent === undefined) {
       const m = /^(\s*)IF\s+.*->check_on_(?:init|event|navigated)\b/i.exec(line);
       if (m) {
+        // An IF that takes every event itself leaves no place in front of it.
+        if (EVERY_EVENT.test(line)) return { ok: false, why };
         ifIndent = m[1];
         depth = 0;
       }
@@ -110,15 +124,17 @@ export function withEventArm(source, client, event) {
     }
     // Nested IFs inside the arms are skipped by counting.
     if (/^\s*IF\b/i.test(line)) depth += 1;
-    else if (/^\s*ENDIF\s*\./i.test(line)) {
-      if (depth === 0) {
-        const eol = source.includes("\r\n") ? "\r\n" : "\n";
-        const at = bodyStart + lineStart;
-        const arm = `${ifIndent}ELSEIF ${client}->check_on_event( \`${event}\` ).${eol}${eol}`;
-        return { ok: true, source: source.slice(0, at) + arm + source.slice(at) };
+    else if (depth === 0 && (/^\s*(?:ENDIF|ELSE)\s*\./i.test(line) || EVERY_EVENT.test(line))) {
+      const eol = source.includes("\r\n") ? "\r\n" : "\n";
+      // Comments directly over the arm this goes in front of stay with it.
+      let at = bodyStart + lineStart;
+      for (let over = i - 1; over >= 0 && lines[over].trim() === "" && written[over].trim() !== ""; over--) {
+        if (written[over].search(/\S/) > ifIndent.length) break;
+        at -= written[over].length + 1;
       }
-      depth -= 1;
-    }
+      const arm = `${ifIndent}ELSEIF ${client}->check_on_event( \`${event}\` ).${eol}${eol}`;
+      return { ok: true, source: source.slice(0, at) + arm + source.slice(at) };
+    } else if (/^\s*ENDIF\s*\./i.test(line)) depth -= 1;
   }
   return { ok: false, why };
 }

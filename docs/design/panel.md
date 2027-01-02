@@ -187,7 +187,9 @@ The rest of the concept's loop, on the same sheet:
   writes `client->_event( \`NAME\` )` and, after the chain,
   `withEventArm( )` puts an empty `ELSEIF client->check_on_event( \`NAME\` ).`
   before the ENDIF of main( )'s dispatching IF, at its indentation, past
-  nested IFs; an event handled already gets none, and a main( ) without such
+  nested IFs - in front of an ELSE and of a bare `check_on_event( )` arm,
+  which takes every event; an event handled already, by an arm or a WHEN,
+  gets none, and a main( ) without such
   an IF is told in the status line what to add.
 - **The palette** (step 5): `PALETTE`, sap.m controls 1.71 has that show
   something on their own, added after the picked control under its parent -

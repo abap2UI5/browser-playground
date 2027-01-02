@@ -71,6 +71,32 @@ test("a new event's arm goes before the dispatching IF's own ENDIF, past a neste
   assert.match(none.why, /ELSEIF client->check_on_event\( `GO` \)/);
 });
 
+// The lifecycle most apps have - and App from table writes - hands every event
+// to on_event( ): an arm behind that one is never reached.
+test("a new event's arm goes in front of the arm that takes every event, and of an ELSE", () => {
+  const main = (arms) => `CLASS zcl_x IMPLEMENTATION.\n  METHOD z2ui5_if_app~main.\n${arms}  ENDMETHOD.\n`;
+  const onEvent = `  METHOD on_event.\n    CASE client->get_event( ).\n      WHEN \`SAVE\`\n        OR \`POST\`.\n        save( ).\n    ENDCASE.\n  ENDMETHOD.\nENDCLASS.\n`;
+  const all = main(
+    "    IF client->check_on_init( ).\n      view_display( ).\n    \" every event\n    ELSEIF client->check_on_event( ).\n      on_event( ).\n    ENDIF.\n",
+  ) + onEvent;
+  assert.match(
+    withEventArm(all, "client", "DELETE").source,
+    /view_display\( \)\.\n {4}ELSEIF client->check_on_event\( `DELETE` \)\.\n\n {4}" every event\n {4}ELSEIF client->check_on_event\( \)\.\n/,
+  );
+  // An event on_event( ) handles in its CASE gets no arm in front of it, which
+  // would take it away from there.
+  for (const event of ["SAVE", "POST"]) assert.equal(withEventArm(all, "client", event).source, all);
+  const other = main("    IF client->check_on_init( ).\n      view_display( ).\n    ELSE.\n      on_event( ).\n    ENDIF.\n");
+  assert.match(withEventArm(other, "client", "GO").source, /ELSEIF client->check_on_event\( `GO` \)\.\n\n {4}ELSE\.\n {6}on_event/);
+  // The arm spelled the other ways ABAP has for it is the arm.
+  for (const call of ["check_on_event( 'GO' )", "check_on_event( val = `GO` )"]) {
+    const has = main(`    IF client->check_on_init( ).\n    ELSEIF client->${call}.\n    ENDIF.\n`);
+    assert.equal(withEventArm(has, "client", "GO").source, has);
+  }
+  // No place in front of an IF that takes every event itself.
+  assert.equal(withEventArm(main("    IF client->check_on_event( ).\n    ENDIF.\n"), "client", "GO").ok, false);
+});
+
 test("an attribute is offered for a property whose type it fits", async () => {
   const { bindsTo } = await import("../../src/workbench/bind-options.mjs");
   const [name, rows, flag, total] = publicAttributes(APP);

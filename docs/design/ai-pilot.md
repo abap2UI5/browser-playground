@@ -195,7 +195,7 @@ sent (`attachmentBlocks( )`), in front of its text; the text read out of all
 of them is capped at 400,000 characters together, not only per file. A paste
 that carries text as well as a picture of it (cells copied in Excel, a passage
 in Word) is the text, not an image chip. A PDF is a `document`
-block and an image an `image` block, as they are; an `.xlsx` is each sheet as
+block and an image an `image` block, as they are (its type read off its first bytes, not its name); an `.xlsx` is each sheet as
 CSV, a `.docx` its paragraphs and its tables as tab-separated rows, a `.pptx` the
 text of each slide, a text file its text - each a text
 `document` with the file's name as its title - a text file decoded by its

@@ -112,12 +112,18 @@ async function blocksOf(file, { kind, mediaType }, budget) {
   };
   switch (kind) {
     case "pdf":
+      if (!/%PDF-/.test(await headOf(file))) throw new Error("it is not a PDF inside, whatever its name says");
       return [{ type: "document", title: file.name, source: { type: "base64", media_type: "application/pdf", data: await base64(file) } }];
-    case "image":
+    case "image": {
+      const inside = imageTypeOf(await headOf(file));
+      if (inside && !Object.values(IMAGE_TYPES).includes(inside)) {
+        throw new Error(`it is a ${inside} image inside, which the model does not take - save it as PNG or JPEG`);
+      }
       return [
         { type: "text", text: `The attached image ${file.name}:` },
-        { type: "image", source: { type: "base64", media_type: mediaType, data: await base64(file) } },
+        { type: "image", source: { type: "base64", media_type: inside ?? mediaType, data: await base64(file) } },
       ];
+    }
     case "xlsx":
       return (await spreadsheet(await file.arrayBuffer())).map(({ name, csv, note }) =>
         textDocument(`${file.name} - sheet ${name}`, `${note}\n${csv}`));
@@ -128,6 +134,23 @@ async function blocksOf(file, { kind, mediaType }, budget) {
     default:
       return [textDocument(file.name, decodeText(await file.arrayBuffer()))];
   }
+}
+
+// The first bytes of a file, one character per byte.
+const headOf = async (file) => String.fromCharCode(...new Uint8Array(await file.slice(0, 1024).arrayBuffer()));
+
+// What an image is by its first bytes, or undefined when they say nothing.
+// The API compares them with the type it is told and refuses the message, text
+// and all, when they differ - a WebP saved from a web page as .jpg, a
+// screenshot renamed to .png.
+function imageTypeOf(head) {
+  if (head.startsWith("\x89PNG")) return "image/png";
+  if (head.startsWith("\xff\xd8\xff")) return "image/jpeg";
+  if (head.startsWith("GIF8")) return "image/gif";
+  if (head.startsWith("RIFF") && head.startsWith("WEBP", 8)) return "image/webp";
+  if (head.startsWith("ftyp", 4)) return head.startsWith("avif", 8) ? "AVIF" : "HEIC";
+  if (head.startsWith("BM")) return "BMP";
+  return undefined;
 }
 
 // A text file in whatever encoding it came: a BOM says which, UTF-8 is tried
@@ -163,6 +186,11 @@ function base64(file) {
 export function readZip(buffer) {
   const bytes = new Uint8Array(buffer);
   const view = new DataView(buffer);
+  // Encrypted, an Office file is no zip but the old container with the zip
+  // inside it: a password, or a company's sensitivity label.
+  if (bytes.length >= 8 && view.getUint32(0) === 0xd0cf11e0) {
+    throw new Error("it is protected by a password or a sensitivity label - save a copy without it and add that");
+  }
   let end = -1;
   for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 22 - 65535); i--) {
     if (view.getUint32(i, true) === 0x06054b50) {
@@ -326,9 +354,11 @@ function sheetCsv(doc, shared, dates = { styles: new Set(), epoch1904: false }) 
       column = columnIndex(c.getAttribute("r")) ?? column + 1;
       cells[column] = value;
     }
-    rows.push(Array.from(cells, (value) => csvField(value ?? "")).join(","));
+    // A row formatted to the last column has 16,384 cells and two values: the
+    // commas after the last one said nothing and used up the text's budget.
+    rows.push(Array.from(cells, (value) => csvField(value ?? "")).join(",").replace(/,+$/, ""));
   }
-  while (rows.length > 0 && /^,*$/.test(rows[rows.length - 1])) rows.pop();
+  while (rows.length > 0 && rows[rows.length - 1] === "") rows.pop();
   const last = Number(rowNodes[rowNodes.length - 1]?.getAttribute("r")) || rowNodes.length;
   return {
     csv: rows.join("\n"),

@@ -286,6 +286,14 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
   };
   let stream;
   let stopped = false;
+  // Whether the turn a tool was started in is over - asked by what a tool
+  // does after a wait. `stopped` alone is false again with the next message,
+  // and the step the reader had stopped then went through after all.
+  let turns = 0;
+  const turnOver = () => {
+    const mine = turns;
+    return () => stopped || mine !== turns;
+  };
   let shownAt = new Map();
   // Resolved by stop( ): a tool still running (an app that will not render,
   // a fetch) is no longer waited for - Stop used to change nothing until it
@@ -318,6 +326,7 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
   // front of its text, as the content blocks attachments.mjs makes of them.
   async function send(text, files = []) {
     stopped = false;
+    turns += 1;
     stopping = new Promise((resolve) => {
       stopNow = resolve;
     });
@@ -523,6 +532,7 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
       return { error: String(e?.message ?? e) };
     }
     const operator = operatorOf(app);
+    const over = turnOver();
     try {
       const saw = shownAt.get(app.id);
       // An app this answer was not written for - opened by open_app in the
@@ -543,8 +553,9 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
           throw new AgentError(`no action '${echo(event)}' on this screen - actions: ${before.actions.map((a) => `${a.id} (${a.event}${a.label ? `, "${a.label}"` : ""})`).join(", ") || "none"}`);
         }
       }
-      if (!app.visible) host.show(app.id);
+      if (!app.visible && !over()) host.show(app.id);
       const snapshot = await operator.act({
+        over,
         values,
         event,
         row: input.row,
@@ -593,6 +604,7 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
   async function openApp(input) {
     const cls = str(input.class)?.trim().toLowerCase();
     if (!cls) return { error: "open_app needs a class." };
+    const over = turnOver();
     // A carried sample's files are a promise (its chunk may still be on
     // the way); a class the page does not carry is undefined.
     let files = await host.carried(cls);
@@ -602,6 +614,9 @@ export function createPilot({ apiKey, workspace, provider: settings, host, ui, s
       if (!entry.runs) return { error: `${cls} does not run in the playground (it needs a system or a library this page has not got).` };
       files = await host.fetchLinked(entry.raw);
     }
+    // Stopped while the class was fetched: opened all the same, it took the
+    // place of the app the reader had gone back to.
+    if (over()) return { error: `${cls} was not opened - stopped by the person.` };
     const beside = input.beside === true;
     let target;
     try {

@@ -445,6 +445,41 @@ test("several apps side by side: the Pilot opens one beside, works in both, and 
   await expect(page.frameLocator("#app").getByText("Hello Blue!")).toBeVisible();
 });
 
+test("an app the agent was fetching when the reader pressed Stop is not opened after it", async ({ page }) => {
+  const cls = "z2ui5_cl_smpc_app_001";
+  let arrive = () => {};
+  const held = new Promise((resolve) => { arrive = resolve; });
+  let asked = false;
+  await page.route(`https://raw.githubusercontent.com/**/${cls}.clas.abap`, async (route) => {
+    asked = true;
+    await held;
+    await route.fulfill({
+      status: 200,
+      body: `CLASS ${cls} DEFINITION PUBLIC.\n  PUBLIC SECTION.\n    INTERFACES z2ui5_if_app.\nENDCLASS.\n\n`
+        + `CLASS ${cls} IMPLEMENTATION.\n  METHOD z2ui5_if_app~main.\n  ENDMETHOD.\nENDCLASS.\n`,
+    });
+  });
+  const requests = await answerWith(page, [
+    { tools: [{ name: "open_app", input: { class: cls } }] },
+    { tools: [{ name: "read_source", input: {} }] },
+    { text: "Still here." },
+  ]);
+  await openPilot(page);
+  await useKey(page);
+  await say(page, "Open it");
+  await expect.poll(() => asked, { timeout: 30000 }).toBe(true);
+  await page.locator("#pilot-send").click();
+  await expect(page.locator(".pilot-notice").last()).toContainText("Stopped.");
+  // The class arrives with the next turn under way: it is no part of that one.
+  const arrived = page.waitForResponse((r) => r.url().endsWith(`${cls}.clas.abap`));
+  arrive();
+  await (await arrived).finished();
+  await say(page, "Which app is this?");
+  await expect(page.locator(".pilot-assistant").last()).toContainText("Still here.", { timeout: 30000 });
+  expect(textOf(requests[2].body.messages.at(-1))).not.toContain(cls);
+  await expect(page.locator("#pilot-app-name")).toContainText("Z2UI5_CL_SMP_APP_494");
+});
+
 test("Restart starts every app on the stage again", async ({ page }) => {
   await answerWith(page, [
     { tools: [{ name: "open_app", input: { class: "z2ui5_cl_smp_app_009", beside: true } }] },

@@ -127,6 +127,10 @@ Details that are easy to undo:
   same answer, or by the reader's + App while the model thought - is a
   screen the model has not seen (`shownAt` has no entry): the act was
   written blind, and is refused the same way.
+- **Stop holds for what a tool does after a wait** (`turnOver( )` in
+  `pilot-agent.mjs`): a press that waited for a busy app, and an `open_app`
+  that was still fetching its class, are dropped - also when the next
+  message is already under way.
 - **A screen is fitted, never cut mid-JSON** (`fitSnapshot( )`, as
   mcp-server's): long values cut to 2,000 characters and read-only, then
   rows from the end of the largest table, the JSON whole and `cut` saying

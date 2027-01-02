@@ -385,8 +385,13 @@ export function createOperator({ app, mirror, ui = {}, halted = () => false }) {
     }
   }
 
-  async function act({ values, event, row, args, maxRows }) {
+  // `over` says whether the turn this act belongs to is over: Stop, and the
+  // next message after it, which an act still waiting is no part of either.
+  async function act({ values, event, row, args, maxRows, over = halted }) {
     const id = await current();
+    // Stop pressed while the app was still busy and the screen waited for:
+    // the act went on to press its button once the app had settled.
+    if (over()) throw new AgentError("stopped by the person before this step - nothing was typed or pressed");
     const before = client.describe(id, { maxRows });
     const hasValues = values && typeof values === "object" && Object.keys(values).length > 0;
     const hasEvent = event !== undefined && event !== null && event !== "";
@@ -418,7 +423,7 @@ export function createOperator({ app, mirror, ui = {}, halted = () => false }) {
       const typedAt = mirror.version;
       await pause(450);
       // Stop pressed while the values went in: the press does not follow.
-      if (halted()) throw new AgentError("stopped by the person before the press - the values are typed, nothing was sent");
+      if (over()) throw new AgentError("stopped by the person before the press - the values are typed, nothing was sent");
       // A click of the reader's meanwhile: the press would go out on the
       // screen before it.
       if (mirror.version !== typedAt) throw new AgentError("the screen changed while the values went in (the person used the app) - nothing was pressed");

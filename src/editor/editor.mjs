@@ -18,6 +18,7 @@ import * as store from "./file-store.mjs";
 export {
   analysisPending,
   fixableNow,
+  forgetTranspilerProblems,
   invalidateAnalysis,
   lintViewsFor,
   refresh,

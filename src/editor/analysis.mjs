@@ -381,9 +381,10 @@ export function reportTranspilerProblems(found, source = "transpiler") {
   }
 }
 
-// Dropped as soon as the text they were about has changed. Called from
-// analyse( ) on every fresh key, which is exactly that moment.
-function forgetTranspilerProblems() {
+// Dropped as soon as the text they were about has changed - analyse( ) calls
+// this on every fresh key, which is exactly that moment - and by a Run, which
+// finds out again.
+export function forgetTranspilerProblems() {
   if (transpilerProblems.length === 0) return;
   transpilerProblems = [];
   transpilerKey = undefined;

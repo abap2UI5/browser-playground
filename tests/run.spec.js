@@ -452,6 +452,31 @@ test("a dump is pointed at: the ABAP line it was raised at, underlined, listed a
   await expect(page.locator(".insight-row.is-error")).toHaveCount(0);
 });
 
+// A dump raised by a click is about the app that is on screen. A Run of the
+// same text starts a fresh one, and the row, the red count and the underline
+// of the old app's dump used to stay beside "running".
+test("a dump's pointer goes with the next Run, the text unchanged", async ({ page }) => {
+  await open(page);
+  const source = app("Dumps On Click", "out = `up`.")
+    .replace("    IF client->check_on_navigated( ).", "    IF client->check_on_event( `BOOM` ).\n      DATA(zero) = 0.\n      out = |{ 1 / zero }|.\n    ENDIF.\n    IF client->check_on_navigated( ).")
+    .replace("    page->tag( `Text`", "    page->tag( `Button`\n        )->a( n = `id`    v = `boom`\n        )->a( n = `text`  v = `Boom`\n        )->a( n = `press` v = client->_event( `BOOM` ) ).\n    page->tag( `Text`");
+  await setSource(page, source);
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+  await control(page, "boom").click();
+  await expect(page.locator("#status")).toContainText("the app dumped", { timeout: 30000 });
+  const dumped = page.locator(".insight-row.is-error", { hasText: "CX_SY_ZERODIVIDE" });
+  await expect(dumped).toHaveCount(1);
+  await expect(page.locator("#problem-count")).toHaveClass(/is-error/);
+
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 60000 });
+  await expect(control(page, "txtOut")).toContainText("up");
+  await expect(dumped).toHaveCount(0);
+  await expect(page.locator("#problem-count")).not.toHaveClass(/is-error/);
+  expect((await markers(page)).filter((m) => /runtime/.test(m.message))).toEqual([]);
+});
+
 // A class_constructor is emitted as a top-level `await` at the end of the
 // class's chunk, which a plain `new Function` refused as a SyntaxError - so a
 // class with one could never run at all.

@@ -9,6 +9,7 @@
 // button's state is autorun.mjs's, because Auto is one of the reasons for it.
 import {
   focusProblem,
+  forgetTranspilerProblems,
   getFiles,
   refresh,
   refreshNow,
@@ -436,6 +437,9 @@ export async function run({ quiet = false } = {}) {
     lastRunText = JSON.stringify(files);
     // What boot( ) started ahead of the registry, when this is that text.
     const ahead = takeHeadStart(lastRunText);
+    // The line the last app dumped at is that app's: kept while the text is
+    // the same, it stayed a red 1 on Problems beside a fresh app's "running".
+    if (!ahead) forgetTranspilerProblems();
 
     const structural = structuralProblem(files);
     if (structural) {

@@ -31,12 +31,15 @@ jobs:
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       # The pages as they are published today. list-runnable.mjs reads the
       # markdown and the Run button's own rules (docs/.vitepress/playground.mjs)
       # and needs nothing installed.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           repository: abap2UI5/docs
           path: docs-site
 

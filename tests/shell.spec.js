@@ -814,6 +814,24 @@ test("the file that was on screen comes back with the draft, and a link still ou
   expect(await page.evaluate(() => localStorage.getItem("abap2ui5-playground:files"))).toBe(draft);
 });
 
+test("a refused clipboard is asked the older way, from inside the dialog too", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "reads the clipboard back");
+  await allowClipboard(context, browserName);
+  // What a frame without allow="clipboard-write" and a page on plain http meet.
+  await page.addInitScript(() => {
+    navigator.clipboard.writeText = () => Promise.reject(new DOMException("Write permission denied.", "NotAllowedError"));
+  });
+  await open(page);
+  await openShare(page);
+  await expect(page.locator("#share-dialog")).toBeVisible();
+  const copied = () => page.evaluate(() => navigator.clipboard.readText());
+  const button = page.getByRole("button", { name: "Copy: Markdown" });
+  await button.click();
+  await expect(button.locator("+ .config-said")).toHaveText("copied");
+  expect(await copied()).toContain(`CLASS ${MAIN_CLASS} DEFINITION`);
+  await expect(button).toBeFocused();
+});
+
 test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes one with a token it never stores", async ({ page, context, browserName }) => {
   await allowClipboard(context, browserName);
   await open(page);

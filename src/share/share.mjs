@@ -138,17 +138,42 @@ export async function filesFromLocation(mainFile) {
   return decodeFiles(fragment, mainFile);
 }
 
-// Answers whether the text is in the clipboard now. A browser that has no
-// clipboard API, or refuses it - a page that is not focused, a permission
-// not granted, Firefox from a script - answers no rather than throwing: the
-// link is in the address bar and in the dialog either way, and a refused
-// clipboard is not a failure to share.
+// Answers whether the text is in the clipboard now. Where the clipboard API
+// is missing (plain http: a phone on the dev server) or refused (a frame
+// without allow="clipboard-write" - any embed but the loader's) the older
+// copy command still answers a press. Where neither does, no rather than a
+// throw: the link is in the address bar and in the dialog either way, and a
+// refused clipboard is not a failure to share.
 export async function copyToClipboard(text) {
   try {
-    if (!navigator.clipboard?.writeText) return false;
-    await navigator.clipboard.writeText(text);
-    return true;
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Refused - the copy command below.
+  }
+  return copyBySelection(text);
+}
+
+// The copy command takes what is selected, so the text is selected in a box
+// nobody sees - inside an open dialog, because a modal makes everything else
+// inert - and the focus goes back where it was.
+function copyBySelection(text) {
+  const had = document.activeElement;
+  const box = document.createElement("textarea");
+  box.value = text;
+  box.readOnly = true;
+  box.setAttribute("aria-hidden", "true");
+  box.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0";
+  (document.querySelector("dialog:modal") ?? document.body).append(box);
+  try {
+    box.select();
+    return document.execCommand("copy");
   } catch {
     return false;
+  } finally {
+    box.remove();
+    if (had instanceof HTMLElement) had.focus({ preventScroll: true });
   }
 }

@@ -46,7 +46,9 @@ deploy — readers get the published playground, never your checkout.
   visit (`markLinkedCodeRan( )` in `src/workbench/linked-code.mjs`, called by
   `run( )`), the section takes no token until the reader has ticked that they
   know (`#share-gist-caution`, `#share-gist-trust`, once per visit): that code
-  runs in this origin and could read the field. `tests/node/gist.test.mjs` holds the id parsing,
+  runs in this origin and could read the field. Edited, a link's code is the
+  stored draft, and it is still a link's on the next visit (`LINKED_KEY` in
+  `persistence.mjs`) - until something else is opened over it. `tests/node/gist.test.mjs` holds the id parsing,
   the payload and the order; `tests/shell.spec.js` the page.
 - **`?embed=1`**: drops the chrome, and never reads or writes the stored
   draft — an embedding must not overwrite a reader's work.

@@ -14,6 +14,7 @@ import { fetchLinkedFiles, followNavigation, forgetOrigins } from "../share/deep
 import { render as renderFiles } from "./files-ui.mjs";
 import { keepReplaced } from "./drafts.mjs";
 import { keepsDrafts } from "../shell/page.mjs";
+import { holdLinkedCode, holdsLinkedCode } from "./linked-code.mjs";
 import { writeDraft } from "./persistence.mjs";
 import { runWhenFree } from "./run.mjs";
 import { rememberSampleOrigins } from "./starting-files.mjs";
@@ -75,7 +76,7 @@ let latestPick = 0;
 // or a named draft was stored over the draft in that one call.
 export function keepDraft(current) {
   const pristine = openingAsOpened || (opened !== undefined && JSON.stringify(current) === opened);
-  if (!isSample(current) && !pristine) writeDraft(current);
+  if (!isSample(current) && !pristine) writeDraft(current, { linked: holdsLinkedCode() });
 }
 
 // Puts a set of files in the editor in place of what is there, and answers what
@@ -109,6 +110,8 @@ export function replaceWith(files, { asOpened = true } = {}) {
     openingAsOpened = false;
   }
   opened = asOpened ? JSON.stringify(getFiles()) : undefined;
+  // A link's code is gone with its files - unless an Undo brings it back.
+  if (asOpened && !undoable) holdLinkedCode(false);
   openedChanged?.();
   renderFiles();
   if (!hadDraft) return undefined;

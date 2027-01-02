@@ -252,8 +252,8 @@ function gistSection(files) {
   // token typed here as easily as the reader can. Not refused - the reader
   // may know the link is their own - but not taken silently either: the
   // field and the button wait for a tick under a sentence saying why, and
-  // where the safe place is. Once per visit. Code the reader wrote, a draft
-  // or a sample never see this.
+  // what to do instead. Once per visit. Code the reader wrote, a named draft
+  // or a sample never see this; the last session does, when a link brought it.
   const caution = gistCaution([token, button]);
 
   const link = document.createElement("textarea");
@@ -313,8 +313,7 @@ function gistCaution(controls) {
   const said = document.createElement("p");
   said.textContent =
     "Code from a link ran in this page. It runs with the page's own rights and could read a token typed here. " +
-    "The safe place for a token is the playground opened without the link - your changes come back there as " +
-    "your last session.";
+    "If you are not sure of it, put the files into a gist on github.com yourself - Export has them as a zip.";
   const label = document.createElement("label");
   const tick = document.createElement("input");
   tick.type = "checkbox";

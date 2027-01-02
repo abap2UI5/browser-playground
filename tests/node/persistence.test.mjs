@@ -54,6 +54,15 @@ test("the draft is written and read back as files, and nothing else rides along"
   expect(readDraft()).toEqual(FILES);
 });
 
+test("a draft that came by a link says so until another one is kept over it", () => {
+  writeDraft(FILES, { linked: true });
+  expect(readSession().linked).toBe(true);
+  // The draft itself keeps its shape: an array of files.
+  expect(JSON.parse(storage.map.get(DRAFT_KEY))).toEqual(FILES);
+  writeDraft(FILES);
+  expect(readSession().linked).toBe(false);
+});
+
 test("what is not a file set is neither written nor read", () => {
   for (const bad of [undefined, null, [], {}, "x", [{ name: "", source: "" }], [{ name: "a" }], [{ name: 1, source: "" }]]) {
     expect(isFileSet(bad), JSON.stringify(bad)).toBe(false);
@@ -75,11 +84,11 @@ test("the file on screen comes back with its draft, only when it is one of the f
   writeDraft(FILES);
   writeOpenFile(FILES[1].name, FILES);
   expect(storage.map.get(OPEN_FILE_KEY)).toBe(FILES[1].name);
-  expect(readSession()).toEqual({ files: FILES, openFile: FILES[1].name });
+  expect(readSession()).toEqual({ files: FILES, openFile: FILES[1].name, linked: false });
   // The first file is where every load starts: not stored.
   writeOpenFile(FILES[0].name, FILES);
   expect(storage.map.has(OPEN_FILE_KEY)).toBe(false);
-  expect(readSession()).toEqual({ files: FILES, openFile: undefined });
+  expect(readSession()).toEqual({ files: FILES, openFile: undefined, linked: false });
   // A name the draft does not hold is forgotten on the way in.
   storage.map.set(OPEN_FILE_KEY, "zcl_gone.clas.abap");
   expect(readOpenFile(FILES)).toBeUndefined();

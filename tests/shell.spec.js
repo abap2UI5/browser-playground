@@ -976,6 +976,18 @@ test("?gist= opens a gist's ABAP with the app first, and the Share dialog writes
   await expect(page.locator("#share-dialog")).toBeVisible();
   await expect(page.locator("#share-gist-caution")).toHaveCount(0);
   await expect(page.locator("#share-gist-token")).toBeEnabled();
+  await page.keyboard.press("Escape");
+
+  // One edit makes the link's code the stored draft and takes ?gist= out of
+  // the address bar. Restored, it runs again - and is still a link's code.
+  await setSource(page, (await getSource(page)).replace("opened from a gist", "opened and edited"));
+  await expect.poll(() => page.url()).not.toContain("gist=");
+  await page.reload();
+  await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });
+  expect(await getSource(page)).toContain("opened and edited");
+  await openShare(page);
+  await expect(page.locator("#share-gist-caution")).toContainText("Code from a link ran in this page");
+  await expect(page.locator("#share-gist-token")).toBeDisabled();
 });
 
 // A long status used to wrap the bar at desk width, and the editor moved down

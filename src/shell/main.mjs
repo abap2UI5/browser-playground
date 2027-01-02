@@ -58,7 +58,8 @@ import { setUpToolSwitch } from "../family/tool-switch.mjs";
 import { describeError, setStatus, showOutput } from "./ui.mjs";
 import { warmUpAppFrame } from "../workbench/warm-up.mjs";
 import { aiPage, appOnly, cameFromCatalogue, catalogueQuery, embedded, keepsDrafts, params, frameIsolated, pilotPage } from "./page.mjs";
-import { FROM_LAST_SESSION, startingFiles } from "../workbench/starting-files.mjs";
+import { holdLinkedCode } from "../workbench/linked-code.mjs";
+import { FROM_LAST_SESSION, fromALink, startingFiles } from "../workbench/starting-files.mjs";
 import { autorunAfterChange, markBooted, setUpAutorun } from "../workbench/autorun.mjs";
 import { applyFrameTheme, headStart, headStartBegun, isRunning, isRunWaiting, lastRun, run, runAsked, runWhenFree, setRunContext, uiTheme } from "../workbench/run.mjs";
 import { reflectCodeErrors, sayBriefly } from "../workbench/run-status.mjs";
@@ -308,7 +309,7 @@ async function boot() {
 
   const starting = await startingReady;
   const { files, from, openFile: shownBefore } = starting;
-  setRunContext({ startedFrom: from });
+  holdLinkedCode(fromALink(from) || starting.linked === true);
   await createEditor(document.getElementById("editor"), files, { onChange: remember, dark: isDark(), editor: !appOnly && !pilotPage, glyphMargin: offersDebugger });
   // A restored draft opens on the file that was on screen (persistence.mjs).
   if (shownBefore) openFile(shownBefore);

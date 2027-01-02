@@ -53,13 +53,14 @@
 // code from a link has run here (markLinkedCodeRan( ), called by run( ) in
 // run.mjs), the Gist section takes no token until the reader has ticked
 // that they know (share-dialog.mjs) - there the frame is this origin, and
-// reaches the token as it is typed. Code the reader wrote, a draft, a sample
-// and the catalogue's classes ask nothing. The AI Studio opens a share link
+// reaches the token as it is typed. A link's code restored as the last
+// session is still a link's code (holdLinkedCode( )). Code the reader wrote, a
+// named draft, a sample and the catalogue's classes ask nothing. The AI Studio opens a share link
 // and nothing else: no ?src=, no gist.
 //
 // None of this is a wall where the frame is this origin - code that runs in
 // it can rewrite the page that warns about it. It is the reader being told,
-// at the moment it matters, that a fresh page without the link is the safe
+// at the moment it matters, that a page this code never ran in is the safe
 // place for a secret.
 export function confirmLinkedCode(what, { cancel = "Open the sample instead" } = {}) {
   const dialog = /** @type {HTMLDialogElement | null} */ (document.getElementById("linked-dialog"));
@@ -84,3 +85,15 @@ export function markLinkedCodeRan() {
 }
 
 export const linkedCodeRan = () => linkedCodeHasRun;
+
+// Whether the files in the editor came by a link, edited or not - what a Run
+// of them is asked about, and what is kept beside the draft (persistence.mjs).
+// One keystroke makes a link's code the stored draft and takes the link out
+// of the address bar, and the next visit ran the same code as "your last
+// session" on a page that took a token without a word. Undone by opening
+// something else over it (replaceWith( ) in file-sets.mjs).
+let linkedCodeOpen = false;
+export const holdLinkedCode = (yes) => {
+  linkedCodeOpen = yes === true;
+};
+export const holdsLinkedCode = () => linkedCodeOpen;

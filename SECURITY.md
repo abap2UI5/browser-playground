@@ -62,9 +62,11 @@ fix is deployed by merging it.
     the page's fields, this origin's `localStorage` (the stored draft and
     settings) and what is typed while it runs. The one secret typed there is
     the Gist token, so once code from a link has run in the page the Share
-    dialog takes no token until the visitor has ticked that they know. That is
-    a warning, not a wall - a fresh page without the link is the safe place
-    for a token.
+    dialog takes no token until the visitor has ticked that they know - and
+    asks again on the next visit when that code comes back as the last
+    session. That is a warning, not a wall: a page where the link's code
+    never ran, and which was not opened from one where it did, is the safe
+    place for a token or a key.
   - **On `/ai/` and `/pilot/`, where an API key is typed, the frame is
     sandboxed onto an opaque origin** (no `allow-same-origin`) and talks to
     the page by message only: an app's script reaches neither the page, its

@@ -1587,6 +1587,13 @@ button.insight-row {
 
 /* ------------------------------------------------------------------- chat */
 
+/* On a phone the class name left the sentence beside it ten pixels at 320:
+   the title and the sentence wrap instead, and the class goes below. */
+@media (max-width: 600px) {
+  .example-line { flex-wrap: wrap; }
+  .example-title, .example-note { white-space: normal; }
+  .example-note { flex-basis: 100%; }
+}
 /* The AI chat lives in the AI Studio - see "The AI Studio" at the end of
    this file for the layout it is drawn in. */
 

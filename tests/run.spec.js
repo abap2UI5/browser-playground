@@ -198,6 +198,22 @@ test("the status line and the frame say when the app is not the code on screen",
   await expect(stale).toBeHidden();
 });
 
+// With no app running, a word of the moment goes back to what the line said
+// before it. A second word said while the first was still up took the first
+// for that, and it stood in the line for good.
+test("the error a Run stopped on comes back after two drafts kept in a row", async ({ page }) => {
+  await open(page);
+  await setSource(page, app("Broken", "out = = `no`."));
+  await page.locator("#run").click();
+  await expect(page.locator("#status")).toContainText("in the ABAP - fix", { timeout: 60000 });
+  const said = await page.locator("#status").textContent();
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#status")).toContainText("kept as draft");
+  await page.keyboard.press("Control+s");
+  await expect(page.locator("#status")).toHaveText(said, { timeout: 8000 });
+  await expect(page.locator("#status")).toHaveClass(/error/);
+});
+
 test("a class under the wrong name is explained rather than silently ignored", async ({ page }) => {
   await open(page);
 

@@ -40,6 +40,14 @@
     border: 1px solid var(--line); border-radius: 10px;
     overflow: hidden; margin: 1.1rem 0 0; background: canvas;
   }
+  /* The button's room, kept until the loader has put it in: a demo is an
+     empty element in the markup, and the buttons arriving pushed everything
+     below them down the page. Same text and padding as the button, so it
+     wraps - and is as tall - at every width. */
+  .abap2ui5-demo:empty::before {
+    content: attr(data-label) " — nothing loads until you press this";
+    display: block; padding: 2.2rem 1rem; text-align: center; visibility: hidden;
+  }
   .abap2ui5-demo-start {
     display: block; width: 100%; padding: 2.2rem 1rem; border: 0; cursor: pointer;
     background: transparent; color: inherit; font: inherit; font-weight: 600;

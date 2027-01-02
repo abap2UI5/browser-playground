@@ -50,6 +50,26 @@ test("?view=app is the app alone from the first paint, before the page's script"
   await expect(page.locator("#insight"), "the panel an embed starts without").toBeHidden();
 });
 
+// The buttons are the loader's. Their room is the page's, or everything below
+// a demo moves when they arrive.
+test("the embed page keeps the demo buttons' room until the loader has run", async ({ page }) => {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    let release;
+    const held = new Promise((done) => { release = done; });
+    await page.route("**/embed/abap2ui5-embed.js", async (route) => { await held; await route.continue(); });
+    await page.goto("/embed/", { waitUntil: "commit" });
+    await expect(page.locator("table")).toBeVisible();
+    await expect(page.locator(".abap2ui5-demo-start")).toHaveCount(0);
+    const before = (await page.locator("table").boundingBox()).y;
+    release();
+    await expect(page.locator(".abap2ui5-demo-start").first()).toBeVisible();
+    const after = (await page.locator("table").boundingBox()).y;
+    expect(Math.abs(after - before), `at ${width}px the table went from ${before} to ${after}`).toBeLessThan(2);
+    await page.unroute("**/embed/abap2ui5-embed.js");
+  }
+});
+
 test("?view=app shows the app and nothing else - no editor and no bar", async ({ page }) => {
   await page.goto("/?embed=1&view=app");
   await expect(page.locator("#status")).toHaveText("running", { timeout: 120000 });

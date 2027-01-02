@@ -482,4 +482,6 @@ the chips and the panel away (0.115 at 800px, 0.179 on a phone),
 went from its full height to one line, or to its strip on a phone (0.010 and
 0.040). Now an inline script sets `is-embedded` and `is-app-only` at the top
 of the body, and the panel is in the markup as it stands when it has nothing
-to say (`is-empty`, one blank line): all of them under 0.003.
+to say (`is-empty`, one blank line): all of them under 0.003. The embed page
+(`embed/index.html`) keeps each button's room until the loader has put it in:
+0.041 on a phone, now 0.

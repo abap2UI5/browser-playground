@@ -65,7 +65,8 @@ export default defineConfig({
     // the corpus parse blowing the stack on mobile Safari, localStorage
     // throwing under blocked third-party storage in an embedded frame. The
     // two costliest incidents in this repository's history were Safari-only,
-    // and every spec ran on Chromium alone. Opt-in (PW_WEBKIT=1), because
+    // and every spec ran on Chromium alone. And over the isolation of the app
+    // frame, which is each browser's own to keep. Opt-in (PW_WEBKIT=1), because
     // WebKit is one more browser to install: CI sets it, `npm test` at a desk
     // stays what it was.
     //
@@ -81,7 +82,7 @@ export default defineConfig({
       ? [{
           name: "webkit",
           use: { ...devices["Desktop Safari"] },
-          testMatch: /(boot|embed|shell)\.spec\.js$/,
+          testMatch: /(boot|embed|isolation|shell)\.spec\.js$/,
         }]
       : []),
   ],

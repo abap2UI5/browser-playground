@@ -422,11 +422,15 @@ export function setUpPilot(pilotHost) {
     host.openSamples();
   });
   el.restart.addEventListener("click", async () => {
+    const focused = document.activeElement === el.restart;
     el.restart.disabled = true;
     try {
       await host.run();
     } finally {
       el.restart.disabled = false;
+      // Disabling it took the keyboard focus off it: given back, unless the
+      // reader has gone on to something else meanwhile.
+      if (focused && document.activeElement === document.body) el.restart.focus();
     }
   });
   el.sees.addEventListener("click", () => setSees(el.seesPanel.hidden, true));

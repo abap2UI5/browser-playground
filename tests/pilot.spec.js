@@ -533,6 +533,22 @@ test("Restart starts every app on the stage again", async ({ page }) => {
   await expect(second.locator('input[placeholder="quantity"]')).not.toHaveValue("7", { timeout: 30000 });
 });
 
+test("Restart pressed with the keyboard leaves the focus on it", async ({ page }) => {
+  await openPilot(page);
+  const restart = page.locator("#pilot-restart");
+  // Disabled while it runs, which takes the focus off it - and enabled again.
+  await restart.evaluate((button) => {
+    let changes = 0;
+    new MutationObserver((list) => {
+      changes += list.length;
+      button.dataset.changes = String(changes);
+    }).observe(button, { attributeFilter: ["disabled"] });
+  });
+  await restart.press("Enter");
+  await expect(restart).toHaveAttribute("data-changes", "2", { timeout: 30000 });
+  await expect(restart).toBeFocused();
+});
+
 test("what the reader typed stays on the model's screen when the answer carries no model", async ({ page }) => {
   // Send in the value help sample changes nothing bound, so the framework
   // answers without a MODEL - and the client keeps what it sent, here the

@@ -39,6 +39,9 @@ test("the workbench's help: the playground, how it works, and its keys", async (
   await expect(dialog.locator("#about-title")).toHaveText("Playground - help");
   await expect(about).toContainText("ABAP on the left");
   await expect(about).toContainText("Where it stops");
+  // The strip's "+ table" makes one, and the bar has no Documentation link.
+  await expect(about).toContainText("tables of your own (+ table)");
+  await expect(about).not.toContainText("the bar's Documentation");
   // Each key in a <kbd>, what it does beside it.
   await expect(keys.filter({ hasText: "Ctrl+Enter" }).locator("kbd")).toHaveText("Ctrl+Enter");
   for (const key of ["Ctrl+S", "Ctrl+K", "Shift+Alt+F", "F9", "?"]) {

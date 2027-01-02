@@ -12,9 +12,7 @@ export const HELP_BODY = `
       but the browser. No server, no SAP system, no backend of any kind — the
       page you are looking at is a static file, and everything below happens in
       this tab. What the framework underneath it can do is in the
-      <a href="https://abap2ui5.github.io/docs/" target="_blank" rel="noopener">documentation</a>
-      — which is also where the bar's Documentation goes, on a window wide
-      enough to carry the nav.
+      <a href="https://abap2ui5.github.io/docs/" target="_blank" rel="noopener">documentation</a>.
     </p>
 
     <h3>How it works</h3>
@@ -62,8 +60,8 @@ export const HELP_BODY = `
 
     <h3>Where it stops</h3>
     <p>
-      A few classes, not a package: no tables of your own, no message classes,
-      no CDS. Nothing reaches outside the browser — no RFC, no files. Only what
+      A few classes and tables of your own (+ table), not a package: no message
+      classes, no CDS. Nothing reaches outside the browser — no RFC, no files. Only what
       the transpiler implements, and only the UI5 libraries built in. Your code
       is kept in this browser; the app's data is not.
     </p>
